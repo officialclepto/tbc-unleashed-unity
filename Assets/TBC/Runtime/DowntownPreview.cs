@@ -26,7 +26,7 @@ namespace TBC.Preview
         }
         void BuildWorld(){
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;RenderSettings.ambientLight=new Color(.58f,.62f,.70f);
-            RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStart=65;RenderSettings.fogEnd=160;RenderSettings.fogColor=new Color(.54f,.65f,.73f);
+            RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;RenderSettings.fogStartDistance=65;RenderSettings.fogEndDistance=160;RenderSettings.fogColor=new Color(.54f,.65f,.73f);
             var lightObj=new GameObject("Sun");lightObj.transform.SetParent(transform);sun=lightObj.AddComponent<Light>();
             sun.type=LightType.Directional;sun.shadows=LightShadows.Soft;sun.shadowStrength=.82f;sun.intensity=1.6f;sun.color=new Color(1,.87f,.72f);sun.transform.rotation=Quaternion.Euler(38,-38,0);
             RenderSettings.sun=sun;

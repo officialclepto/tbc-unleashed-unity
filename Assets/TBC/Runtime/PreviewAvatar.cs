@@ -10,6 +10,7 @@ namespace TBC.Preview
         readonly Transform visual,leftArm,rightArm,leftElbow,rightElbow,leftLeg,rightLeg,leftKnee,rightKnee,torso;
         readonly Animator animator;
         readonly Animation legacy;
+        readonly RigWalkFallback proceduralWalk;
         string legacyIdle,legacyWalk,legacyRun,legacyStrike,playingLegacy;
         readonly Dictionary<string,int> floats=new Dictionary<string,int>();
         readonly Dictionary<string,int> bools=new Dictionary<string,int>();
@@ -40,6 +41,19 @@ namespace TBC.Preview
                         else if(legacyRun==null&&(n.Contains("run")||n.Contains("sprint"))&&!n.Contains("back"))legacyRun=state.name;
                         else if(legacyStrike==null&&(n.Contains("punch")||n.Contains("jab")||n.Contains("attack")))legacyStrike=state.name;
                     }
+                }
+                // The original officer has only Idle_11, unlike the three civilian GLBs.
+                // Identify missing locomotion without changing the owner's working Clepto controller.
+                bool animatorMoves=false;
+                if(animator&&animator.runtimeAnimatorController&&floats.ContainsKey("Speed")){
+                    foreach(var clip in animator.runtimeAnimatorController.animationClips)
+                        if(clip&&IsLocomotionClip(clip.name)){animatorMoves=true;break;}
+                }
+                bool legacyMoves=legacy&&(legacyWalk!=null||legacyRun!=null);
+                if(resource!="Characters/Clepto"&&!animatorMoves&&!legacyMoves){
+                    proceduralWalk=new RigWalkFallback(model.transform,Root);
+                    if(proceduralWalk.Ready)Debug.Log(resource+": using procedural rig walking (no locomotion clip).");
+                    else Debug.LogWarning(resource+": no compatible legs found for procedural walk.");
                 }
                 return;
             }
@@ -72,9 +86,11 @@ namespace TBC.Preview
             s.Box("Shoe",new Vector3(0,-.43f,.065f),new Vector3(.19f,.125f,.32f),new Color(.81f,.82f,.82f),false,knee);
             return l;
         }
-        public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false){
+        static bool IsLocomotionClip(string name){string n=name.ToLowerInvariant();return (n.Contains("walk")||n.Contains("run")||n.Contains("sprint"))&&!n.Contains("back");}
+        public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false,float metersPerSecond=-1){
             gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*4);
             if(imported){
+                proceduralWalk?.Motion(metersPerSecond>=0?metersPerSecond:speed*3.5f,delta);
                 if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",gait);SetBool("Guard",guard);SetFloat("Attack",move);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
                 else if(legacy){
                     string clip=move>=0&&legacyStrike!=null?legacyStrike:gait>.72f?legacyRun??legacyWalk??legacyIdle:gait>.12f?legacyWalk??legacyRun??legacyIdle:legacyIdle??legacyWalk??legacyRun;
@@ -101,6 +117,7 @@ namespace TBC.Preview
             visual.localPosition=new Vector3(0,bob,0);
             visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,84):Quaternion.identity,delta*7);
         }
+        public void LatePose(){proceduralWalk?.Apply();}
         void SetFloat(string name,float value){if(floats.TryGetValue(name,out int id))animator.SetFloat(id,value);}
         void SetBool(string name,bool value){if(bools.TryGetValue(name,out int id))animator.SetBool(id,value);}
     }

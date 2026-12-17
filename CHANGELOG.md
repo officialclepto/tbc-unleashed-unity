@@ -1,4 +1,8 @@
 # Changes
+## Build 006 — Coupe alignment & NPC locomotion (awaiting local test)
+- Flip original coupe body to match forward driving direction; preserve front axle, drivetrain, collider, camera and lights. N provides a session-only facing correction for imported visuals.
+- Original officer has an idle clip only. Add speed-driven procedural bone walking for compatible imported NPCs with missing locomotion, applied in LateUpdate. Preserve Clepto and working NPC clips.
+- Select NPC walk/run blend using actual travel speed; stop on route arrival. No new packages or changes to user models, scenes or legacy repo. Static checks only; local playtest pending.
 ## Build 005 — Original Wheels & City Lights (awaiting local test)
 - Reconstruct the original sliced coupe/pickup/sedan model parts in the running scene rather than fitting the exploded import. Add coupe steering/rolling axles; retain calibrated whole models and fallback. No user asset overwrites.
 - Use alternate vehicle slots for parked cars, add brake lamps and night beams.

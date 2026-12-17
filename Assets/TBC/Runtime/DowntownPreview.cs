@@ -18,7 +18,7 @@ namespace TBC.Preview
         float routeStarted=-1,lastLoop,bestLoop; bool routeFinished;
         PreviewStage stage; DowntownArt art; PreviewControls input; Camera cam; CharacterController motor;
         PreviewAvatar avatar; Transform player; Rigidbody vehicle;
-        Renderer[] playerRenderers; Light sun; readonly List<Light> nightLights=new List<Light>(); Transform routeMarker; int routeIndex; int completedLoops; Vector3[] route=new[]{new Vector3(-24,0,24),new Vector3(24,0,24),new Vector3(24,0,-24),new Vector3(-24,0,-24)}; PhysicsMaterial carContact; float throttleReadout, steeringReadout, wheelSpin, carLookOffset; Transform[] wheelSteering, wheelRolling; float wheelRadius=.32f; bool driving,night,first; float yaw=0,pitch=14,vertical,fps,hitTime,comboClock; int combo=-1;
+        Renderer[] playerRenderers; Light sun; readonly List<Light> nightLights=new List<Light>(); Transform routeMarker; int routeIndex; int completedLoops; Vector3[] route=new[]{new Vector3(-24,0,24),new Vector3(24,0,24),new Vector3(24,0,-24),new Vector3(-24,0,-24)}; PhysicsMaterial carContact; float throttleReadout, steeringReadout, wheelSpin, carLookOffset; Transform[] wheelSteering, wheelRolling; Transform coupeFacingBody; Quaternion coupeFacingBase=Quaternion.identity; bool facingOverride; float wheelRadius=.32f; bool driving,night,first; float yaw=0,pitch=14,vertical,fps,hitTime,comboClock; int combo=-1;
         string message="Walk to the crimson coupe and enter.";
         readonly List<Civilian> civilians=new List<Civilian>();
         Civilian officer; Vector3 reportPosition;
@@ -130,7 +130,7 @@ namespace TBC.Preview
             int variant=1+Mathf.Abs(Mathf.RoundToInt(p.z))%3;
             var imported=Resources.Load<GameObject>("Vehicles/Traffic"+variant);
             if(imported){
-                if(!LegacyVehicleVisual.TryBuild(imported,r,variant,stage,out _,out _,out _)){
+                if(!LegacyVehicleVisual.TryBuild(imported,r,variant,stage,out _,out _,out _,out _)){
                     var m=Instantiate(imported,r);foreach(var c in m.GetComponentsInChildren<Collider>())c.enabled=false;
                 }
             }else BuildCarVisual(r,color,false);
@@ -179,10 +179,11 @@ namespace TBC.Preview
             carContact=new PhysicsMaterial("Arcade vehicle contact"){staticFriction=0f,dynamicFriction=0f,bounciness=0f,frictionCombine=PhysicsMaterialCombine.Minimum,bounceCombine=PhysicsMaterialCombine.Minimum};body.sharedMaterial=carContact;
             var model=Resources.Load<GameObject>("Vehicles/Coupe");
             if(model){
-                if(!LegacyVehicleVisual.TryBuild(model,t,0,stage,out wheelSteering,out wheelRolling,out wheelRadius)){
-                    var m=Instantiate(model,t);foreach(var c in m.GetComponentsInChildren<Collider>())c.enabled=false;
+                if(!LegacyVehicleVisual.TryBuild(model,t,0,stage,out wheelSteering,out wheelRolling,out wheelRadius,out coupeFacingBody)){
+                    var m=Instantiate(model,t);foreach(var c in m.GetComponentsInChildren<Collider>())c.enabled=false;coupeFacingBody=m.transform;
                 }
             }else BuildCarVisual(t,new Color(.42f,.045f,.065f),true);
+            if(coupeFacingBody)coupeFacingBase=coupeFacingBody.localRotation;
         }
         Civilian Person(string name,Vector3[] path,Color c,string res){
             var root=stage.Group(name,path[0]);var p=new Civilian{root=root,motor=Controller(root),path=path,next=1,avatar=new PreviewAvatar(stage,root,c,res)};return p;
@@ -214,7 +215,7 @@ namespace TBC.Preview
                 var body=t.gameObject.AddComponent<Rigidbody>();body.isKinematic=true;body.useGravity=false;body.interpolation=RigidbodyInterpolation.Interpolate;body.collisionDetectionMode=CollisionDetectionMode.ContinuousSpeculative;
                 var model=Resources.Load<GameObject>("Vehicles/Traffic"+(i+1));
                 if(model){
-                    if(!LegacyVehicleVisual.TryBuild(model,t,i+1,stage,out _,out _,out _)){
+                    if(!LegacyVehicleVisual.TryBuild(model,t,i+1,stage,out _,out _,out _,out _)){
                         var imported=Instantiate(model,t);foreach(var c in imported.GetComponentsInChildren<Collider>())c.enabled=false;
                     }
                 }else BuildCarVisual(t,paints[i],false);
@@ -232,6 +233,11 @@ namespace TBC.Preview
             var keyboard=Keyboard.current;
             if(keyboard!=null&&keyboard.pKey.wasPressedThisFrame)CycleGraphics();
             if(keyboard!=null&&keyboard.kKey.wasPressedThisFrame)showTouch=!showTouch;
+            if(keyboard!=null&&keyboard.nKey.wasPressedThisFrame&&coupeFacingBody){
+                facingOverride=!facingOverride;
+                coupeFacingBody.localRotation=coupeFacingBase*Quaternion.Euler(0,facingOverride?180:0,0);
+                message=facingOverride?"Coupe visual facing flipped.":"Coupe visual facing restored.";
+            }
             vehicleLights?.Tick(night,driving,driving&&input.IsHeld(1),visuals.AllowAuxiliaryLights);
             if(input.Pressed(6))ResetPreview();
             if(Keyboard.current!=null&&Keyboard.current.mKey.wasPressedThisFrame&&TrySwitchDistrict())return;
@@ -306,10 +312,10 @@ namespace TBC.Preview
             officerRoute=navigation.Plan(officer.root.position,target);officerIndex=0;
         }
         bool FollowOfficerRoute(float dt,float speed){
-            if(officerIndex>=officerRoute.Length)return true;
+            if(officerIndex>=officerRoute.Length){officer.avatar.Pose(0,dt);return true;}
             Vector3 target=officerRoute[officerIndex];
             Vector3 d=target-officer.root.position;d.y=0;
-            if(d.magnitude<.65f){officerIndex++;return officerIndex>=officerRoute.Length;}
+            if(d.magnitude<.65f){officerIndex++;officer.avatar.Pose(0,dt);return officerIndex>=officerRoute.Length;}
             Walk(officer,target,speed,dt,false);return false;
         }
         void TickPolice(float dt){
@@ -350,7 +356,9 @@ namespace TBC.Preview
             Vector3 old=p.root.position;p.motor.Move((d*speed+Vector3.down*2)*dt);
             float moved=new Vector2(old.x-p.root.position.x,old.z-p.root.position.z).magnitude;
             if(cycle&&moved<speed*dt*.15f){p.stuck+=dt;if(p.stuck>3f){p.next=(p.next+1)%p.path.Length;p.stuck=0;}}else p.stuck=0;
-            p.avatar.Pose(Mathf.Clamp01(moved/Mathf.Max(.001f,dt*2.8f))*.8f,dt);
+            float actualSpeed=moved/Mathf.Max(.001f,dt);
+            float blend=actualSpeed<=1.3f?.5f*Mathf.Clamp01(actualSpeed/1.3f):.5f+.5f*Mathf.InverseLerp(1.3f,3.2f,actualSpeed);
+            p.avatar.Pose(blend,dt,metersPerSecond:actualSpeed);
         }
         void RegisterStrike(){
             if(practiceBag){
@@ -431,6 +439,7 @@ namespace TBC.Preview
             }
         }
         void LateUpdate(){
+            foreach(var resident in civilians)resident.avatar.LatePose();officer?.avatar.LatePose();
             if(!cam)return;
             var target=driving?vehicle.transform.position+Vector3.up*(first?1.20f:.82f)+(first?vehicle.transform.forward*.46f:Vector3.zero):player.position+Vector3.up*1.48f;
             if(driving)yaw=Mathf.LerpAngle(yaw,vehicle.rotation.eulerAngles.y,1-Mathf.Exp(-Time.deltaTime*5f));float angle=yaw+(driving?carLookOffset:0f);
@@ -495,7 +504,7 @@ namespace TBC.Preview
             MapRect(new Rect(safe.x+12,safe.y+10,3,hudHeight),new Color(.96f,.69f,.26f));
             var title=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold,fontSize=18};
             GUI.Label(new Rect(safe.x+24,safe.y+15,380,26),edisonMode?"TWIN BRIDGE CITY / EDISON":"TWIN BRIDGE CITY / DOWNTOWN",title);
-            GUI.Label(new Rect(safe.x+24,safe.y+42,380,24),driving?$"{new Vector2(vehicle.linearVelocity.x,vehicle.linearVelocity.z).magnitude*3.6f:0} km/h  •  {condition.Health:0}% condition  •  {fps:0} FPS":$"ON FOOT  |  {fps:0} FPS  |  Build 005"+(Vector3.Distance(player.position,vehicle.position)<3.4f?"  |  E ENTER":""));
+            GUI.Label(new Rect(safe.x+24,safe.y+42,380,24),driving?$"{new Vector2(vehicle.linearVelocity.x,vehicle.linearVelocity.z).magnitude*3.6f:0} km/h  •  {condition.Health:0}% condition  •  {fps:0} FPS":$"ON FOOT  |  {fps:0} FPS  |  Build 006"+(Vector3.Distance(player.position,vehicle.position)<3.4f?"  |  E ENTER":""));
             GUI.Label(new Rect(safe.x+24,safe.y+66,hudWidth-20,24),message);
             float elapsed=routeStarted<0?0:routeFinished?lastLoop:Time.time-routeStarted;
             GUI.Label(new Rect(safe.x+24,safe.y+89,hudWidth-20,24),$"CREDITS ${progress.Credits}   •   TIME {elapsed:0.0}s   •   BEST {(bestLoop>0?bestLoop.ToString("0.0")+"s":"—")}");
@@ -509,7 +518,7 @@ namespace TBC.Preview
                 if(GUI.Button(new Rect(safe.xMax-305,safe.y+12,146,36),edisonMode?"DOWNTOWN":"EDISON DRIVE"))TrySwitchDistrict();
             }
             if(GUI.Button(new Rect(safe.x+12,safe.y+(edisonMode?124:170),148,30),"GRAPHICS: "+visuals.Label))CycleGraphics();
-            if(!showTouch)GUI.Label(new Rect(safe.x+15,safe.yMax-30,Mathf.Min(680,safe.width-28),24),"WASD • SHIFT sprint • E car • Q use • F strike • L lights • P graphics • K touch • R reset");
+            if(!showTouch)GUI.Label(new Rect(safe.x+15,safe.yMax-30,Mathf.Min(680,safe.width-28),24),"WASD • SHIFT sprint • E car • Q use • F strike • L lights • P graphics • K touch • N flip car visual • R reset");
             GUI.matrix=previous;if(showTouch)input.Draw();
         }
         void OnDestroy(){vehicleLights?.Dispose();visuals?.Dispose();audio?.Dispose();edison?.Dispose();harbor?.Dispose();art?.Dispose();stage?.Dispose();if(carContact!=null)Destroy(carContact);}

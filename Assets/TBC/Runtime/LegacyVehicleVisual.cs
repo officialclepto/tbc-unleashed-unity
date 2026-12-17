@@ -9,9 +9,9 @@ namespace TBC.Preview
     public static class LegacyVehicleVisual
     {
         static readonly int[][] WheelIds={new[]{0,2,3,4},new int[0],new[]{1,2,3,4},new[]{3,4,5,6}};
-        public static bool TryBuild(GameObject source,Transform parent,int variant,PreviewStage stage,out Transform[] steering,out Transform[] rolling,out float radius)
+        public static bool TryBuild(GameObject source,Transform parent,int variant,PreviewStage stage,out Transform[] steering,out Transform[] rolling,out float radius,out Transform facingBody)
         {
-            steering=null;rolling=null;radius=.33f;
+            steering=null;rolling=null;radius=.33f;facingBody=null;
             if(!source||variant<0||variant>3||variant==1)return false;
             int bodyId=variant==0?1:variant==2?0:12;
             var body=FindPart(source,bodyId);if(!body)return false;
@@ -26,7 +26,9 @@ namespace TBC.Preview
                 radius=dia*.5f;float floor=-.50f;
                 if(variant==0){
                     // Original shell: 4.68 long, 2.06 wide, 1.26 tall; scale to preview collider.
-                    Fit(body,assembly,"Crimson body",new Vector3(width,1.12f,length),new Vector3(0,floor+.70f,0),0,0,90);
+                    // Owner's Build 005 playtest confirms this body faced -Z, while
+                    // W drives toward +Z. Flip ONLY the body; leave axles and physics aligned.
+                    facingBody=Fit(body,assembly,"Crimson body",new Vector3(width,1.12f,length),new Vector3(0,floor+.70f,0),0,0,-90);
                 }else if(variant==2){
                     Fit(body,assembly,"Pickup body",new Vector3(width,1.50f,length),new Vector3(0,floor+.85f,0),0,90,-90);
                 }else{
@@ -59,7 +61,7 @@ namespace TBC.Preview
                 Debug.Log("TBC original vehicle assembled: "+variant+" (body "+body.name+", "+found+" source wheels).");
                 return true;
             }catch(Exception ex){
-                assembly.gameObject.SetActive(false);UnityEngine.Object.Destroy(assembly.gameObject);steering=rolling=null;
+                assembly.gameObject.SetActive(false);UnityEngine.Object.Destroy(assembly.gameObject);steering=rolling=null;facingBody=null;
                 Debug.LogWarning("Could not assemble legacy vehicle "+variant+": "+ex.Message+"; using calibrated slot instead.");
                 return false;
             }

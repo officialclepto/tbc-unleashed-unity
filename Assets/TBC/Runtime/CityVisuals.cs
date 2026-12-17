@@ -8,7 +8,7 @@ namespace TBC.Preview
     public sealed class CityVisuals : System.IDisposable
     {
         readonly Light sun;readonly Camera camera;readonly bool edison;readonly bool survey;
-        readonly Material previousSky,sky;readonly UniversalRenderPipelineAsset pipeline;readonly float previousScale;
+        readonly Material previousSky,sky;readonly Texture3D cloudVolume;readonly UniversalRenderPipelineAsset pipeline;readonly float previousScale;
         readonly float previousShadowDistance;readonly int previousCascades,previousMsaa;readonly bool previousHdr;readonly float previousQualityShadow;
         readonly VolumeProfile postProfile;readonly Volume volume;readonly ColorAdjustments grading;readonly Bloom bloom;readonly Vignette vignette;readonly UniversalAdditionalCameraData cameraData;
         int quality=1,weather;bool night;float hour=8.2f,cloud=.08f,wet,snow,nextEnvironment;
@@ -23,6 +23,12 @@ namespace TBC.Preview
             previousShadowDistance=pipeline?pipeline.shadowDistance:50;previousCascades=pipeline?pipeline.shadowCascadeCount:1;previousMsaa=pipeline?pipeline.msaaSampleCount:1;previousHdr=pipeline&&pipeline.supportsHDR;previousQualityShadow=QualitySettings.shadowDistance;
             var shader=survey?Resources.Load<Shader>("SurveySky"):null;if(!shader||!shader.isSupported)shader=Shader.Find("Skybox/Procedural");
             if(shader){sky=new Material(shader){name="Runtime TBC sky"};RenderSettings.skybox=sky;}
+            if(survey&&sky&&sky.HasProperty("_CloudDensity")){
+                cloudVolume=CloudVolume036.Create();if(cloudVolume)sky.SetTexture("_CloudDensity",cloudVolume);
+                var clear=Resources.Load<Texture2D>("Atmosphere036/Textures/ClearSky");
+                var overcast=Resources.Load<Texture2D>("Atmosphere036/Textures/OvercastSky");
+                if(clear&&overcast){sky.SetTexture("_ClearSky",clear);sky.SetTexture("_OvercastSky",overcast);sky.SetFloat("_PhotoReady",1);}
+            }
             cameraData=camera.GetUniversalAdditionalCameraData();
             volume=camera.gameObject.AddComponent<Volume>();volume.isGlobal=true;volume.priority=20;
             postProfile=ScriptableObject.CreateInstance<VolumeProfile>();volume.sharedProfile=postProfile;
@@ -43,6 +49,7 @@ namespace TBC.Preview
                 pipeline.msaaSampleCount=quality==0?1:2;
                 pipeline.supportsHDR=quality>0;
             }
+            if(sky&&sky.HasProperty("_CloudSteps"))sky.SetFloat("_CloudSteps",cloudVolume?(quality==2?18:quality==1?10:0):0);
             camera.allowHDR=quality>0;camera.allowMSAA=quality>0;
             if(survey){QualitySettings.shadowDistance=quality==0?0:quality==1?58:115;}
             cameraData.renderPostProcessing=quality>0;
@@ -137,6 +144,7 @@ namespace TBC.Preview
             if(survey)QualitySettings.shadowDistance=previousQualityShadow;
             if(volume)volume.sharedProfile=null;
             if(postProfile){foreach(var component in postProfile.components)if(component)UnityEngine.Object.Destroy(component);UnityEngine.Object.Destroy(postProfile);}
+            if(cloudVolume)UnityEngine.Object.Destroy(cloudVolume);
             if(sky){if(RenderSettings.skybox==sky)RenderSettings.skybox=previousSky;UnityEngine.Object.Destroy(sky);}
         }
     }

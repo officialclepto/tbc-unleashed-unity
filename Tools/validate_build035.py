@@ -28,7 +28,7 @@ assert 'Concept flat land' in read(run+'NearFieldGrass.cs')
 assert 'GetMainLight(TransformWorldToShadowCoord(i.world))' in read('Assets/TBC/Resources/Combat035/Meadow.shader')
 assert 'unity-build035-handoff' in read('.github/workflows/build035-ios.yml')
 assert 'macos-26-intel' in read('.github/workflows/build035-ios.yml')
-assert '0.35.0' in read('Assets/TBC/Editor/Build001Tools.cs')
+assert '0.36.0' in read('Assets/TBC/Editor/Build001Tools.cs')
 subprocess.run(['bash','-n',str(root/'Tools/ci/package_ios_035.sh')],check=True)
 sys.path.insert(0,str(root/'Tools/ci'))
 from validate_ios_handoff_035 import validate_extract

@@ -41,10 +41,10 @@ namespace TBC.Preview
             var output=AnimationPlayableOutput.Create(graph,"Combat pose",animator);
             output.SetSourcePlayable(mixer);graph.Play();live=true;
         }
-        public void Shot(int slot){if(slot==1&&set&&set.pistolFire)fireTime=Mathf.Min(.24f,set.pistolFire.length);}
+        public void Shot(int slot){if(slot==1&&set&&set.pistolFire){fireTime=Mathf.Min(.24f,set.pistolFire.length);if(current.IsValid()&&selected==set.pistolFire)current.SetTime(0);}}
         public void Tick(float dt,bool equipped,int slot,Vector2 move,float speed,bool sprint,bool crouched,bool airborne)
         {
-            if(!Ready)return;
+            if(!Ready||PlayerPrefs.GetInt("TBC.Combat.ClipPreview036",0)==0){if(live)Dispose();return;}
             armed=equipped;
             if(!equipped){if(live)Dispose();return;}
             if(!live)Create();

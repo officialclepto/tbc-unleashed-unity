@@ -17,6 +17,16 @@ namespace TBC.Preview.Editor
         static readonly string[] ModelNames={null,"Pistol_1.fbx","SubmachineGun_1.fbx","AssaultRifle_1.fbx",null,"Shotgun_1.fbx","SniperRifle_1.fbx","Bullpup_1.fbx"};
         static readonly float[] Reach={0,.197f,.346f,.516f,.395f,.62f,.79f,.35f};
 
+        [MenuItem("TBC Tools/Assets/Repair Build 036 weapon orientation")]
+        static void Repair(){
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            if(!Directory.Exists(Raw+"/Models")){EditorUtility.DisplayDialog("No local weapons","Import your original gun ZIPs first.","OK");return;}
+            if(!EditorUtility.DisplayDialog("Repair weapon prefabs","Rebuild the six generated Combat035 prefabs from their original local FBX files? Your raw FBX files remain unchanged.","Repair","Cancel"))return;
+            int count=0;
+            for(int slot=1;slot<ModelNames.Length;slot++)if(ModelNames[slot]!=null&&MakePrefab(slot))count++;
+            AssetDatabase.SaveAssets();AssetDatabase.Refresh();
+            EditorUtility.DisplayDialog("Orientation repair",count+"/6 source-matched weapon prefabs rebuilt. Verify at Volt Range.","OK");
+        }
         [MenuItem("TBC Tools/Assets/Import Build 035 weapon and animation ZIPs")]
         static void Import()
         {
@@ -102,17 +112,12 @@ namespace TBC.Preview.Editor
             var root=new GameObject("Slot"+slot);
             try{
                 var model=(GameObject)PrefabUtility.InstantiatePrefab(asset);PrefabUtility.UnpackPrefabInstance(model,PrefabUnpackMode.Completely,InteractionMode.AutomatedAction);model.transform.SetParent(root.transform,false);
-                Bounds original=BoundsOf(model);
-                if(original.size.x>original.size.z)model.transform.localRotation=Quaternion.Euler(0,-90,0);
-                Bounds b=BoundsOf(model);
-                if(b.size.z<.001f)return false;
-                // Upper visual barrel aligned to +Z. Standardized mount in game-world units,
-                // not measurements of actual weapons. Hand anchor is provisional and testable.
                 float length=slot==1?.23f:slot==2?.42f:slot==3?.78f:slot==5?.91f:slot==6?1.07f:.58f;
-                float factor=length/b.size.z;model.transform.localScale*=factor;
-                b=BoundsOf(model);
-                model.transform.localPosition+=new Vector3(-b.center.x,.08f-b.min.y-b.size.y*.70f,Reach[slot]-b.max.z);
-                var muzzle=new GameObject("Muzzle");muzzle.transform.SetParent(root.transform,false);muzzle.transform.localPosition=new Vector3(0,.08f,Reach[slot]);
+                if(!WeaponOrientation036.Align(model,slot,length,out Vector3 muzzlePoint)){
+                    Debug.LogWarning("Unrecognized FBX silhouette for slot "+slot+"; refusing to overwrite the weapon prefab.");return false;
+                }
+                var stamp=new GameObject("Calibrated036");stamp.transform.SetParent(root.transform,false);
+                var muzzle=new GameObject("Muzzle");muzzle.transform.SetParent(root.transform,false);muzzle.transform.localPosition=muzzlePoint;
                 foreach(var col in model.GetComponentsInChildren<Collider>(true))UnityEngine.Object.DestroyImmediate(col);
                 // Generate original metallic/smoothness material variants using the source colors.
                 foreach(var renderer in model.GetComponentsInChildren<Renderer>(true)){

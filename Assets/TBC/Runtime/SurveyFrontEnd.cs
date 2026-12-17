@@ -16,7 +16,7 @@ namespace TBC.Preview
         readonly string artStatus;
         public SurveyFrontEnd(int packCount=0){
             button=Solid(Slate);hover=Solid(new Color(.10f,.32f,.37f));
-            artStatus=packCount==0?"FALLBACK ART":"ART  "+packCount+" / 5";
+            artStatus=packCount==0?"FALLBACK ART":"ART  "+packCount.ToString();
         }
         public GUIStyle ButtonStyle(){
             var s=new GUIStyle(GUI.skin.button){fontStyle=FontStyle.Bold,fontSize=12,border=new RectOffset(),padding=new RectOffset(4,4,1,1)};
@@ -98,7 +98,7 @@ namespace TBC.Preview
             }
             Paint(new Rect(0,r.yMax-36,r.width,36),Ink);
             if(icon)GUI.DrawTexture(new Rect(30,r.yMax-31,26,26),icon,ScaleMode.ScaleToFit);
-            Text(new Rect(icon?69:32,r.yMax-36,420,36),(pause?"PAUSED   /   CINEMATIC":"UNLEASHED     /     035     CINEMATIC")+"     /     "+artStatus,12,Fog);
+            Text(new Rect(icon?69:32,r.yMax-36,420,36),(pause?"PAUSED   /   RIVERLIGHT":"UNLEASHED     /     036     RIVERLIGHT")+"     /     "+artStatus,12,Fog);
             Text(new Rect(r.xMax-434,r.yMax-36,400,36),clock+"      "+climate+"      /      "+quality.ToUpperInvariant(),12,Mint,TextAnchor.MiddleRight);
             return -1;
         }

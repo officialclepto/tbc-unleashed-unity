@@ -106,7 +106,7 @@ namespace TBC.Preview
             showTouch=Application.isMobilePlatform;lastSafe=spawn;world.Tick(spawn,false,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             cam.transform.position=player.position-player.forward*5+Vector3.up*2;
             cam.transform.LookAt(player.position+Vector3.up*1.22f);SyncPause(true);
-            Debug.Log("TBC Build 035 Cinematic | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
+            Debug.Log("TBC Build 036 Riverlight | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
         }
         Vector3 FindOpen(Vector3 p,float clearance){
             for(int radius=9;radius<120;radius+=5)for(int a=0;a<20;a++){
@@ -183,7 +183,7 @@ namespace TBC.Preview
                 else if(!people.Target)Use();
             }
             if(mode!=Mode.Foot)people.Unlock();
-            var look=input.Look*Mathf.Lerp(1,gear.Selected==3?.32f:.52f,gear.Aim);
+            var look=input.Look*Mathf.Lerp(1,gear.Selected==6?.32f:.52f,gear.Aim);
             if(gear.Assist&&ArmedOutside&&gear.Aim>.40f&&!Competitive&&look.sqrMagnitude>.001f)look*=people.TouchDrag(cam);
             if(InVehicle){orbit=Mathf.Clamp(orbit+look.x*.16f,-125,125);if(Mathf.Abs(look.x)<.01f)orbit=Mathf.MoveTowards(orbit,0,dt*25);}else yaw+=look.x*.17f;
             pitch=Mathf.Clamp(pitch-look.y*.16f,ArmedOutside?-50:-12,65);

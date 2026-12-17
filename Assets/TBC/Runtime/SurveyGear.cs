@@ -132,7 +132,7 @@ namespace TBC.Preview
         }
         public bool CopyEventRifle(Transform rig){
             var local=Resources.Load<GameObject>("Combat035/Prefabs/Slot3");
-            if(local){var item=Object.Instantiate(local,rig,false);foreach(var c in item.GetComponentsInChildren<Collider>(true))c.enabled=false;return true;}
+            if(local&&local.transform.Find("Calibrated036")){var item=Object.Instantiate(local,rig,false);foreach(var c in item.GetComponentsInChildren<Collider>(true))c.enabled=false;return true;}
             if(!finishes[3])return false;
             var source=visuals[3].GetComponent<MeshFilter>();if(!source||!source.sharedMesh)return false;
             rig.gameObject.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;
@@ -181,7 +181,7 @@ namespace TBC.Preview
             }
             var goal=view.position+dir*state.Current.Range;
             if(Trace(view.position,goal,out var center))goal=center.point;
-            var chest=player.position+Vector3.up*1.32f;
+            var chest=player.position+Vector3.up*(crouch?.94f:1.32f);
             Vector3 muzzle=flash.position;
             if(Trace(chest,muzzle,out var obstruction)){contact=obstruction;muzzle=chest;}
             else if(Trace(muzzle,goal+(goal-muzzle).normalized*.045f,out var actual))contact=actual;
@@ -212,15 +212,16 @@ namespace TBC.Preview
                 float sway=(1-aim)*(.0045f+.013f*travel);
                 float depth=Selected==4?.73f:Selected==3?.56f:.415f;
                 float height=Selected==4?.256f:Selected==3?.226f:.172f;
+                float adsHeight=localMuzzles[Selected]?-localMuzzles[Selected].localPosition.y-.025f:Selected==1?-.109f:Selected==2?-.15f:Selected==4?-.242f:-.176f;
                 model.localPosition=new Vector3(Mathf.Lerp(Selected==4?.30f:.203f,Selected==4?.17f:0,aim)+Mathf.Sin(walk)*sway,
-                    Mathf.Lerp(-height,Selected==1?-.109f:Selected==2?-.15f:Selected==4?-.242f:-.176f,aim)-reload*.115f-draw*.20f+Mathf.Cos(walk*2)*sway-sprintOut*.07f,
+                    Mathf.Lerp(-height,adsHeight,aim)-reload*.115f-draw*.20f+Mathf.Cos(walk*2)*sway-sprintOut*.07f,
                     depth-recoil*.055f);
                 model.localRotation=Quaternion.Euler(-recoil*(Selected==1?6:3)+reload*16+draw*19+sprintOut*15,
-                    -4*(1-aim)-sprintOut*18-reload*9,reload*28+sideKick*2+sprintOut*8);
+                    -4*(1-aim)-sprintOut*18-reload*9,reload*12+sideKick*2+sprintOut*5);
                 support.localPosition=Vector3.Lerp(new Vector3(-.031f,-.034f,Selected==1?.045f:Selected==4?.18f:.20f),
                     new Vector3(-.13f,-.20f,.045f),release);
             }else{
-                model.rotation=camera.transform.rotation*Quaternion.Euler(-recoil*7+reload*22+draw*18+sprintOut*15,0,reload*14+sprintOut*7);
+                model.rotation=camera.transform.rotation*Quaternion.Euler(-recoil*7+reload*22+draw*18+sprintOut*15,0,reload*8+sprintOut*4);
                 avatar.FitWeapon(model.rotation,Selected,reload,Mathf.Max(draw,sprintOut),recoil);
                 model.position=avatar.WeaponHandPosition;
             }

@@ -41,14 +41,14 @@ read=lambda f:(root/'Assets/TBC/Runtime'/f'{f}.cs').read_text()
 game,art,world,climate,gear,front=map(read,['SurveyCityPreview','SurveyDistrictArt','SurveyCityWorld','SurveyClimate','SurveyGear','SurveyFrontEnd'])
 assert all(x in game for x in ('front.Draw','GUI.BeginScrollView','EnterInterior','ConsumeArrested','SurveyDistrictArt.Hospital','Southside Delivery','Community Relief','gear.Fire','input.Armed','gear.Purchase'))
 assert all(x in art for x in ('Building floor','Door lintel','Exam bed','booking','Retail shelf'))
-assert all(x in world for x in ('BuildFestoonLights','treeTile.trees','block.buildings','new Batch[22]','1.45f','6.65f'))
+assert all(x in world for x in ('BuildFestoonLights','treeTile.trees','block.buildings','new Batch[23]','1.45f','6.65f'))
 assert 'Resources.Load<Texture2D>("Branding/Logo")' in front and 'Branding/MenuBackground' in front
 assert 'Gear/Carbine' in gear and 'Gear/Sidearm' in gear and 'Reload()' in gear
 assert 'WeatherIndex==3?.085f' in climate and ':.0035f' in climate and 'Shader.SetGlobalFloat("_TBCSnow"' in climate
 shader=(root/'Assets/TBC/Resources/SurveyWeatherSurface.shader').read_text()
 assert all(x in shader for x in ('_TBCSnow','_TBCWet','snowGrain','puddle','reflect(-v,n)','GetMainLight','MixFog','Noise(p*.47)'))
 assert 'Build021PortHuron.unity' in (root/'Assets/TBC/Editor/Build001Tools.cs').read_text()
-assert 'Builds/Build035/Build035.apk' in (root/'Assets/TBC/Editor/MobileHandoff.cs').read_text()
+assert 'Builds/Build036/Build036.apk' in (root/'Assets/TBC/Editor/MobileHandoff.cs').read_text()
 assert (root/'Assets/Scenes/Build021PortHuron.unity.meta').is_file()
 print(f'Build 021 static QA: {len(lots)} connected concept lots, {len(spans)} candidate festoon spans before pole-spacing rejection, nonoverlapping touch positions; branding/gear/weather/interior wiring verified. Unity and devices pending.')
 

@@ -1,3 +1,11 @@
+## 036 · Riverlight (source preview)
+
+- Custom URP volumetric cloud approximation with 3D texture sampling and 10/18-step raymarch presets, sky-photo blend, fallback on lower quality.
+- Owner local CC0 environment pack: converted real tree, two LODs (4,522 / 1,365 triangles), leaf cutout, bark material, wind, near shadows, trunk collision and leaf litter; clear/overcast HDRI import.
+- Warmer emissive windows and three neighboring actual building fixture lights, deeper facade trim, porch and corner details, world-space weathering.
+- Six uploaded gun meshes calibrated from individually measured silhouette; no automatic usage of uncorrected old prefabs. Better mount, ADS, lowered crouch cover origin, experimental full-body clips off by default.
+- Dedicated desktop QA, isolated 036 mobile paths and manual-only native workflow. No IPA requested/generated. Actual Unity compile and Play remain pending.
+
 ## 035 · Cinematic (source preview)
 
 - Native URP quality changes: shadow cascades and reach, HDR/post processing, surface microdetail and real bounded moving grass geometry. No claim of finished photorealism.

@@ -1,13 +1,13 @@
-# Twin Bridge City Unleashed · Cinematic 035
+# Twin Bridge City Unleashed · Riverlight 036
 
-Unity 6000.7.0f1, branch **build-001/foundation**. Choose **TBC Tools > Open Build 035 - Cinematic**. Preserve your successful 033 iPhone package. Source preview only: Unity/device validation pending.
+Unity 6000.7.0f1, branch **build-001/foundation**. Open **TBC Tools > Open Build 036 - Riverlight**. Desktop visual/combat checkpoint; preserve the tested 033 IPA. Do not export another mobile build until satisfied.
 
-- Native URP rendering quality pass: near-field moving grass geometry, improved shadow and post-processing presets, surface and sky shading.
-- Data-driven fictional weapon balance, first/third person aiming, movement accuracy, recoil, crouch/slide, optional mobile assists and feedback.
-- Local importer for the owner's four gun/animation ZIPs (models and compatible Humanoid animation clips); existing fallback assets remain.
-- Expanded weapon shop and Last Signal loot. Separate 035 APK and iOS handoff.
+- Custom URP volumetric density sky, optional owner HDRIs, quality-scaled cloud steps and dynamic day/night.
+- Owner-supplied tree reduced to two model LODs, textured canopy, leaf litter, nearby tree trunk collisions.
+- Residential facade trim, steps and weathering. Brighter mixed occupied window emission and bounded nearby porch/store lights.
+- Source-silhouette weapon calibration, safer fallback for old uncorrected local prefabs, improved ADS/muzzle mount and stable animation default.
 
-[Build 035 installation, Inspector setup, playtest and mobile handoff](BUILD035_TEST.md).
+[Build 036 installation and visual/combat QA](BUILD036_TEST.md).
 
 ## Previous development notes
 ## Build 021 — City Alive (combined 019–021)

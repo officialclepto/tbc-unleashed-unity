@@ -11,3 +11,13 @@
 /Combat035/Prefabs.meta
 /Combat035/MotionSet.asset
 /Combat035/MotionSet.asset.meta
+
+# Build 036 local environment derivatives, imported from the owner pack.
+/Atmosphere036/Textures/
+/Atmosphere036/Textures.meta
+/Atmosphere036/TreeLOD*.fbx
+/Atmosphere036/TreeLOD*.fbx.meta
+/Atmosphere036/Tree036.prefab
+/Atmosphere036/Tree036.prefab.meta
+/Atmosphere036/*.mat
+/Atmosphere036/*.mat.meta

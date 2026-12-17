@@ -120,6 +120,15 @@ Shader "TBC/WeatherSurface"
                 }
                 float variation=Noise(p*.074+i.world.y*.065);
                 if(!equipment)albedo*=.91+variation*.18;
+                if(abs(_SurfaceType-2)<.25){
+                    // World-space weathering on masonry/wood, independent of repeating texture UVs.
+                    float vertical=Noise(float2(p.x+p.y*.37,i.world.y*.14));
+                    float grain=Noise(float2((p.x+p.y)*1.8,i.world.y*8.0));
+                    float damp=1-smoothstep(.15,.95,i.world.y);
+                    albedo*=lerp(.71,1.16,variation)*lerp(.70,1,damp>0?1-damp:1);
+                    albedo*=lerp(.85,1.08,vertical*.72+grain*.28);
+                    rough=saturate(rough+.13*(1-grain));
+                }
                 if(grass&&_TBCHigh>.5){
                     // A distant secondary octave helps conceal the repeating dry patches.
                     float2 secondary=uv*.379+float2(.31,.17);
@@ -193,8 +202,13 @@ Shader "TBC/WeatherSurface"
                     float2 cell=floor(front/float2(2.24,2.7));
                     float selector=CellHash(cell);
                     float blinds=smoothstep(.33,.40,frac((front.y+v.y*.22)*9.6));
-                    float room=step(.43,selector)*_TBCNight;
-                    emission=lerp(float3(1,.45,.15),float3(1,.79,.47),selector)*room*(.36+.29*blinds)*face;
+                    float room=step(.43,selector)*smoothstep(.18,.84,_TBCNight);
+                    // Faux interior depth: dark curtain edge, horizontal blinds and warm room ceiling.
+                    float2 pane=frac(front/float2(2.24,2.7)+v.xy*.065);
+                    float curtains=smoothstep(.03,.15,pane.x)*smoothstep(.03,.14,1-pane.x);
+                    float ceiling=smoothstep(.20,.98,pane.y);
+                    float glow=(.34+.51*curtains+.20*blinds+.28*ceiling);
+                    emission=lerp(float3(1.0,.37,.09),float3(1,.84,.59),selector)*room*glow*face*2.75;
                     albedo*=.35;rough=.17;metal=.12;
                 }
                 float3 f0=lerp(float3(.04,.04,.04),albedo,metal);

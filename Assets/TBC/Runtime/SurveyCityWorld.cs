@@ -47,6 +47,16 @@ namespace TBC.Preview
                 uv.Add(Vector2.zero);uv.Add(Vector2.right);uv.Add(Vector2.one);uv.Add(Vector2.up);
                 tri.Add(i);tri.Add(i+1);tri.Add(i+2);tri.Add(i);tri.Add(i+2);tri.Add(i+3);
             }
+            public void Disc(Vector3 center,float radius){
+                if(radius<.1f)return;
+                int i=v.Count;v.Add(center);uv.Add(Vector2.one*.5f);
+                const int n=12;
+                for(int j=0;j<n;j++){
+                    float angle=j*Mathf.PI*2/n;var offset=new Vector2(Mathf.Sin(angle),Mathf.Cos(angle));
+                    v.Add(center+new Vector3(offset.x,0,offset.y)*radius);uv.Add(offset*.5f+Vector2.one*.5f);
+                }
+                for(int j=0;j<n;j++){tri.Add(i);tri.Add(i+1+j);tri.Add(i+1+(j+1)%n);}
+            }
             public void Crown(Vector3 center,Vector3 radii,int sides=8,int rings=4){
                 Vector3 P(int ring,int side){
                     float a=ring*Mathf.PI/rings,b=side*Mathf.PI*2/sides;
@@ -59,8 +69,9 @@ namespace TBC.Preview
                 if(lane.Count>0){while(lane.Count<v.Count)lane.Add(Vector2.zero);m.SetUVs(1,lane);}m.SetTriangles(tri,0);m.RecalculateNormals();m.RecalculateTangents();m.RecalculateBounds();return m;
             }
         }
+        struct TreePlacement {public Vector3 p;public float scale,yaw;}
         sealed class Chunk {
-            public readonly Batch[] b=new Batch[22];public Transform root;public Vector2Int key;public int trees,buildings;
+            public readonly Batch[] b=new Batch[23];public readonly List<TreePlacement> realTrees=new List<TreePlacement>();public Transform root;public Vector2Int key;public int trees,buildings;
             public Chunk(Vector2Int key){this.key=key;for(int i=0;i<b.Length;i++)b[i]=new Batch((i==4||i==14) ? .80f : (i==5||i==12||i==13) ? 1.34f : (i==6||i==17) ? 1.8f : i==1 ? 2.5f : 4f);}
         }
         readonly Vector3[] reserved;
@@ -69,6 +80,9 @@ namespace TBC.Preview
         readonly List<Mesh> meshes=new List<Mesh>();readonly List<Vector3> buildings=new List<Vector3>(),poles=new List<Vector3>(),trees=new List<Vector3>();
         readonly List<Light> lights=new List<Light>();readonly List<Chunk> all=new List<Chunk>();
         readonly Material[] mats;MeshRenderer blackRiver;
+        readonly GameObject realTree;readonly Material forestFloor;
+        readonly List<Vector3> facadeLights=new List<Vector3>();
+        readonly List<Light> houseLights=new List<Light>();int realTreeCount;
         public void UseRiverMaterial(Material material){if(blackRiver&&material)blackRiver.sharedMaterial=material;}
         readonly System.Random random=new System.Random(29412);
         readonly float[] lightDistances=new float[4];readonly Vector3[] lightPositions=new Vector3[4];float lastLighting=-10;bool lastQuality;
@@ -77,6 +91,8 @@ namespace TBC.Preview
         public SurveyCityWorld(SurveyRoadNetwork net,PreviewStage stage,DowntownArt art,Vector3[] reserved){
             this.reserved=reserved;
             this.net=net;this.stage=stage;this.art=art;root=stage.Group("Port Huron streamed street meshes",Vector3.zero);
+            realTree=Resources.Load<GameObject>("Atmosphere036/Tree036");
+            forestFloor=Resources.Load<Material>("Atmosphere036/ForestFloor");
             forest.SetFrequency(.009f);forest.SetFractalType(FastNoiseLite.FractalType.FBm);forest.SetFractalOctaves(3);
             mats=new[]{
                 art.SurveyMaterial("asphalt",new Color(.31f,.323f,.338f),.34f),
@@ -96,7 +112,7 @@ namespace TBC.Preview
                 stage.Paint(new Color(.12f,.28f,.12f)), // shadow foliage
                 stage.Paint(new Color(.33f,.48f,.17f)), // sunlit foliage
                 art.SurveyMaterial("light",new Color(1f,.77f,.36f)), // downtown festoon lights
-                Foliage()
+                Foliage(),forestFloor?forestFloor:stage.Paint(new Color(.21f,.16f,.095f))
             };
             var terrainCenter=new Vector3((net.Min.x+net.Max.x)*.5f,-.37f,(net.Min.y+net.Max.y)*.5f);
             art.Surface("Concept flat land",terrainCenter,new Vector3(net.Max.x-net.Min.x,.74f,net.Max.y-net.Min.y),new Color(.31f,.52f,.23f),"grass",true,null,new Vector2(760,1140));
@@ -110,6 +126,11 @@ namespace TBC.Preview
             for(int i=0;i<4;i++){
                 var l=new GameObject("Pooled nearby street light").AddComponent<Light>();l.transform.SetParent(root,false);l.type=LightType.Point;l.range=12;l.intensity=2.6f;l.color=new Color(1,.73f,.41f);l.shadows=LightShadows.None;l.enabled=false;lights.Add(l);
             }
+            for(int i=0;i<3;i++){
+                var l=new GameObject("Pooled porch and shop warm light").AddComponent<Light>();
+                l.transform.SetParent(root,false);l.type=LightType.Point;l.range=7;l.intensity=2.1f;l.color=new Color(1,.70f,.38f);l.shadows=LightShadows.None;l.enabled=false;houseLights.Add(l);
+            }
+            Debug.Log("Build 036 local optimized trees: "+realTreeCount+"; facade glow anchors: "+facadeLights.Count);
             Debug.Log($"Build 033 survey: {net.Edges.Length} road edges, {all.Count} mesh chunks, {buildings.Count} concept buildings, {poles.Count} clearance-checked streetlights, {trees.Count} trees.");
         }
         Chunk Get(Vector3 p){
@@ -232,6 +253,13 @@ namespace TBC.Preview
             treeTile.trees++;trees.Add(pos);var b=treeTile.b;
             bool pine=index%5==0||wild&&index%2==0;
             float h=(pine?8.2f:5.5f)+(float)random.NextDouble()*(wild?5:2.75f);
+            // Distribute the actual optimized tree through the road network, rather than
+            // duplicating the original multi-million-triangle model.
+            if(realTree&&!pine&&realTreeCount<320&&index%3!=1){
+                treeTile.realTrees.Add(new TreePlacement{p=pos,scale=h/4.56f,yaw=index*137.5f});realTreeCount++;
+                if(forestFloor)b[22].Disc(pos+Vector3.up*.018f,Mathf.Min(1.35f,net.Clearance(pos)-.25f));
+                return;
+            }
             float trunk=h*(pine?.88f:.56f);
             // Tapered bark and actual forked limbs anchor several angled silhouettes.
             for(int i=0;i<6;i++){
@@ -291,6 +319,10 @@ namespace TBC.Preview
             void Piece(int m,float x,float y,float z,float wx,float hy,float dz)=>Box(m,new Vector3(x,y,z),new Vector3(wx,hy,dz),Quaternion.identity);
             Piece(wall,0,h*.5f,0,w,h,d);Piece(15,0,foundation*.5f,0,w+.11f,foundation,d+.11f);
             if(downtown){
+                // Ground floor merchandising recess and framing, distinct store facade rhythm.
+                Piece(8,0,1.58f,-d*.5f-.022f,w-.5f,2.75f,.08f);
+                Piece(15,0,3.08f,-d*.5f-.13f,w+.10f,.12f,.24f);
+                facadeLights.Add(p+q*new Vector3(0,2.77f,-d*.5f-.72f));
                 Piece(roof,0,h+.23f,0,w+.5f,.45f,d+.5f);
                 Piece(15,0,h-.33f,0,w+.28f,.16f,d+.28f);
                 Piece(15,0,h-.64f,-d*.5f-.11f,w+.24f,.12f,.24f);
@@ -321,6 +353,21 @@ namespace TBC.Preview
                     Piece(8,0,h+rise*.37f,z+side*.045f,.48f,.44f,.10f);
                 }
                 Piece(4,w*.29f,h+rise*.74f,d*.27f,.7f,1.6f,.76f);
+                // Front stoop, entry canopy, eaves and corner boards cast real architectural shadows.
+                facadeLights.Add(p+q*new Vector3(.81f,2.12f,-d*.5f-.67f));
+                foreach(float sx in new[]{-1f,1f})foreach(float sz in new[]{-1f,1f})
+                    Piece(15,sx*(w*.5f-.07f),h*.5f,sz*(d*.5f+.035f),.15f,h,.08f);
+                foreach(float sx in new[]{-1f,1f}){
+                    Piece(8,sx*(w*.5f+.08f),h-.01f,0,.135f,.14f,d+.58f);
+                    Piece(15,sx*(w*.5f+.07f),h*.5f,d*.5f-.23f,.10f,h,.10f);
+                }
+                // A deeper stepped front entry, shutters and porch light fixture.
+                Piece(15,0,.07f,-d*.5f-.69f,2.75f,.14f,.42f);
+                Piece(15,0,.13f,-d*.5f-.48f,2.75f,.25f,.43f);
+                Piece(8,.81f,2.22f,-d*.5f-.18f,.19f,.27f,.20f);
+                Piece(16,.81f,2.20f,-d*.5f-.30f,.14f,.18f,.045f);
+                if(variant%2==0)foreach(float sx in new[]{-1f,1f})
+                    Piece(15,sx*.98f,1.65f,-d*.5f-.094f,.22f,1.40f,.14f);
                 // Small porch/steps under a shallow canopy. Front faces the measured street.
                 Piece(15,0,.17f,-d*.5f-.36f,2.75f,.28f,.76f);
                 Piece(roof,0,2.80f,-d*.5f-.39f,2.9f,.15f,.83f);
@@ -344,7 +391,7 @@ namespace TBC.Preview
                         Piece(15,x,y-.80f,z+sign*.12f,1.58f,.13f,.21f);
                     }
                 }
-                if(downtown)for(float z=-d*.5f+1.3f;z<d*.5f-.7f;z+=2.6f)foreach(float sign in new[]{-1f,1f}){
+                if(downtown||level==0)for(float z=-d*.5f+1.3f;z<d*.5f-.7f;z+=2.6f)foreach(float sign in new[]{-1f,1f}){
                     Piece(15,sign*(w*.5f+.045f),y,z,.10f,1.52f,1.52f);
                     Piece(7,sign*(w*.5f+.11f),y,z,.06f,1.30f,1.29f);
                 }
@@ -462,11 +509,17 @@ namespace TBC.Preview
             for(int i=0;i<c.b.Length;i++){
                 var m=c.b[i].Finish("Grouped city mesh "+i);c.b[i]=null;if(!m)continue;
                 meshes.Add(m);var obj=stage.Group("City material batch "+i,Vector3.zero,c.root);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;
-                var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];renderer.shadowCastingMode=i>=4&&i!=9&&i!=20&&i!=21?ShadowCastingMode.On:ShadowCastingMode.Off;
+                var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];renderer.shadowCastingMode=i>=4&&i!=9&&i!=20&&i!=21&&i!=22?ShadowCastingMode.On:ShadowCastingMode.Off;
                 if(i==4||i==5||i==12||i==13||i==14){var col=obj.gameObject.AddComponent<MeshCollider>();col.sharedMesh=m;}
                 else m.UploadMeshData(true);
             }
-            c.root.gameObject.SetActive(false);all.Add(c);
+            if(realTree)foreach(var plant in c.realTrees){
+                var t=UnityEngine.Object.Instantiate(realTree,c.root,false).transform;
+                t.localPosition=plant.p;t.localRotation=Quaternion.Euler(0,plant.yaw,0);t.localScale=Vector3.one*plant.scale;
+                // A capsule only around the main trunk, not the canopy/cards.
+                var trunk=t.gameObject.AddComponent<CapsuleCollider>();trunk.center=Vector3.up*.85f;trunk.height=1.7f;trunk.radius=.15f;
+            }
+            c.realTrees.Clear();c.root.gameObject.SetActive(false);all.Add(c);
         }
         public void Tick(Vector3 focus,bool night,bool quality){
             var flat=new Vector3(focus.x,0,focus.z);float radius=quality?470:310;
@@ -480,7 +533,19 @@ namespace TBC.Preview
             // Four nearest lamp pools rather than hundreds of dynamic lights.
             if(Time.time-lastLighting<.4f)return;lastLighting=Time.time;
             for(int i=0;i<lights.Count;i++)lights[i].enabled=false;
+            foreach(var l in houseLights)l.enabled=false;
             if(night&&quality){
+                // Three nearest building fixtures illuminate the ground and walls; every
+                // occupied window uses shader emission instead of an individual Light.
+                for(int i=0;i<houseLights.Count;i++){
+                    float best=42*42;Vector3 nearest=Vector3.zero;
+                    foreach(var p in facadeLights){
+                        float d=(p-flat).sqrMagnitude;if(d>=best)continue;
+                        bool duplicate=false;for(int j=0;j<i;j++)if(houseLights[j].enabled&&(houseLights[j].transform.position-p).sqrMagnitude<1)duplicate=true;
+                        if(!duplicate){nearest=p;best=d;}
+                    }
+                    if(best<42*42){houseLights[i].transform.position=nearest;houseLights[i].enabled=true;}
+                }
                 var dist=lightDistances;var positions=lightPositions;for(int i=0;i<4;i++)dist[i]=float.MaxValue;
                 foreach(var p in poles){float d=(p-flat).sqrMagnitude;if(d>80*80)continue;for(int i=0;i<4;i++)if(d<dist[i]){for(int j=3;j>i;j--){dist[j]=dist[j-1];positions[j]=positions[j-1];}dist[i]=d;positions[i]=p;break;}}
                 for(int i=0;i<lights.Count;i++)if(dist[i]<float.MaxValue){lights[i].enabled=true;lights[i].transform.position=positions[i]+Vector3.up*4.5f;}

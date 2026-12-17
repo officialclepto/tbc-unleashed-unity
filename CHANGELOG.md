@@ -1,5 +1,10 @@
 # Changes
-## Build 004 — First Shift (awaiting local test)
+## Build 005 — Original Wheels & City Lights (awaiting local test)
+- Reconstruct the original sliced coupe/pickup/sedan model parts in the running scene rather than fitting the exploded import. Add coupe steering/rolling axles; retain calibrated whole models and fallback. No user asset overwrites.
+- Use alternate vehicle slots for parked cars, add brake lamps and night beams.
+- Runtime sky, day/night ambient and directional lighting, three graphics presets, speed-dependent FOV, clearer HUD and mobile touch labels; K toggles PC touch overlay.
+- Preserve the owner-confirmed walk/run clips and Build 004 gameplay. Static tests pass; actual Unity compilation, vehicle alignment and mobile test pending.
+## Build 004 — First Shift (owner reported imported-model Play success after hotfix)
 - Connect fictional waterfront district to old downtown roads; add riverwalk, park, open garage and lightship-inspired scenery. Edison geographic source remains untouched.
 - Add three-stage harbor delivery quest, persistent local credits/jobs, training bag, stamina, vehicle condition and repair.
 - Add resident recoil and patrol/report/dispatch/respond/search/warning states using a static grid route; no instant spawning.

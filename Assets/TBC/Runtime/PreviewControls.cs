@@ -70,10 +70,12 @@ namespace TBC.Preview
             GUI.color=new Color(.06f,.09f,.13f,.82f);GUI.Box(new Rect(center.x-StickRadius,center.y-StickRadius,StickRadius*2,StickRadius*2),GUIContent.none);
             var stick=center+new Vector2(Move.x,-Move.y)*StickRadius*.63f;
             GUI.color=new Color(.62f,.75f,.83f,.88f);GUI.Box(new Rect(stick.x-22*s,stick.y-22*s,44*s,44*s),"");
-            var style=new GUIStyle(GUI.skin.box){alignment=TextAnchor.MiddleCenter,fontSize=Mathf.RoundToInt(13*s),fontStyle=FontStyle.Bold};
+            var style=new GUIStyle(GUI.skin.label){alignment=TextAnchor.MiddleCenter,fontSize=Mathf.RoundToInt(13*s),fontStyle=FontStyle.Bold};
+            style.normal.textColor=Color.white;
             for(int i=0;i<actions.Length;i++){
-                GUI.color=held[i]?new Color(.95f,.64f,.30f,1):new Color(.16f,.22f,.30f,.92f);
-                GUI.Box(ButtonRect(i),actions[i].Label,style);
+                GUI.color=held[i]?new Color(.72f,.42f,.12f,.94f):new Color(.09f,.14f,.20f,.80f);
+                GUI.DrawTexture(ButtonRect(i),Texture2D.whiteTexture);
+                GUI.color=Color.white;GUI.Label(ButtonRect(i),actions[i].Label,style);
             }
             GUI.color=old;
         }

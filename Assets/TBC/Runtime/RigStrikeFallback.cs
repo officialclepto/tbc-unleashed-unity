@@ -12,7 +12,7 @@ namespace TBC.Preview
         readonly Arm left,right;
         readonly Dictionary<Transform,Quaternion> basePose=new Dictionary<Transform,Quaternion>();
         readonly Dictionary<Transform,Quaternion> applied=new Dictionary<Transform,Quaternion>();
-        int move=-1;float phase;
+        int move=-1;float phase;bool guard;
         public bool Ready=>left!=null&&right!=null;
         public RigStrikeFallback(Transform model,Transform root){
             this.root=root;
@@ -26,7 +26,7 @@ namespace TBC.Preview
             var c=RigWalkFallback.Find(bones,side+"hand",side+"wrist");
             return a&&b&&c&&b.IsChildOf(a)&&c.IsChildOf(b)?new Arm{upper=a,elbow=b,hand=c}:null;
         }
-        public void Set(int attack,float progress){move=attack;phase=Mathf.Clamp01(progress);}
+        public void Set(int attack,float progress,bool guarded=false){move=attack;phase=Mathf.Clamp01(progress);guard=guarded;}
         void RestorePrevious(){
             // Animator normally replaces last frame's pose. Restore only if it didn't.
             foreach(var pair in applied)if(pair.Key&&Quaternion.Angle(pair.Key.localRotation,pair.Value)<.05f)
@@ -37,15 +37,15 @@ namespace TBC.Preview
         public void Apply(){
             if(!Ready)return;
             RestorePrevious();
-            if(move<0)return;
+            if(move<0&&!guard)return;
             Save(spine);Save(left.upper);Save(left.elbow);Save(left.hand);Save(right.upper);Save(right.elbow);Save(right.hand);
             float windup=Mathf.Clamp01(phase/.16f),returnWeight=Mathf.Clamp01((1-phase)/.25f);
-            float weight=Mathf.Min(windup,returnWeight);
+            float weight=guard?1:Mathf.Min(windup,returnWeight);
             float extension=phase<.38f?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.10f,.38f,phase)):1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,.83f,phase));
-            bool hitLeft=move%2==0;
+            if(move<0)extension=0;bool hitLeft=move%2==0;
             if(spine)spine.rotation=Quaternion.AngleAxis((hitLeft?1:-1)*extension*weight*(move==2?37f:move==3?26f:19f),root.up)*spine.rotation;
-            PoseArm(left,-1,hitLeft,extension,weight,move);
-            PoseArm(right,1,!hitLeft,extension,weight,move);
+            PoseArm(left,-1,move>=0&&hitLeft,extension,weight,move);
+            PoseArm(right,1,move>=0&&!hitLeft,extension,weight,move);
             foreach(var pair in basePose)applied[pair.Key]=pair.Key.localRotation;
         }
         void PoseArm(Arm arm,int side,bool strike,float extension,float weight,int attack){

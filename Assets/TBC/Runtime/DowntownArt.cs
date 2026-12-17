@@ -23,7 +23,7 @@ namespace TBC.Preview
             m=lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
             if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",tint);
             if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",smooth);
-            if(kind=="brick"||kind=="pavers"||kind=="asphalt"||kind=="grass"||kind=="siding"||kind=="roof"){
+            if(kind=="brick"||kind=="pavers"||kind=="asphalt"||kind=="grass"||kind=="siding"||kind=="roof"||kind=="water"){
                 var tex=Pattern(kind);
                 m.SetTexture("_BaseMap",tex);m.SetTextureScale("_BaseMap",tile);
                 if(m.HasProperty("_BumpMap")){
@@ -64,6 +64,10 @@ namespace TBC.Preview
                 }else if(kind=="siding"||kind=="roof"){
                     int seam=y%(kind=="siding"?32:16);
                     v=.78f+.13f*weather-(seam<2?.24f:0);h=seam<2?.16f:.48f+fine*.09f;
+                }else if(kind=="water"){
+                    // Small directional wavelets plus low-frequency swells; not a flat blue material.
+                    float wave=.5f+.5f*Mathf.Sin(y*.35f+Mathf.Sin(x*.11f)*2.1f+weather*2.5f);
+                    v=.70f+.15f*wave+.10f*weather;h=.30f+.32f*wave+.1f*fine;
                 }else if(kind=="grass"){v=.60f+.32f*weather+.08f*grain;h=.38f+.12f*fine+.045f*grain;}
                 else{v=.64f+.22f*weather+.07f*fine+.10f*grain;h=.43f+.14f*fine+.035f*grain;}
                 v=Mathf.Clamp01(v+(grain-.5f)*.08f+(weather-.5f)*.08f);

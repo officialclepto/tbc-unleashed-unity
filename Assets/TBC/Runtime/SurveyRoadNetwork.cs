@@ -68,7 +68,19 @@ namespace TBC.Preview
             return k;
         }
         public bool InBounds(Vector3 p)=>p.x>Min.x&&p.x<Max.x&&p.z>Min.y&&p.z<Max.y;
+        // Visual-only north waterfront extension: geographic source has Black River only.
+        // This conservative concept coast stays east of every mapped north street.
+        public const float ConceptCoastSouth=300f;
+        public static float CoastX(float z){
+            if(z<580)return -38f;
+            if(z<700)return Mathf.Lerp(-38f,52f,(z-580)/120);
+            if(z<920)return 52f;
+            if(z<1000)return Mathf.Lerp(52f,100f,(z-920)/80);
+            return 100f;
+        }
+        public bool InConceptWater(Vector3 p)=>p.z>=ConceptCoastSouth&&p.x>=CoastX(p.z);
         public bool InWater(Vector3 p){
+            if(InConceptWater(p))return true;
             foreach(var b in Banks){
                 bool inside=false;var a=b.points;
                 for(int i=0,j=a.Length-1;i<a.Length;j=i++){

@@ -6,16 +6,22 @@ namespace TBC.Preview.Editor
 {
     public static class SurveyLandmarkTools
     {
-        [MenuItem("TBC Tools/Build 012 Landmarks/Save selected as Poplar home")]
+        [MenuItem("TBC Tools/Build 015 Landmarks/Save selected as Poplar home")]
         static void Home()=>Save("PoplarHouse");
-        [MenuItem("TBC Tools/Build 012 Landmarks/Save selected as Sperry")]
+        [MenuItem("TBC Tools/Build 015 Landmarks/Save selected as Sperry")]
         static void Cinema()=>Save("Sperry");
-        [MenuItem("TBC Tools/Build 012 Landmarks/Save selected as McMorran")]
+        [MenuItem("TBC Tools/Build 015 Landmarks/Save selected as McMorran")]
         static void Arena()=>Save("McMorran");
-        [MenuItem("TBC Tools/Build 012 Landmarks/Save selected as Edison statue")]
+        [MenuItem("TBC Tools/Build 015 Landmarks/Save selected as Edison statue")]
         static void Edison()=>Save("EdisonStatue");
-        [MenuItem("TBC Tools/Build 012 Landmarks/Save selected as Lighthouse")]
+        [MenuItem("TBC Tools/Build 015 Landmarks/Save selected as Lighthouse")]
         static void Lighthouse()=>Save("Lighthouse");
+        [MenuItem("TBC Tools/Build 015 Landmarks/Save selected as DoubleTree")]
+        static void Hotel()=>Save("DoubleTree");
+        [MenuItem("TBC Tools/Build 015 Landmarks/Save selected as Edison depot")]
+        static void Depot()=>Save("EdisonDepot");
+        [MenuItem("TBC Tools/Build 015 Landmarks/Save selected as Twin bridges")]
+        static void Bridge()=>Save("BlueWaterBridge");
         static void Save(string name){
             if(EditorApplication.isPlayingOrWillChangePlaymode)return;
             var selection=Selection.activeGameObject;

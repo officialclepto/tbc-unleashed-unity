@@ -8,7 +8,7 @@ handoff=(root/'Assets/TBC/Editor/MobileHandoff.cs').read_text()
 assert 'Build(BuildTarget.Android,MobileHandoff.AndroidPath)' in editor
 assert 'Build(BuildTarget.iOS,MobileHandoff.IOSPath))MobileHandoff.MarkExport()' in editor
 assert 'new[]{SurveyScenePath,ScenePath,EdisonScenePath}' in editor
-assert 'Builds/Build012/Build012.apk' in handoff and 'Builds/Build012/iOS' in handoff
+assert 'Builds/Build015/Build015.apk' in handoff and 'Builds/Build015/iOS' in handoff
 assert 'System.IO.Compression.CompressionLevel.Fastest' in handoff
 assert 'ZipArchiveMode.Create' in handoff and 'SHA256.Create()' in handoff and 'installedSlots=Installed()' in handoff
 assert 'Application.isMobilePlatform?0:1' in (root/'Assets/TBC/Runtime/CityVisuals.cs').read_text()

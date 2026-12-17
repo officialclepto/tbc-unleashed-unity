@@ -10,7 +10,10 @@ namespace TBC.Preview
         Color32 land=new Color32(22,36,38,255),water=new Color32(15,69,92,255),road=new Color32(91,111,117,255),major=new Color32(172,175,157,255);
         public SurveyMap(SurveyRoadNetwork net){
             this.net=net;map=new Texture2D(W,H,TextureFormat.RGBA32,false){name="Actual survey map",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
-            for(int i=0;i<pixels.Length;i++)pixels[i]=land;
+            for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+                float east=Mathf.Lerp(net.Min.x,net.Max.x,(float)x/(W-1)),z=Mathf.Lerp(net.Min.y,net.Max.y,(float)y/(H-1));
+                pixels[y*W+x]=net.InConceptWater(new Vector3(east,0,z))?water:land;
+            }
             foreach(var ring in net.Banks)for(int y=0;y<H;y++){
                 float z=Mathf.Lerp(net.Min.y,net.Max.y,(float)y/(H-1));var crossings=new System.Collections.Generic.List<float>();var pts=ring.points;
                 for(int i=0,j=pts.Length-1;i<pts.Length;j=i++){var a=pts[i];var b=pts[j];if((a.z>z)!=(b.z>z))crossings.Add(a.x+(b.x-a.x)*(z-a.z)/(b.z-a.z));}

@@ -1,4 +1,10 @@
 # Changes
+## Build 015 — Waterfront & Street Life (combined 013 / 014 / 015, Unity QA pending)
+- Street-facing varied sloped-roof residential and commercial facades, smaller texture scale, window/door trim, trees, road markings, signs and curb detail.
+- Recreate owner-game hotel/depot/coach designs and adjacent distinct truss/tied-arch bridge scenic silhouettes; add illustrative water/boardwalk, three destinations and riverfront delivery.
+- Lock-on target selection/strafe/camera/health, first-hit retaliation, guarded counters, buffered attacks, NPC upper-body posing, park sparring with reward, denser local moving and safely parked traffic.
+- Improve placeholder safehouse while retaining separate functional garage and local model slot; exact owner house still requires reference. New default scene and isolated Build015 native export paths; Build012 saved scene remains, using shared runtime.
+- All graph/data and static regression tests pass; Unity compilation, Play mode, performance and device build remain unverified.
 ## Build 012 — Port Huron Rebuilt (combined 010 / 011 / 012, Unity QA pending)
 - Convert 405 pinned TIGER/Line named reference road lines and Black River outline into 2,137 roadway graph edges; routeable largest component, native mesh chunks, clearance-aware lamp bases, source-based map, nine verified concept lots.
 - New PhysX WheelCollider four-vehicle system, graph traffic, safehouse/garage and repair, native flight across city, parachute, NPC reactions and timed police response.

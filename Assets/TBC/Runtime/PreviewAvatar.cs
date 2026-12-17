@@ -56,10 +56,10 @@ namespace TBC.Preview
                     if(proceduralWalk.Ready)Debug.Log(resource+": using procedural rig walking (no locomotion clip).");
                     else Debug.LogWarning(resource+": no compatible legs found for procedural walk.");
                 }
-                if(resource=="Characters/Clepto"){
+                if(resource.StartsWith("Characters/")){
                     proceduralStrike=new RigStrikeFallback(model.transform,Root);
-                    if(proceduralStrike.Ready)Debug.Log("Clepto: procedural upper-body strike enabled; existing movement clips preserved.");
-                    else Debug.LogWarning("Clepto: compatible arm chains not found; using existing strike clips.");
+                    if(proceduralStrike.Ready)Debug.Log(resource+": procedural upper-body strike enabled; existing movement clips preserved.");
+                    else Debug.LogWarning(resource+": compatible arm chains not found; using existing strike clips.");
                 }
                 return;
             }
@@ -99,7 +99,7 @@ namespace TBC.Preview
                 visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,83):Quaternion.identity,delta*8);
                 visual.localPosition=Vector3.Lerp(visual.localPosition,knocked?new Vector3(0,.24f,0):Vector3.zero,delta*8);
                 proceduralWalk?.Motion(metersPerSecond>=0?metersPerSecond:speed*3.5f,delta);
-                proceduralStrike?.Set(move,progress);
+                proceduralStrike?.Set(move,progress,guard&&!knocked);
                 int clipMove=proceduralStrike!=null&&proceduralStrike.Ready?-1:move;
                 if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",gait);SetBool("Guard",guard);SetFloat("Attack",clipMove);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
                 else if(legacy){

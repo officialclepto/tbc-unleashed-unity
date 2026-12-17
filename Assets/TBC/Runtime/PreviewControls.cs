@@ -25,7 +25,7 @@ namespace TBC.Preview
             found=new bool[a.Length];edge=new bool[a.Length];actionTouches=new int[a.Length];Array.Fill(actionTouches,-1);
         }
         bool flying;public bool SurveyTheme{get;set;}
-        bool Visible(int i,bool driving)=>flying?i!=4&&i!=7:!driving||(i!=2&&i!=4);
+        bool Visible(int i,bool driving)=>flying?i!=4&&i!=7&&i!=8:!driving||(i!=2&&i!=4&&i!=8);
         Rect ButtonRect(int i,bool driving){
             float s=Scale;Vector2 anchor=new Vector2(Safe.xMax,Safe.yMax);float x=0,y=0,size=62;
             switch(i){
@@ -37,6 +37,7 @@ namespace TBC.Preview
                 case 5:x=220;y=235;size=54;break;
                 case 6:x=284;y=235;size=54;break;
                 case 7:x=170;y=145;size=70;break;
+                case 8:x=257;y=147;size=64;break;
             }
             if(driving&&i==1){size=94;x=70;y=82;}
             if(driving&&i==7){x=167;y=82;size=68;}

@@ -6,8 +6,8 @@ namespace TBC.Preview
     // A small pooled, graph-following traffic population. No long-distance simulated cars.
     public sealed class SurveyTraffic
     {
-        sealed class Agent {public Transform root;public Rigidbody body;public Transform[] wheels;public int from,to,edge;public float progress,speed,spin;public bool spawned;}
-        readonly Agent[] cars=new Agent[6];readonly SurveyRoadNetwork net;readonly PreviewStage stage;
+        sealed class Agent {public Transform root;public Rigidbody body;public Transform[] wheels;public int from,to,edge;public float progress,speed,spin;public bool spawned,parked;}
+        readonly Agent[] cars=new Agent[11];readonly SurveyRoadNetwork net;readonly PreviewStage stage;
         readonly RaycastHit[] hits=new RaycastHit[12];readonly System.Random random=new System.Random(1216);
         float lastSpawn;
         public SurveyTraffic(SurveyRoadNetwork net,PreviewStage stage){
@@ -29,7 +29,7 @@ namespace TBC.Preview
                     foreach(float x in new[]{-.8f,.8f})foreach(float z in new[]{-1.25f,1.25f})
                         stage.Part("Traffic tire",PrimitiveType.Cylinder,new Vector3(x,-.17f,z),new Vector3(.66f,.15f,.66f),new Color(.04f,.045f,.05f),false,m).transform.localRotation=Quaternion.Euler(0,0,90);
                 }
-                root.gameObject.SetActive(false);cars[i]=new Agent{root=root,body=rb,wheels=wheels};
+                root.gameObject.SetActive(false);cars[i]=new Agent{root=root,body=rb,wheels=wheels,parked=i>=8};
             }
         }
         Vector3 Lane(int from,int to,float t){
@@ -38,9 +38,19 @@ namespace TBC.Preview
         }
         bool Spawn(Agent car,Vector3 focus,int index){
             for(int attempt=0;attempt<70;attempt++){
-                int ei=random.Next(net.Edges.Length);var e=net.Edges[ei];if(!net.Main[e.a]||Vector3.Distance(net.Nodes[e.a].Position,net.Nodes[e.b].Position)<9)continue;
+                float angle=(float)random.NextDouble()*Mathf.PI*2,range=48+(float)random.NextDouble()*110;
+                var sample=new Vector3(focus.x+Mathf.Cos(angle)*range,0,focus.z+Mathf.Sin(angle)*range);
+                int ei=net.NearestEdge(sample,true);if(ei<0)continue;var e=net.Edges[ei];if(!net.Main[e.a]||Vector3.Distance(net.Nodes[e.a].Position,net.Nodes[e.b].Position)<9)continue;
                 int from=random.Next(2)==0?e.a:e.b,to=net.Other(ei,from);
-                var p=Lane(from,to,.5f);float d=Vector2.Distance(new Vector2(p.x,p.z),new Vector2(focus.x,focus.z));
+                var p=Lane(from,to,.5f);var heading=Quaternion.LookRotation(net.Nodes[to].Position-net.Nodes[from].Position);
+                if(car.parked){
+                    p=Vector3.Lerp(net.Nodes[from].Position,net.Nodes[to].Position,.5f)+heading*Vector3.right*(e.width*.5f+2.6f)+Vector3.up*.58f;
+                    bool safe=true;foreach(float x in new[]{-1.05f,1.05f})foreach(float z in new[]{-2.15f,2.15f}){
+                        var corner=p+heading*new Vector3(x,0,z);if(net.Clearance(corner)<.8f||net.Unsafe(corner))safe=false;
+                    }
+                    if(!safe)continue;
+                }
+                float d=Vector2.Distance(new Vector2(p.x,p.z),new Vector2(focus.x,focus.z));
                 if(d<42||d>170||net.Unsafe(p)||Physics.CheckBox(p,new Vector3(.92f,.5f,2.05f),Quaternion.LookRotation(net.Nodes[to].Position-net.Nodes[from].Position),~0,QueryTriggerInteraction.Ignore))continue;
                 car.edge=ei;car.from=from;car.to=to;car.progress=.5f;car.speed=0;car.spawned=true;
                 car.root.SetPositionAndRotation(p,Quaternion.LookRotation(net.Nodes[to].Position-net.Nodes[from].Position));car.root.gameObject.SetActive(true);return true;
@@ -63,12 +73,12 @@ namespace TBC.Preview
             if(Time.time>lastSpawn+.45f){
                 lastSpawn=Time.time;
                 for(int i=0;i<cars.Length;i++){
-                    var c=cars[i];if(c.spawned&&((c.root.position-focus).sqrMagnitude>250*250||i>=4&&!quality)){c.spawned=false;c.root.gameObject.SetActive(false);}
-                    if(!c.spawned&&(i<4||quality)){Spawn(c,focus,i);break;}
+                    var c=cars[i];if(c.spawned&&((c.root.position-focus).sqrMagnitude>250*250||i>=5&&i<8&&!quality||i>=10&&!quality)){c.spawned=false;c.root.gameObject.SetActive(false);}
+                    if(!c.spawned&&(i<5||i==8||i==9||quality)){Spawn(c,focus,i);break;}
                 }
             }
             foreach(var c in cars){
-                if(!c.spawned)continue;
+                if(!c.spawned||c.parked)continue;
                 float length=Vector3.Distance(net.Nodes[c.from].Position,net.Nodes[c.to].Position);
                 var goal=Lane(c.from,c.to,Mathf.Min(1,c.progress+.12f));
                 var d=goal-c.root.position;d.y=0;if(d.sqrMagnitude<.07f){if(c.progress>=.98f){Next(c);continue;}c.progress=Mathf.Min(1,c.progress+.08f);continue;}

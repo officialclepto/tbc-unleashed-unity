@@ -23,7 +23,8 @@ namespace TBC.Preview
             if(cache.TryGetValue(key,out var m))return m;
             // Optional owner PBR material slots override generated surface textures without editing original assets.
             var supplied=Resources.Load<Material>("Materials/City/"+kind);
-            m=supplied?new Material(supplied):lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            var climateShader=(kind=="asphalt"||kind=="pavers"||kind=="grass"||kind=="roof")?Resources.Load<Shader>("SurveyWeatherSurface"):null;
+            m=supplied?new Material(supplied):climateShader&&climateShader.isSupported?new Material(climateShader):lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
             Color baseColor=supplied&&m.HasProperty("_BaseColor")?m.GetColor("_BaseColor")*Color.Lerp(Color.white,tint,.28f):tint;
             if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",baseColor);
             if(!supplied&&m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",smooth);
@@ -40,6 +41,7 @@ namespace TBC.Preview
             if(kind=="light"){
                 m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",tint*1.7f);
             }
+            if(m.HasProperty("_SnowRole"))m.SetFloat("_SnowRole",kind=="grass"?1f:kind=="roof"?.94f:kind=="pavers"?.82f:.70f);
             if(kind=="asphalt")roadColors[m]=baseColor;
             if(kind=="grass"||kind=="roof")snowSurfaces[m]=baseColor;
             materials.Add(m);cache[key]=m;return m;
@@ -52,10 +54,11 @@ namespace TBC.Preview
         }
         public void SetClimate(float wet,float snow){
             foreach(var pair in roadColors){
+                if(pair.Key.HasProperty("_SnowRole"))continue;
                 pair.Key.SetColor("_BaseColor",Color.Lerp(pair.Value*Mathf.Lerp(1,.69f,wet),new Color(.59f,.64f,.67f),snow*.65f));
                 pair.Key.SetFloat("_Smoothness",Mathf.Lerp(Mathf.Lerp(.25f,.87f,wet),.32f,snow));
             }
-            foreach(var pair in snowSurfaces)pair.Key.SetColor("_BaseColor",Color.Lerp(pair.Value,new Color(.79f,.83f,.88f),snow*.78f));
+            foreach(var pair in snowSurfaces)if(!pair.Key.HasProperty("_SnowRole"))pair.Key.SetColor("_BaseColor",Color.Lerp(pair.Value,new Color(.79f,.83f,.88f),snow*.78f));
         }
         readonly Dictionary<string,Texture2D> patterns=new Dictionary<string,Texture2D>();
         readonly Dictionary<string,Texture2D> normals=new Dictionary<string,Texture2D>();

@@ -1,3 +1,9 @@
+# Build 021 — City Alive (019–021)
+- 019: original branding import, app icons, start/pause/settings, new HUD controls and scrollable maps.
+- 020: south-end road-linked concept sites, shops, hospital/booking interiors, Huron festoon lights, branching trees, new local delivery jobs.
+- 021: persistent ground snow and wet puddle shader, rain loop, fictional gear, shop loop, medical and detention recovery. No external PBR textures or real building interiors claimed.
+- Preserved existing assets and scenes; new default scene and isolated mobile paths. Static verification only.
+
 # Changes
 ## Build 018 — Riverlight & Poplar (combined 016 / 017 / 018, Unity QA pending)
 - Poplar block source intersection placement, orient property footprint; reference-based two-story house, porch, dormer, hedge and detached garage.

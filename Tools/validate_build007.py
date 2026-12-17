@@ -21,7 +21,7 @@ def overlap_check(points):
 overlap_check(buttons)
 overlap_check([buttons[0],(70,82,94),buttons[3],buttons[5],buttons[6],(167,82,68)])
 assert 'const int n=256' in art and '_NORMALMAP' in art and 'normal.Apply(true,true)' in art
-assert 'cameraData.renderPostProcessing=quality>0' in city and 'bloom.active=quality==2' in city
+assert 'cameraData.renderPostProcessing=quality>0' in city and 'bloom.active=quality>0' in city
 # Adjacent road spans meet without a gap; new grid covers expanded playable X range.
 assert -82+52/2==-56 and -82-52/2==-108
 assert -102-12/2==-108

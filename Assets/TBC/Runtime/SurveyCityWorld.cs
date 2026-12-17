@@ -36,8 +36,7 @@ namespace TBC.Preview
                 Quad(P(-1,1,-1),P(-1,1,1),P(1,1,1),P(1,1,-1));
                 Quad(P(-1,-1,1),P(-1,-1,-1),P(1,-1,-1),P(1,-1,1));
             }
-            public void Crown(Vector3 center,Vector3 radii){
-                const int sides=8,rings=4;
+            public void Crown(Vector3 center,Vector3 radii,int sides=8,int rings=4){
                 Vector3 P(int ring,int side){
                     float a=ring*Mathf.PI/rings,b=side*Mathf.PI*2/sides;
                     return center+new Vector3(Mathf.Sin(a)*Mathf.Cos(b)*radii.x,Mathf.Cos(a)*radii.y,Mathf.Sin(a)*Mathf.Sin(b)*radii.z);
@@ -49,7 +48,7 @@ namespace TBC.Preview
             }
         }
         sealed class Chunk {
-            public readonly Batch[] b=new Batch[18];public Transform root;public Vector2Int key;
+            public readonly Batch[] b=new Batch[21];public Transform root;public Vector2Int key;public int trees,buildings;
             public Chunk(Vector2Int key){this.key=key;for(int i=0;i<b.Length;i++)b[i]=new Batch((i==4||i==14) ? .80f : (i==5||i==12||i==13) ? 1.34f : (i==6||i==17) ? 1.8f : i==1 ? 2.5f : 4f);}
         }
         readonly Vector3[] reserved;
@@ -80,7 +79,10 @@ namespace TBC.Preview
                 art.SurveyMaterial("brick",new Color(.71f,.57f,.42f)), // 14 sandstone brick
                 stage.Paint(new Color(.83f,.78f,.65f)), // 15 limestone trim
                 art.SurveyMaterial("glass",new Color(.34f,.48f,.53f),.84f), // 16 lighter window glass
-                art.SurveyMaterial("roof",new Color(.35f,.23f,.19f),.31f) // 17 warm shingle
+                art.SurveyMaterial("roof",new Color(.35f,.23f,.19f),.31f), // 17 warm shingle
+                stage.Paint(new Color(.12f,.28f,.12f)), // shadow foliage
+                stage.Paint(new Color(.33f,.48f,.17f)), // sunlit foliage
+                art.SurveyMaterial("light",new Color(1f,.77f,.36f)) // downtown festoon lights
             };
             var terrainCenter=new Vector3((net.Min.x+net.Max.x)*.5f,-.37f,(net.Min.y+net.Max.y)*.5f);
             art.Surface("Concept flat land",terrainCenter,new Vector3(net.Max.x-net.Min.x,.74f,net.Max.y-net.Min.y),new Color(.23f,.32f,.23f),"grass",true,null,new Vector2(350,650));
@@ -88,6 +90,7 @@ namespace TBC.Preview
             for(int i=0;i<net.Edges.Length;i++)BuildEdge(net.Edges[i],i);
             for(int n=0;n<net.Nodes.Length;n++)if(net.Links[n].Count>1)Junction(n);
             PlaceStreetSigns();
+            BuildFestoonLights();
             foreach(var c in chunks.Values)Finish(c);
             for(int i=0;i<4;i++){
                 var l=new GameObject("Pooled nearby street light").AddComponent<Light>();l.transform.SetParent(root,false);l.type=LightType.Point;l.range=12;l.intensity=2.6f;l.color=new Color(1,.73f,.41f);l.shadows=LightShadows.None;l.enabled=false;lights.Add(l);
@@ -145,23 +148,33 @@ namespace TBC.Preview
             }
             for(float t=17;t<length-9;t+=32){
                 var pos=a+f*t+side*((index%2==0?1:-1)*(e.width*.5f+3.4f));
-                if(trees.Count<1000&&net.Clearance(pos)>2.7f&&!net.InWater(pos)&&FarFrom(reserved,pos,13)&&FarFrom(poles,pos,4)&&FarFrom(trees,pos,9)&&FarFrom(buildings,pos,5)){
-                    trees.Add(pos);var bch=Get(pos).b;
-                    bch[10].Box(pos+Vector3.up*1.35f,new Vector3(.22f,2.7f,.22f),Quaternion.identity);
-                    bch[11].Crown(pos+Vector3.up*3.2f,new Vector3(1.55f,1.85f,1.55f));
-                    bch[11].Crown(pos+Vector3.up*3.65f+side*.55f,new Vector3(1.1f,1.35f,1.1f));
-                    bch[11].Crown(pos+Vector3.up*3.75f-side*.66f,new Vector3(1.03f,1.32f,1.18f));
-                    bch[10].Box(pos+Vector3.up*2.0f+side*.23f,new Vector3(.12f,1.25f,.12f),Quaternion.AngleAxis(25,f));
+                var treeTile=Get(pos);
+                if(treeTile.trees<19&&trees.Count<1600&&net.Clearance(pos)>2.7f&&!net.InWater(pos)&&FarFrom(reserved,pos,13)&&FarFrom(poles,pos,4)&&FarFrom(trees,pos,9)&&FarFrom(buildings,pos,5)){
+                    trees.Add(pos);treeTile.trees++;var bch=treeTile.b;
+                    // Branching mixed-height canopy with overlapping asymmetric crowns; batched, not per-tree objects.
+                    float h=3.9f+(float)random.NextDouble()*2.5f;
+                    bch[10].Box(pos+Vector3.up*h*.34f,new Vector3(.23f,h*.68f,.23f),Quaternion.identity);
+                    for(int c=0;c<7;c++){
+                        float angle=c*2.39996f+(float)random.NextDouble()*.3f;
+                        var off=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*(c==0?0:h*.22f);
+                        var branch=pos+Vector3.up*h*.52f;var tip=pos+off+Vector3.up*(h*(c==0?.98f:.76f+(c%3)*.09f));
+                        var delta=tip-branch;
+                        bch[10].Box((branch+tip)*.5f,new Vector3(.095f,.095f,delta.magnitude),Quaternion.LookRotation(delta));
+                        int leaf=c%3==0?18:c%3==1?19:11;
+                        bch[leaf].Crown(tip,new Vector3(h*.26f,h*.31f,h*.25f),6,3);
+                        if(c%2==0)bch[leaf].Crown(tip+off*.3f+Vector3.up*.38f,new Vector3(h*.16f,h*.19f,h*.17f),6,3);
+                    }
                 }
             }
             for(float t=12;t<length-10;t+=24){
-                if(buildings.Count>=1600)break;
+                if(buildings.Count>=3000)break;
                 var p=a+f*t;
                 foreach(float sign in new[]{-1f,1f}){
                     if(random.NextDouble()<.26)continue;
                     float w=5.4f+(float)random.NextDouble()*4,depth=6f+(float)random.NextDouble()*5;
                     var location=p+side*sign*(e.width*.5f+3.7f+depth*.5f);
-                    bool downtown=Vector3.Distance(location,Vector3.zero)<220f;
+                    bool downtown=Vector3.Distance(location,Vector3.zero)<290f;
+                    var block=Get(location);if(block.buildings>=32)continue;
                     float height=downtown?6+(float)random.NextDouble()*14:3.5f+(float)random.NextDouble()*3;
                     float radius=Mathf.Sqrt(w*w+depth*depth)*.5f;
                     if(!FarFrom(reserved,location,Mathf.Max(20,radius+16))||!FarFrom(trees,location,radius+1.5f)||!net.InBounds(location)||net.InWater(location)||net.Clearance(location)<radius+.9f||!FarFrom(buildings,location,radius+5f))continue;
@@ -170,7 +183,7 @@ namespace TBC.Preview
                         var corner=location+f*x*w*.5f+side*z*depth*.5f;
                         if(net.InWater(corner)||net.Clearance(corner)<1.4f)safe=false;
                     }
-                    if(!safe)continue;buildings.Add(location);
+                    if(!safe)continue;buildings.Add(location);block.buildings++;
                     Building(location,Quaternion.LookRotation(side*sign),w,depth,height,downtown);
                 }
             }
@@ -276,12 +289,40 @@ namespace TBC.Preview
             var m=b.Finish("Black River water from source ring");
             if(m){var obj=stage.Group("Black River water mesh",Vector3.zero,root);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;blackRiver=obj.gameObject.AddComponent<MeshRenderer>();blackRiver.sharedMaterial=art.SurveyMaterial("glass",new Color(.055f,.24f,.33f),.92f);meshes.Add(m);}
         }
+        void BuildFestoonLights(){
+            var spans=new List<Vector3>();
+            foreach(var e in net.Edges){
+                if(!string.Equals(e.name,"Huron Ave",StringComparison.OrdinalIgnoreCase))continue;
+                var a=net.Nodes[e.a].Position;var b=net.Nodes[e.b].Position;var delta=b-a;float length=delta.magnitude;
+                if(length<14)continue;var f=delta/length;var side=Vector3.Cross(Vector3.up,f);
+                for(float t=7;t<length-6;t+=12){
+                    var p=a+f*t;if(p.z<-255||p.z>48||!FarFrom(spans,p,8))continue;
+                    var left=p-side*(e.width*.5f+1.45f);var right=p+side*(e.width*.5f+1.45f);
+                    if(net.Clearance(left)<1.05f||net.Clearance(right)<1.05f||net.InWater(left)||net.InWater(right)||!FarFrom(poles,left,1.4f)||!FarFrom(poles,right,1.4f))continue;
+                    spans.Add(p);var batch=Get(p).b;
+                    foreach(var basePos in new[]{left,right}){
+                        batch[8].Box(basePos+Vector3.up*3.35f,new Vector3(.13f,6.7f,.13f),Quaternion.identity);
+                        batch[15].Box(basePos+Vector3.up*.10f,new Vector3(.26f,.2f,.26f),Quaternion.identity);
+                    }
+                    Vector3 prev=left+Vector3.up*6.65f;
+                    for(int j=1;j<=14;j++){
+                        float u=j/14f;var next=Vector3.Lerp(left,right,u)+Vector3.up*(6.65f-.65f*Mathf.Sin(u*Mathf.PI));
+                        var d=next-prev;
+                        batch[8].Box((prev+next)*.5f,new Vector3(.035f,.035f,d.magnitude),Quaternion.LookRotation(d));
+                        var bulb=(prev+next)*.5f-Vector3.up*.10f;
+                        batch[20].Crown(bulb,new Vector3(.10f,.14f,.10f));prev=next;
+                    }
+                    // Existing light pool illuminates nearby pavement at night.
+                    poles.Add(left);poles.Add(right);
+                }
+            }
+        }
         void PlaceStreetSigns(){
             var signs=new List<Vector3>();
             for(int n=0;n<net.Nodes.Length&&signs.Count<85;n++){
                 if(net.Links[n].Count<3)continue;
                 var point=net.Nodes[n].Position;
-                if(Vector3.Distance(point,Vector3.zero)>900)continue;
+                if(Vector3.Distance(point,Vector3.zero)>1600)continue;
                 string first=net.Edges[net.Links[n][0]].name,second=null;
                 foreach(int ei in net.Links[n])if(net.Edges[ei].name!=first){second=net.Edges[ei].name;break;}
                 if(string.IsNullOrWhiteSpace(first)||string.IsNullOrWhiteSpace(second))continue;
@@ -297,7 +338,7 @@ namespace TBC.Preview
             for(int i=0;i<c.b.Length;i++){
                 var m=c.b[i].Finish("Grouped city mesh "+i);c.b[i]=null;if(!m)continue;
                 meshes.Add(m);var obj=stage.Group("City material batch "+i,Vector3.zero,c.root);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;
-                var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];renderer.shadowCastingMode=i>=4&&i!=9?ShadowCastingMode.On:ShadowCastingMode.Off;
+                var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];renderer.shadowCastingMode=i>=4&&i!=9&&i!=20?ShadowCastingMode.On:ShadowCastingMode.Off;
                 if(i==4||i==5||i==12||i==13||i==14){var col=obj.gameObject.AddComponent<MeshCollider>();col.sharedMesh=m;}
             }
             c.root.gameObject.SetActive(false);all.Add(c);

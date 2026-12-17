@@ -5,7 +5,7 @@ namespace TBC.Preview
     // Single dynamic mesh for precipitation; no per-drop GameObjects or physics.
     public sealed class CityWeather : System.IDisposable
     {
-        const int Max=300;
+        const int Max=620;
         readonly Transform root;
         readonly Mesh mesh;
         readonly MeshRenderer renderer;
@@ -42,13 +42,13 @@ namespace TBC.Preview
         public void Tick(Vector3 center,Vector3 cameraRight,float dt,bool low){
             if(mode==0)return;
             root.position=center+Vector3.down*2;
-            int count=Mathf.RoundToInt((low?120:Max)*strength);
+            int count=Mathf.RoundToInt((low?220:Max)*strength);
             for(int i=0;i<Max;i++){
                 if(i>=count){for(int j=0;j<4;j++)vertices[i*4+j]=Vector3.zero;continue;}
                 Vector3 p=drops[i];p.y-=(mode==1?18f:2.4f)*dt;p.x+=dt*(mode==1?2.5f:.8f);
                 if(p.y<0)p.y+=15;if(p.x>15)p.x-=30;drops[i]=p;
-                Vector3 right=cameraRight*(mode==1?.018f:.065f);
-                Vector3 top=mode==1?new Vector3(-.09f,.62f,0):Vector3.up*.13f;
+                Vector3 right=cameraRight*(mode==1?.021f:.085f);
+                Vector3 top=mode==1?new Vector3(-.11f,.85f,0):Vector3.up*.13f;
                 int v=i*4;vertices[v]=p-right;vertices[v+1]=p+right;vertices[v+2]=p+top-right;vertices[v+3]=p+top+right;
             }
             mesh.vertices=vertices;mesh.bounds=new Bounds(new Vector3(0,7,0),new Vector3(36,20,36));

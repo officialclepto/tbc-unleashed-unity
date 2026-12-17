@@ -27,6 +27,7 @@ namespace TBC.Preview
             // Select next named cinematic time; cycle through four times regardless of automatic clock.
             timePreset=(timePreset+1)%4;Hour=Times[timePreset];Apply();
         }
+        public void SetHour(float value){Hour=Mathf.Repeat(value,24);Apply();}
         public void NextWeather(){WeatherIndex=(WeatherIndex+1)%4;weatherAge=0;}
         public void ToggleAuto(){automatic=!automatic;weatherAge=0;}
         public void Tick(float dt){
@@ -34,10 +35,10 @@ namespace TBC.Preview
             if(automatic){weatherAge+=dt;if(weatherAge>210){NextWeather();}}
             float cloudTarget=CloudTargets[WeatherIndex];
             Cloud=Mathf.MoveTowards(Cloud,cloudTarget,dt*.12f);
-            Wetness=Mathf.MoveTowards(Wetness,WeatherIndex==2?1f:0,dt*.06f);
-            Snow=Mathf.MoveTowards(Snow,WeatherIndex==3?1f:0,dt*.055f);
+            Wetness=Mathf.MoveTowards(Wetness,WeatherIndex==2?1f:Snow>.10f?.24f:0,dt*(WeatherIndex==2?.11f:.009f));
+            Snow=Mathf.MoveTowards(Snow,WeatherIndex==3?1f:0,dt*(WeatherIndex==3?.085f:WeatherIndex==2?.018f:.0035f));
             // For a transition to clear/cloudy, the old precipitation tapers off.
-            int precipitationMode=WeatherIndex==3?2:WeatherIndex==2?1:Snow>Wetness&&Snow>.035f?2:Wetness>.035f?1:0;
+            int precipitationMode=WeatherIndex==3?2:WeatherIndex==2?1:0;
             precipitation.SetMode(precipitationMode,precipitationMode==1?Wetness:precipitationMode==2?Snow:0);
             if(Time.time>=nextVisual){nextVisual=Time.time+.16f;Apply();}
             waterfront.Tick(Time.time,visuals.SkyColor,visuals.HorizonColor,Cloud,visuals.SunStrength);
@@ -45,6 +46,7 @@ namespace TBC.Preview
         void Apply(){
             visuals.SetAtmosphere(Hour,Cloud,Wetness,Snow);
             art.SetClimate(Wetness,Snow);
+            Shader.SetGlobalFloat("_TBCWet",Wetness);Shader.SetGlobalFloat("_TBCSnow",Snow);Shader.SetGlobalColor("_TBCSky",visuals.SkyColor);Shader.SetGlobalColor("_TBCHorizon",visuals.HorizonColor);
         }
     }
 }

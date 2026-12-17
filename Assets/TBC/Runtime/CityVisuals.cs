@@ -35,7 +35,7 @@ namespace TBC.Preview
             cameraData.renderPostProcessing=quality>0;
             cameraData.antialiasing=quality==0?AntialiasingMode.None:AntialiasingMode.FastApproximateAntialiasing;
             volume.enabled=quality>0;grading.postExposure.Override(night?.08f:-.14f);grading.contrast.Override(survey?14f:9f);grading.saturation.Override(survey?-3f:-6f);
-            bloom.active=quality==2;bloom.threshold.Override(1.2f);bloom.intensity.Override(night?.32f:.13f);
+            bloom.active=quality>0;bloom.threshold.Override(.95f);bloom.intensity.Override(night?.32f:.13f);
             vignette.intensity.Override(.12f);vignette.smoothness.Override(.42f);
             var fog=night?new Color(.075f,.115f,.21f):new Color(.58f,.69f,.77f);
             if(weather!=0)fog=Color.Lerp(fog,night?new Color(.12f,.17f,.24f):new Color(.49f,.56f,.60f),.65f);
@@ -108,7 +108,7 @@ namespace TBC.Preview
                 }
             }
             grading.postExposure.Override(Mathf.Lerp(.16f,-.10f,day));grading.contrast.Override(12);grading.saturation.Override(-cloud*10);
-            bloom.intensity.Override(Mathf.Lerp(.30f,.15f,day));
+            bloom.intensity.Override(Mathf.Lerp(.42f,.14f,day));
             // Throttle actual environment refresh to quality desktop only, not every frame or phone GPU.
             if(quality==2&&!Application.isMobilePlatform&&Time.unscaledTime>=nextEnvironment){
                 nextEnvironment=Time.unscaledTime+18f;DynamicGI.UpdateEnvironment();

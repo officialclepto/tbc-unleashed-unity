@@ -5,8 +5,8 @@ namespace TBC.Preview
     // Original generated preview audio, no licensed sound pack or external dependencies.
     public sealed class CityAudio : IDisposable
     {
-        readonly AudioSource engine,fx,rotor;
-        readonly AudioClip motor,step,impact,chime,strike,contact,rotorClip;
+        readonly AudioSource engine,fx,rotor,weather;
+        readonly AudioClip motor,step,impact,chime,strike,contact,rotorClip,shot,rainClip;
         float footTime;
         public CityAudio(Transform root,Transform car){
             engine=car.gameObject.AddComponent<AudioSource>();engine.playOnAwake=false;engine.loop=true;engine.spatialBlend=.65f;engine.minDistance=2;engine.maxDistance=20;engine.volume=0;
@@ -18,6 +18,11 @@ namespace TBC.Preview
             rotor=root.gameObject.AddComponent<AudioSource>();rotor.playOnAwake=false;rotor.loop=true;rotor.spatialBlend=0;rotor.volume=0;
             rotorClip=Make("Helicopter rotor",1f,(t,i)=>.24f*Mathf.Sin(2*Mathf.PI*28*t)*(.5f+.5f*Mathf.Sin(2*Mathf.PI*13*t))+.07f*Mathf.Sin(2*Mathf.PI*56*t));
             rotor.clip=rotorClip;rotor.Play();
+            shot=Noise("Arcade shot",.23f,811,.95f);
+            weather=root.gameObject.AddComponent<AudioSource>();weather.playOnAwake=false;weather.loop=true;weather.spatialBlend=0;weather.volume=0;
+            var rng=new System.Random(819);float smooth=0;
+            rainClip=Make("Rain ambience",2.5f,(t,i)=>{smooth=smooth*.65f+((float)rng.NextDouble()*2-1)*.35f;return smooth*.28f;});
+            weather.clip=rainClip;weather.Play();
             engine.clip=motor;engine.Play();
         }
         static AudioClip Make(string name,float duration,Func<float,int,float> sample){
@@ -37,11 +42,13 @@ namespace TBC.Preview
             else footTime=0;
         }
         public void Flight(bool active,float dt){rotor.volume=Mathf.MoveTowards(rotor.volume,active?.22f:0,dt*.6f);}
+        public void Weather(float rain,float dt){weather.volume=Mathf.MoveTowards(weather.volume,rain*.35f,dt*.24f);}
+        public void Shot()=>fx.PlayOneShot(shot,.75f);
         public void Strike()=>fx.PlayOneShot(strike,.5f);
         public void Contact()=>fx.PlayOneShot(contact,.65f);
         public void Crash()=>fx.PlayOneShot(impact,.7f);
         public void Reward()=>fx.PlayOneShot(chime,.45f);
-        public void Dispose(){foreach(var source in new[]{engine,fx,rotor})if(source){source.Stop();UnityEngine.Object.Destroy(source);}
-            foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip})if(clip)UnityEngine.Object.Destroy(clip);}
+        public void Dispose(){foreach(var source in new[]{engine,fx,rotor,weather})if(source){source.Stop();UnityEngine.Object.Destroy(source);}
+            foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip,shot,rainClip})if(clip)UnityEngine.Object.Destroy(clip);}
     }
 }

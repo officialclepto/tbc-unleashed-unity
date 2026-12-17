@@ -64,6 +64,13 @@ namespace TBC.Preview
             Add("DoubleTree riverfront","Thomas Edison Pkwy",new Vector3(-93,0,638),19,true);
             Add("Thomas Edison Depot","Thomas Edison Pkwy",new Vector3(-41,0,719),14,true);
             Add("Blue Water Bridge walk","Thomas Edison Pkwy",new Vector3(-20,0,781),12,true);
+            // Existing source covers the requested south-end streets; reserve connected, fictionalized sites.
+            Add("South Park / Lincoln Park","Electric Ave",new Vector3(-420,0,-1370),16);
+            Add("Southside housing courtyard","Grant Pl",new Vector3(-710,0,-1560),17);
+            Add("River Medical Center","Electric Ave",new Vector3(-390,0,-1190),13);
+            Add("County detention / booking","24th St",new Vector3(-900,0,-1150),13);
+            Add("River District Market","Military St",new Vector3(-230,0,-1500),13);
+            Add("Volt Sporting Goods","Huron Ave",new Vector3(0,0,-155),13);
             Places=list.ToArray();
         }
         public void Build(PreviewStage s,DowntownArt art,SurveyRoadNetwork net){
@@ -73,6 +80,8 @@ namespace TBC.Preview
                 var direction=p.Road-p.Lot;direction.y=0;r.rotation=direction.sqrMagnitude>.1f?Quaternion.LookRotation(-direction.normalized):p.Heading;
                 bool valid=p.HasLot&&net.Clearance(p.Lot)>9f&&!net.InWater(p.Lot);
                 if(valid){
+                    if(i>=12){SurveyDistrictArt.Build(s,art,r,i);p.Marker=p.Lot+r.rotation*Vector3.back*(i==12?10.7f:i==13?7.5f:7.6f);}
+                    else{
                     // Site access pad is visual only, avoids road collision issues.
                     if(i!=2)art.Surface("Landmark paved site",new Vector3(0,.019f,0),new Vector3(17,.035f,17),concrete,"pavers",false,r,new Vector2(8,8));
                     string slot=new[]{"Sperry","McMorran","PoplarHouse","EdisonStatue","PineGrove","RiverCrossing","WestDistrict","Lighthouse","Airfield","DoubleTree","EdisonDepot","BridgeWalk"}[i];
@@ -101,6 +110,7 @@ namespace TBC.Preview
                     }else{
                         for(int j=0;j<3;j++){Vector3 pos=new Vector3(-5+j*5,0,3.5f);art.Details(p.Lot+r.rotation*pos,r.eulerAngles.y);}
                     }
+                }
                 }
                 var marker=s.Group("Interaction marker "+p.Name,p.Marker+Vector3.up*.05f);
                 s.Part("Marker disc",PrimitiveType.Cylinder,Vector3.zero,new Vector3(1.9f,.025f,1.9f),cyan,false,marker);

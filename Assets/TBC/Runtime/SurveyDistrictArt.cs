@@ -1,0 +1,77 @@
+using UnityEngine;
+namespace TBC.Preview
+{
+    // Fictional interiors on clearance-checked road lots. No real facility floorplans.
+    public static class SurveyDistrictArt
+    {
+        public const int SouthPark=12,Housing=13,Hospital=14,Jail=15,Market=16,Armory=17;
+        public static bool Enterable(int i)=>i>=Hospital&&i<=Armory;
+        static readonly Color cream=new Color(.76f,.77f,.73f),dark=new Color(.15f,.20f,.24f),steel=new Color(.35f,.40f,.42f),wood=new Color(.36f,.24f,.16f);
+        static void Box(PreviewStage s,Transform r,string n,float x,float y,float z,float w,float h,float d,Color c,bool col=true)=>s.Box(n,new Vector3(x,y,z),new Vector3(w,h,d),c,col,r);
+        static void Sign(PreviewStage s,Transform r,string n,float x,float y,float z,float scale,Color tint){var sign=s.Sign(n,new Vector3(x,y,z),Vector3.zero,scale,tint,r);sign.transform.localScale=Vector3.one*2.4f;}
+        public static void Build(PreviewStage s,DowntownArt art,Transform r,int i){
+            if(i==SouthPark){Park(s,art,r);return;}
+            if(i==Housing){HousingBlock(s,art,r);return;}
+            string name=i==Hospital?"RIVER MEDICAL CENTER":i==Jail?"COUNTY DETENTION":i==Market?"RIVER DISTRICT MARKET":"VOLT SPORTING GOODS";
+            Color facade=i==Hospital?new Color(.72f,.73f,.69f):i==Jail?new Color(.48f,.50f,.48f):new Color(.53f,.31f,.23f);
+            // 12x13m playable floor, two walls flanking a real doorway. Roof collides for aircraft.
+            float w=12,d=13,h=4.5f;
+            art.Surface("Building floor",new Vector3(0,.045f,0),new Vector3(w,.09f,d),cream,"pavers",true,r,new Vector2(6,6));
+            foreach(float x in new[]{-5.9f,5.9f})art.Surface("Side masonry",new Vector3(x,h/2,0),new Vector3(.2f,h,d),facade,"brick",true,r,new Vector2(5,4));
+            art.Surface("Rear masonry",new Vector3(0,h/2,d/2-.1f),new Vector3(w,h,.2f),facade,"brick",true,r,new Vector2(6,4));
+            foreach(float x in new[]{-3.5f,3.5f})art.Surface("Front flank",new Vector3(x,h/2,-d/2+.1f),new Vector3(5,h,.2f),facade,"brick",true,r,new Vector2(4,4));
+            Box(s,r,"Door lintel",0,3.7f,-6.4f,2,1.6f,.22f,facade);
+            art.Surface("Roof cap",new Vector3(0,h+.12f,0),new Vector3(w+.5f,.25f,d+.4f),dark,"roof",true,r,new Vector2(5,5));
+            Box(s,r,"Entry canopy",0,2.9f,-7.1f,4.3f,.18f,1.5f,dark,false);
+            Sign(s,r,name,0,3.77f,-6.59f,.9f,Color.white);
+            for(int side=-1;side<=1;side+=2){
+                art.Surface("Facade glass",new Vector3(side*3.6f,2,-6.52f),new Vector3(3.6f,2.35f,.06f),new Color(.16f,.34f,.43f),"glass",false,r,Vector2.one,.92f);
+                for(int j=-1;j<=1;j++)Box(s,r,"Mullion",side*3.6f+j*1.05f,2,-6.57f,.06f,2.4f,.06f,steel,false);
+            }
+            for(int j=0;j<4;j++)art.Surface("Ceiling light",new Vector3(j%2==0?-3:3,4.29f,j<2?-3:3),new Vector3(2.1f,.05f,.36f),new Color(.92f,.93f,.85f),"light",false,r,Vector2.one);
+            Box(s,r,"Reception counter",0,.75f,3.95f,4.5f,1.5f,.9f,wood);
+            Box(s,r,"Countertop",0,1.5f,3.95f,4.65f,.09f,1.05f,cream);
+            Box(s,r,"Register",.9f,1.7f,4, .45f,.32f,.37f,dark,false);
+            if(i==Hospital){
+                for(int k=0;k<3;k++){float z=-3+k*2.7f;Box(s,r,"Exam bed",3.35f,.56f,z,1.25f,.18f,2.1f,steel);Box(s,r,"Mattress",3.35f,.78f,z,1.13f,.27f,1.95f,Color.white);Box(s,r,"Pillow",3.35f,.99f,z+.64f,.8f,.14f,.52f,cream,false);}
+                Box(s,r,"Privacy partition",4,1.3f,2.8f,3.5f,2.6f,.12f,new Color(.38f,.63f,.65f));
+                Sign(s,r,"CHECK IN / TREATMENT",0,2.65f,6.35f,.72f,Color.white);
+            }else if(i==Jail){
+                // Abstract booking lobby, not a real jail layout; no locks or security systems modeled.
+                for(int k=0;k<3;k++){Box(s,r,"Waiting bench",-4,.47f,-3+k*2.8f,1.1f,.16f,2.1f,steel);Box(s,r,"Bench back",-4.45f,.95f,-3+k*2.8f,.13f,.8f,2.1f,steel);}
+                for(float x=1.9f;x<5.5f;x+=.40f)Box(s,r,"Decorative booking grille",x,1.8f,1.8f,.065f,3.6f,.065f,steel,false);
+                Sign(s,r,"BOOKING / RELEASE",0,2.7f,6.35f,.72f,Color.white);
+            }else{
+                Color stock=i==Market?new Color(.80f,.45f,.18f):steel;
+                foreach(float x in new[]{-4.1f,4.1f})for(int j=0;j<3;j++){
+                    float z=-3+j*2.8f;Box(s,r,"Retail shelf frame",x,1,z,.56f,2,2.1f,dark);
+                    for(int h0=0;h0<3;h0++){Box(s,r,"Shelf deck",x,.48f+h0*.62f,z,.70f,.06f,2.2f,cream,false);
+                        for(int k=0;k<5;k++)Box(s,r,"Packaged stock",x,.74f+h0*.62f,z- .8f+k*.4f,.45f,.4f,.31f,Color.Lerp(stock,cream,k*.14f),false);}
+                }
+                Sign(s,r,i==Market?"GROCERIES / SUPPLIES":"TRAINING GEAR / AMMO",0,2.7f,6.35f,.72f,Color.white);
+            }
+        }
+        static void Park(PreviewStage s,DowntownArt art,Transform r){
+            art.Surface("Lincoln Park lawn",new Vector3(0,.05f,0),new Vector3(22,.10f,20),new Color(.25f,.40f,.22f),"grass",true,r,new Vector2(10,10));
+            art.Surface("Park walking path",new Vector3(0,.11f,0),new Vector3(2.5f,.025f,20),cream,"pavers",false,r,new Vector2(2,12));
+            for(int i=0;i<3;i++)foreach(float x in new[]{-3.5f,3.5f}){
+                float z=-6+6*i;Box(s,r,"Park bench",x,.48f,z,1.9f,.16f,.55f,wood);Box(s,r,"Bench back",x,.93f,z+.25f,1.9f,.72f,.12f,wood);
+                foreach(float leg in new[]{-.72f,.72f})Box(s,r,"Bench leg",x+leg,.23f,z,.11f,.47f,.45f,steel);
+            }
+            Sign(s,r,"SOUTH PARK",0,2.2f,-9,1,cream);
+        }
+        static void HousingBlock(PreviewStage s,DowntownArt art,Transform r){
+            // Compact, fictional row of brick townhomes around a shared courtyard.
+            foreach(float x in new[]{-6.3f,6.3f}){
+                art.Surface("Townhome masonry",new Vector3(x,2.7f,1),new Vector3(7.2f,5.4f,12),new Color(.49f,.30f,.25f),"brick",true,r,new Vector2(5,5));
+                art.Surface("Townhome roof",new Vector3(x,5.55f,1),new Vector3(7.6f,.3f,12.4f),dark,"roof",true,r);
+                for(int j=0;j<3;j++)for(int y=0;y<2;y++){
+                    art.Surface("Townhome windows",new Vector3(x-3.64f*Mathf.Sign(x),1.55f+y*2.55f,-3+j*3.4f),new Vector3(.07f,1.45f,1.55f),new Color(.19f,.31f,.39f),"glass",false,r);
+                }
+                foreach(float z in new[]{-3f,1f,5f})Box(s,r,"Entry step",x-Mathf.Sign(x)*4,.13f,z,.85f,.26f,1.6f,cream);
+            }
+            art.Surface("Shared courtyard",new Vector3(0,.04f,1),new Vector3(4.6f,.075f,13),cream,"pavers",false,r);
+            Sign(s,r,"SOUTHSIDE COURTYARD",0,2.2f,-6.5f,.9f,cream);
+        }
+    }
+}

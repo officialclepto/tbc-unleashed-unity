@@ -9,6 +9,8 @@ namespace TBC.Preview
         public readonly Transform Root;
         readonly Transform visual,leftArm,rightArm,leftElbow,rightElbow,leftLeg,rightLeg,leftKnee,rightKnee,torso;
         readonly Animator animator;
+        Transform weaponHand;
+        public Vector3 WeaponHandPosition=>weaponHand?weaponHand.position:Root.TransformPoint(new Vector3(.27f,1.06f,.31f));
         readonly Animation legacy;
         readonly RigWalkFallback proceduralWalk;
         readonly RigStrikeFallback proceduralStrike;
@@ -26,6 +28,8 @@ namespace TBC.Preview
                 var model=Object.Instantiate(prefab,visual);model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;
                 foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;
                 animator=model.GetComponentInChildren<Animator>();
+                if(animator&&animator.isHuman&&animator.avatar&&animator.avatar.isValid)weaponHand=animator.GetBoneTransform(HumanBodyBones.RightHand);
+                if(!weaponHand)foreach(var bone in model.GetComponentsInChildren<Transform>(true)){string n=bone.name.ToLowerInvariant().Replace("_","").Replace(" ","");if(n.EndsWith("righthand")||n.EndsWith("handr")){weaponHand=bone;break;}}
                 if(animator&&animator.runtimeAnimatorController){
                     animator.applyRootMotion=false;animator.updateMode=AnimatorUpdateMode.Normal;
                     foreach(var p in animator.parameters){
@@ -72,7 +76,7 @@ namespace TBC.Preview
             stage.Part("Hair",PrimitiveType.Sphere,new Vector3(0,.76f,-.016f),new Vector3(.233f,.12f,.226f),new Color(.075f,.06f,.045f),false,torso);
             stage.Part("Nose",PrimitiveType.Sphere,new Vector3(0,.66f,.108f),new Vector3(.044f,.065f,.047f),skin,false,torso);
             leftArm=Arm(stage,torso,-.27f,skin,shirt,out var le);leftElbow=le;
-            rightArm=Arm(stage,torso,.27f,skin,shirt,out var re);rightElbow=re;
+            rightArm=Arm(stage,torso,.27f,skin,shirt,out var re);rightElbow=re;weaponHand=re.Find("Hand");
             leftLeg=Leg(stage,visual,-.12f,pants,out var lk);leftKnee=lk;
             rightLeg=Leg(stage,visual,.12f,pants,out var rk);rightKnee=rk;
         }

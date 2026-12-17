@@ -10,7 +10,7 @@ namespace TBC.Preview
         sealed class Resident {
             public Transform root;public CharacterController motor;public PreviewAvatar avatar;
             public bool active,officer,hostile,guarding;public Vector3 target,recoil;public float until,knock,attackTime,flee,blocked;public bool attackHit;
-            public Collider ignored;public int hits,style,attackMove;public float health=100,readyAt,guardUntil;
+            public Vector3 detour;public float viaUntil;public Collider ignored;public int hits,style,attackMove;public float health=100,readyAt,guardUntil;
         }
         readonly Resident[] residents=new Resident[Application.isMobilePlatform?15:22];readonly SurveyRoadNetwork net;readonly CityProgress progress;
         readonly System.Random random=new System.Random(128);
@@ -23,11 +23,12 @@ namespace TBC.Preview
         public float TargetHealth=>locked!=null?locked.health:0;
         public string TargetState=>locked==null?"":locked==sparring?"SPARRING":locked.officer?"OFFICER":locked.hostile?locked.guarding?"GUARDING":Time.time<locked.until?"STAGGERED":"FIGHTING BACK":"CIVILIAN";
         public void Unlock(){locked=null;CounterWindow=0;}
-        public string Status=>Wanted==1?"INCIDENT REPORTED":Wanted==2?"POLICE RESPONDING":"CONTACT / SEARCH";
+        public float ArrestProgress=>Mathf.Clamp01(contact/2.4f);
+        public string Status=>contact>0?"UNDER ARREST   "+Mathf.CeilToInt(100*ArrestProgress)+"%":Wanted==1?"INCIDENT REPORTED":Wanted==2?"POLICE RESPONDING":"CONTACT / SEARCH";
         public Crowd(PreviewStage s,SurveyRoadNetwork net,CityProgress progress){
             this.net=net;this.progress=progress;
             for(int i=0;i<residents.Length;i++){
-                bool officer=i==officerIndex;var t=s.Group(officer?"Survey patrol officer":"Survey resident "+i,Vector3.zero);
+                bool officer=i==officerIndex||i==officerIndex-1;var t=s.Group(officer?"Survey patrol officer":"Survey resident "+i,Vector3.zero);
                 var motor=t.gameObject.AddComponent<CharacterController>();motor.height=1.8f;motor.radius=.32f;motor.center=Vector3.up*.9f;motor.skinWidth=.035f;
                 var avatar=new PreviewAvatar(s,t,officer?new Color(.10f,.14f,.23f):Color.HSVToRGB(i*.115f,.42f,.65f),officer?"Characters/Officer":"Characters/Civilian"+(i%3+1));
                 residents[i]=new Resident{root=t,motor=motor,avatar=avatar,officer=officer,style=i%3};t.gameObject.SetActive(false);
@@ -41,9 +42,9 @@ namespace TBC.Preview
                 var edge=net.Edges[net.NearestEdge(sample)];var a=net.Nodes[edge.a].Position;var b=net.Nodes[edge.b].Position;var side=Vector3.Cross(Vector3.up,(b-a).normalized)*(edge.width*.5f+1.15f)*(i%2==0?1:-1);
                 var p=net.Closest(edge,sample)+side;
                 float range=Vector3.Distance(Flat(focus),p);
-                if(range<16||range>96||!Safe(p))continue;
+                if(range<(r.officer?31:16)||range>96||!Safe(p))continue;
                 r.root.position=p+Vector3.up*.12f;r.target=(Vector3.Distance(p,a)>Vector3.Distance(p,b)?a:b)+side;
-                r.active=true;r.hostile=false;r.until=r.knock=r.flee=r.attackTime=r.blocked=0;r.hits=0;r.health=100;r.guarding=false;r.readyAt=r.guardUntil=0;r.root.gameObject.SetActive(true);return true;
+                r.motor.enabled=true;r.viaUntil=0;r.active=true;r.hostile=false;r.until=r.knock=r.flee=r.attackTime=r.blocked=0;r.hits=0;r.health=100;r.guarding=false;r.readyAt=r.guardUntil=0;r.root.gameObject.SetActive(true);return true;
             }
             return false;
         }
@@ -163,7 +164,7 @@ namespace TBC.Preview
         }
         void Report(Vector3 p){
             // The contact victim is a direct witness; dispatch is delayed rather than instantaneous.
-            if(Wanted!=0)return;Wanted=1;report=p;reportAt=Time.time+7;lastSeen=Time.time;searchUntil=Time.time+35;contact=0;
+            if(Wanted!=0){report=p;lastSeen=Time.time;return;}Wanted=1;report=p;reportAt=Time.time+7;lastSeen=Time.time;searchUntil=Time.time+35;contact=0;
         }
         void Move(Resident r,Vector3 target,float speed,float dt){
             var direction=Flat(target-r.root.position);if(direction.sqrMagnitude<.2f){r.avatar.Pose(0,dt);return;}
@@ -178,23 +179,43 @@ namespace TBC.Preview
             if(sparring!=null&&(!onFoot||Vector3.Distance(Flat(player.position),Flat(sparring.root.position))>12||health<=0))EndSparring(false);
             if(Time.time>nextSpawn+.35f){
                 nextSpawn=Time.time;
-                if(!residents[officerIndex].active&&Wanted==0)Spawn(residents[officerIndex],focus);
+                for(int k=officerIndex;k>=officerIndex-1;k--){
+                    var unit=residents[k];
+                    if(!unit.active&&(k==officerIndex||Wanted>=2))Spawn(unit,Wanted>=2?report:focus);
+                }
                 foreach(var r in residents){
                     if(r==residents[residents.Length-1])continue;
-                    if(r.active&&(!r.officer||Wanted==0)&&Vector3.Distance(Flat(focus),Flat(r.root.position))>145){
+                    if(r.active&&(!r.officer||Wanted==0||r.health<=0)&&Vector3.Distance(Flat(focus),Flat(r.root.position))>145){
                         if(r.ignored)Physics.IgnoreCollision(r.motor,r.ignored,false);r.ignored=null;r.active=false;r.root.gameObject.SetActive(false);
                     }
-                    if(!r.active){if(r.officer&&Wanted>0)continue;Spawn(r,focus);break;}
+                    if(!r.active){if(r.officer)continue;Spawn(r,focus);break;}
                 }
             }
-            var officer=residents[officerIndex];
             if(Wanted==1&&Time.time>=reportAt){Wanted=2;searchUntil=Time.time+36;}
+            var suspect=driving?car.Root:player;
             if(Wanted>=2){
-                if(officer.active&&Vector3.Distance(Flat(officer.root.position),Flat(focus))<28&&onFoot&&Visible(officer.root,player)){lastSeen=Time.time;report=focus;Wanted=3;}
-                if(Time.time-lastSeen>22||Time.time>searchUntil){Clear();}
+                foreach(var unit in residents){
+                    if(!unit.officer||!unit.active||unit.health<=0||!(onFoot||driving))continue;
+                    if(Vector3.Distance(unit.root.position,focus)<35&&Visible(unit.root,suspect)){
+                        lastSeen=Time.time;searchUntil=lastSeen+24;report=focus;Wanted=3;break;
+                    }
+                }
+                if(Time.time-lastSeen>22||Time.time>searchUntil)Clear();
             }
+            bool apprehending=false;
             foreach(var r in residents){
                 if(!r.active)continue;
+                // A defeated identity never recovers. Only a distant, culled slot can be assigned a new pedestrian.
+                if(r.health<=0&&r!=practice){
+                    if(r.motor.enabled){
+                        if(Time.time<r.until)r.motor.Move((r.recoil*(r.until-Time.time)*2+Vector3.down*2)*dt);
+                        else{
+                            if(r.ignored)Physics.IgnoreCollision(r.motor,r.ignored,false);
+                            r.ignored=null;r.motor.enabled=false;
+                        }
+                    }
+                    r.avatar.Pose(0,dt,knocked:true);continue;
+                }
                 if(driving&&car.Speed>4.4f&&Time.time>=r.knock&&!r.ignored){
                     Vector3 p=car.Root.InverseTransformPoint(r.root.position);float direction=Mathf.Sign(car.ForwardSpeed);
                     if(Mathf.Abs(p.x)<1.4f&&Mathf.Abs(p.y)<1.3f&&p.z*direction>.4f&&p.z*direction<2.35f+car.Speed*dt){
@@ -206,17 +227,28 @@ namespace TBC.Preview
                 if(Time.time<r.knock||r.ignored){
                     r.motor.Move((r.recoil*Mathf.Max(0,r.until-Time.time)*2+Vector3.down*2)*dt);r.avatar.Pose(0,dt,knocked:true);continue;
                 }
-                if(r.health<=0){r.health=100;r.hits=0;r.hostile=false;r.flee=Time.time+6;r.readyAt=0;}
                 if(Time.time<r.until){r.motor.Move((r.recoil*1.4f+Vector3.down*2)*dt);r.avatar.Pose(0,dt,true);continue;}
-                if(r.officer&&Wanted>=2&&!r.hostile){
-                    var goal=onFoot&&Wanted>=3?player.position:report;float d=Vector3.Distance(Flat(goal),Flat(r.root.position));
-                    if(d>1.7f){
-                        // If a direct path is obstructed, use nearby connected streets instead of teleporting.
-                        if(r.blocked>1.5f){int n=net.NearestNode(r.root.position),target=net.NearestNode(goal);var route=net.Route(n,target);if(route.Length>1)goal=net.Nodes[route[1]].Position;r.blocked=0;}
-                        Move(r,goal,3.15f,dt);contact=0;
+                if(r.officer&&Wanted>=2){
+                    r.hostile=false;r.attackTime=0;
+                    float reach=driving?2.95f:1.85f;
+                    bool inReach=(onFoot||driving&&car.Speed<1.4f)&&Wanted==3&&
+                        Vector3.Distance(r.root.position,focus)<reach&&Visible(r.root,suspect);
+                    if(inReach){
+                        var look=Flat(focus-r.root.position);
+                        if(look.sqrMagnitude>.01f)r.root.rotation=Quaternion.LookRotation(look);
+                        r.avatar.Pose(0,dt,true);apprehending=true;
                     }else{
-                        r.avatar.Pose(0,dt);
-                        if(onFoot&&Wanted>=3&&Visible(r.root,player)){contact+=dt;if(contact>3){progress.Spend(Mathf.Min(50,progress.Credits));Clear();arrested=true;}}
+                        if(r.blocked>.65f){
+                            var path=net.Route(net.NearestNode(r.root.position),net.NearestNode(report));
+                            if(path.Length>1){
+                                r.detour=net.Nodes[path[1]].Position;r.viaUntil=Time.time+3.5f;
+                            }else{
+                                r.detour=r.root.position+r.root.right*(r.style==0?3:-3);r.viaUntil=Time.time+.8f;
+                            }
+                            r.blocked=0;
+                        }
+                        if(Flat(r.root.position-r.detour).sqrMagnitude<2)r.viaUntil=0;
+                        Move(r,Time.time<r.viaUntil?r.detour:report,Wanted==3?4.85f:3.85f,dt);
                     }
                     continue;
                 }
@@ -249,6 +281,16 @@ namespace TBC.Preview
                     r.blocked=0;
                 }
                 if(!net.Unsafe(r.target))Move(r,r.target,r.officer?1.4f:1.3f,dt);else r.avatar.Pose(0,dt);
+            }
+            // Count once even with several officers in reach. Breaking contact cancels the arrest.
+            contact=apprehending?contact+dt:0;
+            if(contact>=2.4f&&health>0){progress.Spend(Mathf.Min(50,progress.Credits));Clear();arrested=true;}
+        }
+        public void Suspend(){
+            Clear();
+            foreach(var r in residents){
+                if(r.ignored&&r.motor.enabled)Physics.IgnoreCollision(r.motor,r.ignored,false);
+                r.ignored=null;r.active=false;r.root.gameObject.SetActive(false);
             }
         }
         public void LatePose(){foreach(var r in residents)if(r.active)r.avatar.LatePose();}

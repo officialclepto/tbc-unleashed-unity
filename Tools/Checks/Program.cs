@@ -103,5 +103,29 @@ class PreviewChecks
             Console.WriteLine($"{name}: two deterministic passes, full {n}x{n} bake, eight non-flat channels.");
         }
     }
-    static void Main(){Syntax();Arsenal();Textures();}
+    static void Signal(){
+        foreach(int fps in new[]{30,60,90,120}){
+            var rules=new LastSignalRules();var radius=rules.Radius;
+            for(int frame=0;frame<166*fps;frame++){
+                rules.Tick(1f/fps);
+                Check(rules.Radius<=radius+.002f&&rules.Radius>=rules.Next,"ring grew");
+                if(frame<13*fps)Check(rules.Radius==148,"no grace period");
+                if(frame==36*fps)Check(Math.Abs(rules.Radius-108)<.1,"first ring");
+                if(frame==144*fps)Check(Math.Abs(rules.Radius-14)<.2,"final hold");
+                radius=rules.Radius;
+            }
+            Check(radius==0&&rules.Exposure(0,2)>100,"no endless final stalemate");
+        }
+        var game=new LastSignalRules();game.Tick(-2);
+        Check(game.Alive==12&&game.Elapsed==0&&game.Exposure(148,1)==0&&game.Exposure(149,1)>0,"spawn rules");
+        for(int i=0;i<11;i++)game.Eliminate(false,i<4);
+        game.Tick(5);game.Eliminate(true,false);
+        Check(game.Finished&&game.Place==1&&game.Alive==1&&game.Kills==4&&game.Elapsed==0,"winner terminal state");
+        game=new LastSignalRules();game.Eliminate(false,true);game.Eliminate(false,false);game.Eliminate(true,false);
+        Check(game.Place==10&&game.Kills==1&&game.Alive==9,"placement");
+        var noise=new FastNoiseLite(4389);noise.SetFractalType(FastNoiseLite.FractalType.FBm);
+        Check(noise.GetNoise(14,103)!=noise.GetNoise(20,73),"varied vegetation");
+        Console.WriteLine("Last Signal ring, damage, rankings and FastNoise Lite sampling passed.");
+    }
+    static void Main(){Syntax();Arsenal();RoadRuntime.Check();Signal();Textures();}
 }

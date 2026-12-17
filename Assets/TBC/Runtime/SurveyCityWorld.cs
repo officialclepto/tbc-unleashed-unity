@@ -41,6 +41,12 @@ namespace TBC.Preview
                 Quad(P(-1,1,-1),P(-1,1,1),P(1,1,1),P(1,1,-1));
                 Quad(P(-1,-1,1),P(-1,-1,-1),P(1,-1,-1),P(1,-1,1));
             }
+            public void Leaves(Vector3 center,Vector3 wide,Vector3 up){
+                int i=v.Count;
+                v.Add(center-wide-up);v.Add(center+wide-up);v.Add(center+wide+up);v.Add(center-wide+up);
+                uv.Add(Vector2.zero);uv.Add(Vector2.right);uv.Add(Vector2.one);uv.Add(Vector2.up);
+                tri.Add(i);tri.Add(i+1);tri.Add(i+2);tri.Add(i);tri.Add(i+2);tri.Add(i+3);
+            }
             public void Crown(Vector3 center,Vector3 radii,int sides=8,int rings=4){
                 Vector3 P(int ring,int side){
                     float a=ring*Mathf.PI/rings,b=side*Mathf.PI*2/sides;
@@ -54,7 +60,7 @@ namespace TBC.Preview
             }
         }
         sealed class Chunk {
-            public readonly Batch[] b=new Batch[21];public Transform root;public Vector2Int key;public int trees,buildings;
+            public readonly Batch[] b=new Batch[22];public Transform root;public Vector2Int key;public int trees,buildings;
             public Chunk(Vector2Int key){this.key=key;for(int i=0;i<b.Length;i++)b[i]=new Batch((i==4||i==14) ? .80f : (i==5||i==12||i==13) ? 1.34f : (i==6||i==17) ? 1.8f : i==1 ? 2.5f : 4f);}
         }
         readonly Vector3[] reserved;
@@ -71,6 +77,7 @@ namespace TBC.Preview
         public SurveyCityWorld(SurveyRoadNetwork net,PreviewStage stage,DowntownArt art,Vector3[] reserved){
             this.reserved=reserved;
             this.net=net;this.stage=stage;this.art=art;root=stage.Group("Port Huron streamed street meshes",Vector3.zero);
+            forest.SetFrequency(.009f);forest.SetFractalType(FastNoiseLite.FractalType.FBm);forest.SetFractalOctaves(3);
             mats=new[]{
                 art.SurveyMaterial("asphalt",new Color(.31f,.323f,.338f),.34f),
                 art.SurveyMaterial("pavers",new Color(.56f,.58f,.56f)),
@@ -88,10 +95,11 @@ namespace TBC.Preview
                 art.SurveyMaterial("roof",new Color(.35f,.23f,.19f),.31f), // 17 warm shingle
                 stage.Paint(new Color(.12f,.28f,.12f)), // shadow foliage
                 stage.Paint(new Color(.33f,.48f,.17f)), // sunlit foliage
-                art.SurveyMaterial("light",new Color(1f,.77f,.36f)) // downtown festoon lights
+                art.SurveyMaterial("light",new Color(1f,.77f,.36f)), // downtown festoon lights
+                Foliage()
             };
             var terrainCenter=new Vector3((net.Min.x+net.Max.x)*.5f,-.37f,(net.Min.y+net.Max.y)*.5f);
-            art.Surface("Concept flat land",terrainCenter,new Vector3(net.Max.x-net.Min.x,.74f,net.Max.y-net.Min.y),new Color(.23f,.32f,.23f),"grass",true,null,new Vector2(350,650));
+            art.Surface("Concept flat land",terrainCenter,new Vector3(net.Max.x-net.Min.x,.74f,net.Max.y-net.Min.y),new Color(.23f,.32f,.23f),"grass",true,null,new Vector2(760,1140));
             CreateWater();
             for(int i=0;i<net.Edges.Length;i++)BuildEdge(net.Edges[i],i);
             for(int n=0;n<net.Nodes.Length;n++)if(net.Links[n].Count>1)Junction(n);
@@ -102,7 +110,7 @@ namespace TBC.Preview
             for(int i=0;i<4;i++){
                 var l=new GameObject("Pooled nearby street light").AddComponent<Light>();l.transform.SetParent(root,false);l.type=LightType.Point;l.range=12;l.intensity=2.6f;l.color=new Color(1,.73f,.41f);l.shadows=LightShadows.None;l.enabled=false;lights.Add(l);
             }
-            Debug.Log($"Build 030 survey: {net.Edges.Length} road edges, {all.Count} mesh chunks, {buildings.Count} concept buildings, {poles.Count} clearance-checked streetlights.");
+            Debug.Log($"Build 033 survey: {net.Edges.Length} road edges, {all.Count} mesh chunks, {buildings.Count} concept buildings, {poles.Count} clearance-checked streetlights, {trees.Count} trees.");
         }
         Chunk Get(Vector3 p){
             var k=new Vector2Int(Mathf.FloorToInt(p.x/Tile),Mathf.FloorToInt(p.z/Tile));
@@ -140,11 +148,12 @@ namespace TBC.Preview
                     c[3].Strip(p+offset-f*3.3f,p+offset+f*3.3f,.09f,.070f);
                 }
             }
+            if(index>=net.SurveyCount){Outskirts(e,index,a,f,side,length);return;}
             if(length<13||e.name.IndexOf("Lapeer Con",StringComparison.OrdinalIgnoreCase)>=0)return;
             // Sample along measured road centerlines, then reject ALL crossings, not just current street.
             for(float t=11;t<length-9;t+=35){
                 var p=a+f*t;float sign=((index+(int)t)%2==0?1:-1);var pos=p+side*sign*(e.width*.5f+1.55f);
-                if(FarFrom(reserved,pos,11)&&net.Clearance(pos)>1.1f&&!net.InWater(pos)&&net.InBounds(pos)&&FarFrom(poles,pos,14)){
+                if(!SurveyRoadNetwork.BridgeCorridor(pos)&&FarFrom(reserved,pos,11)&&net.Clearance(pos)>1.1f&&!net.InWater(pos)&&net.InBounds(pos)&&FarFrom(poles,pos,14)){
                     poles.Add(pos);var c=Get(pos).b;
                     var q=Quaternion.LookRotation(f);
                     c[8].Box(pos+Vector3.up*2.3f,new Vector3(.15f,4.6f,.15f),q);
@@ -156,26 +165,8 @@ namespace TBC.Preview
             for(float t=17;t<length-9;t+=32){
                 var pos=a+f*t+side*((index%2==0?1:-1)*(e.width*.5f+3.4f));
                 var treeTile=Get(pos);
-                if(treeTile.trees<19&&trees.Count<1600&&net.Clearance(pos)>2.7f&&!net.InWater(pos)&&FarFrom(reserved,pos,13)&&FarFrom(poles,pos,4)&&FarFrom(trees,pos,9)&&FarFrom(buildings,pos,5)){
-                    trees.Add(pos);treeTile.trees++;var bch=treeTile.b;
-                    // Branching mixed-height canopy with overlapping asymmetric crowns; batched, not per-tree objects.
-                    float h=4.4f+(float)random.NextDouble()*3.4f;
-                    if(index%5==0){
-                        bch[10].Box(pos+Vector3.up*h*.45f,new Vector3(.26f,h*.9f,.26f),Quaternion.identity);
-                        for(int layer=0;layer<4;layer++){float k=1-layer*.19f;bch[layer%2==0?18:11].Crown(pos+Vector3.up*(h*(.50f+layer*.14f)),new Vector3(h*.28f*k,h*.18f,h*.28f*k),8,3);}
-                        continue;
-                    }
-                    bch[10].Box(pos+Vector3.up*h*.34f,new Vector3(.23f,h*.68f,.23f),Quaternion.identity);
-                    for(int c=0;c<7;c++){
-                        float angle=c*2.39996f+(float)random.NextDouble()*.3f;
-                        var off=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*(c==0?0:h*.22f);
-                        var branch=pos+Vector3.up*h*.52f;var tip=pos+off+Vector3.up*(h*(c==0?.98f:.76f+(c%3)*.09f));
-                        var delta=tip-branch;
-                        bch[10].Box((branch+tip)*.5f,new Vector3(.095f,.095f,delta.magnitude),Quaternion.LookRotation(delta));
-                        int leaf=c%3==0?18:c%3==1?19:11;
-                        bch[leaf].Crown(tip,new Vector3(h*.26f,h*.31f,h*.25f),6,3);
-                        if(c%2==0)bch[leaf].Crown(tip+off*.3f+Vector3.up*.38f,new Vector3(h*.16f,h*.19f,h*.17f),6,3);
-                    }
+                if(!SurveyRoadNetwork.BridgeCorridor(pos)&&treeTile.trees<19&&trees.Count<1600&&net.Clearance(pos)>2.7f&&!net.InWater(pos)&&FarFrom(reserved,pos,13)&&FarFrom(poles,pos,4)&&FarFrom(trees,pos,9)&&FarFrom(buildings,pos,5)){
+                    Plant(pos,treeTile,index,false);
                 }
             }
             for(float t=12;t<length-10;t+=24){
@@ -189,7 +180,7 @@ namespace TBC.Preview
                     var block=Get(location);if(block.buildings>=32)continue;
                     float height=downtown?6+(float)random.NextDouble()*14:3.5f+(float)random.NextDouble()*3;
                     float radius=Mathf.Sqrt(w*w+depth*depth)*.5f;
-                    if(!FarFrom(reserved,location,Mathf.Max(20,radius+16))||!FarFrom(trees,location,radius+1.5f)||!net.InBounds(location)||net.InWater(location)||net.Clearance(location)<radius+.9f||!FarFrom(buildings,location,radius+5f))continue;
+                    if(SurveyRoadNetwork.BridgeCorridor(location)||!FarFrom(reserved,location,Mathf.Max(20,radius+16))||!FarFrom(trees,location,radius+1.5f)||!net.InBounds(location)||net.InWater(location)||net.Clearance(location)<radius+.9f||!FarFrom(buildings,location,radius+5f))continue;
                     // Conservative footprint checks also protect bends and adjacent streets.
                     bool safe=true;foreach(float x in new[]{-1f,1f})foreach(float z in new[]{-1f,1f}){
                         var corner=location+f*x*w*.5f+side*z*depth*.5f;
@@ -197,6 +188,82 @@ namespace TBC.Preview
                     }
                     if(!safe)continue;buildings.Add(location);block.buildings++;
                     Building(location,Quaternion.LookRotation(side*sign),w,depth,height,downtown);
+                }
+            }
+        }
+        readonly FastNoiseLite forest=new FastNoiseLite(4389);
+        Texture2D leafMask;Material leaves;
+        Material Foliage(){
+            var shader=Resources.Load<Shader>("SurveyLeaves");
+            if(!shader||!shader.isSupported)return stage.Paint(new Color(.21f,.33f,.12f));
+            const int n=256;
+            var noise=new FastNoiseLite(991);noise.SetFrequency(.047f);
+            noise.SetFractalType(FastNoiseLite.FractalType.FBm);noise.SetFractalOctaves(4);
+            var pixels=new Color32[n*n];
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                float u=(x+.5f)/n*2-1,v=(y+.5f)/n*2-1;
+                float cluster=noise.GetNoise(x,y),leaf=noise.GetNoise(x*4.7f,y*5.1f);
+                float edge=.74f+.38f*cluster+.24f*leaf-Mathf.Sqrt(u*u+v*v);
+                float gaps=.34f+leaf+.36f*cluster;
+                byte a=(byte)(255*Mathf.Clamp01(.5f+9*Mathf.Min(edge,gaps)));
+                byte l=(byte)(255*Mathf.Clamp01(.53f+v*.22f+.4f*leaf+.24f*cluster));
+                pixels[y*n+x]=new Color32(l,l,l,a);
+            }
+            leafMask=new Texture2D(n,n,TextureFormat.RGBA32,true,true){name="Summer leaves",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear};
+            leafMask.SetPixels32(pixels);leafMask.Apply(true,true);
+            leaves=new Material(shader);leaves.SetTexture("_Leaves",leafMask);return leaves;
+        }
+        void Plant(Vector3 pos,Chunk treeTile,int index,bool wild){
+            treeTile.trees++;trees.Add(pos);var b=treeTile.b;
+            bool pine=index%5==0||wild&&index%2==0;
+            float h=(pine?8.2f:5.5f)+(float)random.NextDouble()*(wild?5:2.75f);
+            float trunk=h*(pine?.88f:.56f);
+            // Tapered bark and actual forked limbs anchor several angled silhouettes.
+            for(int i=0;i<6;i++){
+                Vector3 Side(int k)=>Quaternion.Euler(0,k*60,0)*Vector3.right*h*.023f;
+                var top=pos+Vector3.up*trunk;
+                b[10].Quad(pos+Side(i),pos+Side(i+1),top+Side(i+1)*.36f,top+Side(i)*.36f);
+            }
+            int limbs=pine?5:6;
+            for(int i=0;i<limbs;i++){
+                float theta=index*17+i*137.5f;
+                var q=Quaternion.Euler(0,theta,0);
+                var offset=q*Vector3.forward*(pine?0:i==0?0:h*.205f);
+                var tip=pos+offset+Vector3.up*h*(pine?.37f+i*.151f:i==0?.93f:.68f+.075f*(i%3));
+                float size=h*(pine?.328f-i*.045f:.31f);
+                if(!pine){
+                    var fork=pos+Vector3.up*(trunk*.77f);var d=tip-fork;
+                    b[10].Box((tip+fork)*.5f,new Vector3(.10f,.10f,d.magnitude),Quaternion.LookRotation(d));
+                }
+                if(!leaves){b[11].Crown(tip,Vector3.one*size*.8f,5,3);continue;}
+                for(int k=0;k<3;k++){
+                    var turn=q*Quaternion.Euler(0,k*60,0);
+                    var lift=turn*new Vector3(0,pine?.69f:.91f,k==2?.64f:-.34f);
+                    b[21].Leaves(tip,turn*Vector3.right*size,lift*size);
+                }
+            }
+        }
+        void Outskirts(SurveyRoadNetwork.Edge e,int index,Vector3 a,Vector3 axis,Vector3 side,float length){
+            // Low-density road frontage in the new areas, with wider gaps for fields.
+            for(int k=0;k<6;k++){
+                float sign=k%2==0?1:-1;
+                var pos=a+axis*(length*(.18f+.30f*(k/2)))+side*sign*(13+7*(index%3)+k*2);
+                float cover=forest.GetNoise(pos.x,pos.z);
+                if(!net.InBounds(pos)||net.InWater(pos)||!FarFrom(reserved,pos,27)||net.Clearance(pos)<4)continue;
+                var tile=Get(pos);
+                if(k==0&&cover<-.04f&&index%3!=1&&net.Clearance(pos)>11&&FarFrom(buildings,pos,23)&&FarFrom(trees,pos,11)){
+                    buildings.Add(pos);tile.buildings++;
+                    var q=Quaternion.LookRotation(side*sign);var b=tile.b;
+                    void Piece(int m,float x,float y,float z,float w,float h,float d)=>b[m].Box(pos+q*new Vector3(x,y,z),new Vector3(w,h,d),q);
+                    bool depot=pos.z<-1700||index%4==0;
+                    float w=depot?14:10,h=depot?6:3.65f;
+                    Piece(depot?4:12,0,h*.5f,0,w,h,10);
+                    Piece(6,0,h+.14f,0,w+.54f,.28f,10.6f);
+                    Piece(8,-w*.23f,h*.4f,-5.06f,w*.34f,h*.8f,.16f);
+                    for(int j=0;j<3;j++)Piece(7,.9f+j*w*.13f,2.15f,-5.08f,w*.1f,1.34f,.15f);
+                    Piece(15,0,h-.32f,-5.18f,w+.15f,.19f,.42f);
+                }else if((cover>-.12f||k==1)&&tile.trees<22&&FarFrom(buildings,pos,12)&&FarFrom(trees,pos,6)){
+                    Plant(pos,tile,index+k,true);
                 }
             }
         }
@@ -299,7 +366,7 @@ namespace TBC.Preview
                 }
             }
             var m=b.Finish("Black River water from source ring");
-            if(m){var obj=stage.Group("Black River water mesh",Vector3.zero,root);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;blackRiver=obj.gameObject.AddComponent<MeshRenderer>();blackRiver.sharedMaterial=art.SurveyMaterial("glass",new Color(.055f,.24f,.33f),.92f);meshes.Add(m);}
+            if(m){var obj=stage.Group("Black River water mesh",Vector3.zero,root);obj.gameObject.layer=2;obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;blackRiver=obj.gameObject.AddComponent<MeshRenderer>();blackRiver.sharedMaterial=art.SurveyMaterial("glass",new Color(.055f,.24f,.33f),.92f);meshes.Add(m);}
         }
         void BuildFestoonLights(){
             var spans=new List<Vector3>();
@@ -331,17 +398,19 @@ namespace TBC.Preview
         }
         void PlaceStreetSigns(){
             var signs=new List<Vector3>();
-            for(int n=0;n<net.Nodes.Length&&signs.Count<85;n++){
+            for(int iNode=0;iNode<net.Nodes.Length&&signs.Count<145;iNode++){
+                int n=(iNode*997)%net.Nodes.Length;
                 if(net.Links[n].Count<3)continue;
                 var point=net.Nodes[n].Position;
-                if(Vector3.Distance(point,Vector3.zero)>1600)continue;
+                if(SurveyRoadNetwork.BridgeCorridor(point))continue;
                 string first=net.Edges[net.Links[n][0]].name,second=null;
                 foreach(int ei in net.Links[n])if(net.Edges[ei].name!=first){second=net.Edges[ei].name;break;}
                 if(string.IsNullOrWhiteSpace(first)||string.IsNullOrWhiteSpace(second))continue;
                 for(int i=0;i<16;i++){
-                    float angle=i*Mathf.PI/8;var pos=point+new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*7.8f;
+                    float angle=i*Mathf.PI/8;var pos=point+new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*(i<8?8.3f:12.7f);
                     if(net.Clearance(pos)<1.65f||net.InWater(pos)||!net.InBounds(pos)||!FarFrom(signs,pos,30)||!FarFrom(poles,pos,2)||!FarFrom(buildings,pos,9)||!FarFrom(reserved,pos,20))continue;
-                    art.StreetSign(pos,first.ToUpperInvariant(),second.ToUpperInvariant());signs.Add(pos);break;
+                    var tangent=net.Nodes[net.Other(net.Links[n][0],n)].Position-point;
+                    art.StreetSign(pos,first.ToUpperInvariant(),second.ToUpperInvariant(),Mathf.Atan2(tangent.x,tangent.z)*Mathf.Rad2Deg-90);signs.Add(pos);break;
                 }
             }
         }
@@ -352,7 +421,7 @@ namespace TBC.Preview
                 var e=net.Edges[i];var a=net.Nodes[e.a].Position;var b=net.Nodes[e.b].Position;var f=(b-a).normalized;
                 if(Vector3.Distance(a,b)<25)continue;
                 var side=Vector3.Cross(Vector3.up,f);var p=(a+b)*.5f+side*(e.width*.5f+3.0f);
-                if(net.Clearance(p)<2.5f||net.InWater(p)||!net.InBounds(p)||!FarFrom(reserved,p,16)||!FarFrom(trees,p,3)||!FarFrom(poles,p,3)||!FarFrom(buildings,p,13)||!FarFrom(placed,p,21))continue;
+                if(SurveyRoadNetwork.BridgeCorridor(p)||net.Clearance(p)<2.5f||net.InWater(p)||!net.InBounds(p)||!FarFrom(reserved,p,16)||!FarFrom(trees,p,3)||!FarFrom(poles,p,3)||!FarFrom(buildings,p,13)||!FarFrom(placed,p,21))continue;
                 bool safe=true;foreach(float x in new[]{-1.1f,1.1f})foreach(float z in new[]{-.5f,.5f}){var q=p+side*x+f*z;if(net.Clearance(q)<1.4f||net.InWater(q))safe=false;}
                 if(!safe)continue;
                 placed.Add(p);var c=Get(p).b;var rot=Quaternion.LookRotation(side);
@@ -395,6 +464,6 @@ namespace TBC.Preview
                 for(int i=0;i<lights.Count;i++)if(dist[i]<float.MaxValue){lights[i].enabled=true;lights[i].transform.position=positions[i]+Vector3.up*4.5f;}
             }
         }
-        public void Dispose(){foreach(var m in meshes)if(m)UnityEngine.Object.Destroy(m);}
+        public void Dispose(){if(leaves)UnityEngine.Object.Destroy(leaves);if(leafMask)UnityEngine.Object.Destroy(leafMask);foreach(var m in meshes)if(m)UnityEngine.Object.Destroy(m);}
     }
 }

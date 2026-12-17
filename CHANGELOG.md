@@ -1,3 +1,11 @@
+## 033 · Breakline (031–033)
+
+- Preserve the original survey network. Add 715 nodes and 795 connected edges in a separate reproducible fictional expansion. Add GPS street search, turns and map zoom.
+- Collidable Blue Water crossing with both historic span silhouettes, approach ramps, return plaza, guardrails and bridge lighting. New water mesh/current/shoreline shader and noise-driven foliage with weather response.
+- Last Signal offline 12-entrant mode, shrinking safe zone, bot-vs-bot combat, elimination rewards, placement and separate event inventory.
+- Delayed police response and continuous arrest meter, police station release and hospital recovery. Defeated nearby NPCs remain down.
+- Build 033 scene and independent native export/handoff paths. Expand source and geometry checks. Unity compilation and device testing still pending.
+
 ## 030 · Crossfire (028–030)
 
 - Local art import validates the original owner's archive. Packed ground color, roughness, normals and relief feed a weather shader with lane wear, wet highlights and grass variation. Existing fallback art remains available.

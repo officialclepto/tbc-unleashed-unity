@@ -48,10 +48,10 @@ namespace TBC.Preview
             front.Paint(safe,new Color(.01f,.02f,.04f,.82f));
             float x=safe.center.x-440,y=safe.center.y-110;
             front.Text(new Rect(x,y-36,400,26),"LOADOUT",20,Color.white);
-            front.Text(new Rect(x+588,y-36,292,26),rangeActive?"PRACTICE AMMO":$"${progress.Credits:N0}",15,front.Mint,TextAnchor.MiddleRight);
+            front.Text(new Rect(x+588,y-36,292,26),Competitive?"EVENT AMMO":$"${progress.Credits:N0}",15,front.Mint,TextAnchor.MiddleRight);
             for(int i=0;i<PortArsenal.Catalog.Length;i++){
                 var item=PortArsenal.Catalog[i];var card=new Rect(x+i*178,y,168,166);
-                bool available=i<gear.Available&&(!rangeActive||i>0);
+                bool available=i<gear.Available&&(!Competitive||i>0);
                 bool chosen=gear.Selected==i;
                 bool pressed=front.Hit(card);
                 front.Paint(card,chosen?front.Slate:front.Ink,9);
@@ -103,18 +103,18 @@ namespace TBC.Preview
             }
             if(!rangeActive){
                 var radar=new Rect(16,16,131,131);front.Paint(new Rect(12,12,139,165),ink,8);
-                DrawMap(radar,false);Center(new Rect(14,148,135,26),"MAP    /    JOBS",12,mint);
-                if(front.Hit(new Rect(12,12,139,165))){menu=true;SyncPause(true);}
+                DrawMap(radar,false);Center(new Rect(14,148,135,26),signalActive?"RING   /   NEXT":"MAP    /    JOBS",12,mint);
+                if(!signalActive&&front.Hit(new Rect(12,12,139,165))){menu=true;SyncPause(true);}
                 front.Paint(new Rect(158,12,152,46),ink,6);
-                front.Text(new Rect(168,16,134,20),streetName,13,white);
+                front.Text(new Rect(168,16,134,20),streetName,streetName.Length>=16?10:13,white);
                 front.Text(new Rect(168,35,136,18),climate.Clock+"    /    "+climate.Label,11,front.Fog);
             }
             float left=rangeActive?14:158,top=rangeActive?12:65;
             if(front.Button(new Rect(left,top,73,34),"PAUSE")){frontOpen=true;front.Settings=false;SyncPause(true);}
-            if(front.Button(new Rect(left+79,top,73,34),Racing||rangeActive?"RETRY":"RESET"))Restart();
+            if(front.Button(new Rect(left+79,top,73,34),Racing||Competitive?"RETRY":"RESET"))Restart();
             if(!rangeActive){
                 front.Paint(new Rect(right-195,12,195,74),ink,8);
-                front.Text(new Rect(right-182,15,130,26),$"${progress.Credits:N0}",19,white);
+                front.Text(new Rect(right-182,15,130,26),signalActive?signal.Kills+" OUT":$"${progress.Credits:N0}",19,white);
                 front.Text(new Rect(right-80,15,68,26),mode==Mode.Car?"CHASSIS":"VITALS",11,front.Fog,TextAnchor.MiddleRight);
                 float healthValue=mode==Mode.Car?car.Condition.Health:health;
                 Meter(new Rect(right-181,46,167,7),healthValue/100,healthValue>30?mint:red);
@@ -136,10 +136,24 @@ namespace TBC.Preview
                 front.Text(new Rect(right-115,97,102,32),mode==Mode.Car?(car.ForwardSpeed<-.8f?"R   /   MPH":"D   /   MPH"):$"{heli.Altitude:0} m ALT",13,mint,TextAnchor.MiddleRight);
                 front.Text(new Rect(right-182,130,172,21),mode==Mode.Flight?"FLIGHT    /    MPH":car.Slip>.45f&&car.Speed>5?"LOW TRACTION":car.Name,11,amber);
             }
-            if(rangeActive||hasWaypoint||job>=0||inside>=0){
+            if(Competitive||hasWaypoint||job>=0||inside>=0){
                 var task=new Rect(mid-160,12,320,60);front.Paint(task,ink,8);
                 string title,goal;
-                if(rangeActive){
+                if(signalActive){
+                    bool outside=ZoneDistance>signal.Radius;
+                    title=$"LAST SIGNAL    /    {signal.Alive} ALIVE";
+                    goal=outside?$"MOVE IN    /    {ZoneDistance-signal.Radius:0} m TO SAFETY":$"{(signal.Closing?"CLOSING":"NEXT RING")}   {signal.Seconds:0} s     /     RADIUS  {signal.Radius:0} m";
+                    Meter(new Rect(mid-146,65,292,3),signal.Radius/LastSignalRules.InitialRadius,outside?red:mint);
+                    if(Time.time<signalNoticeUntil)Center(new Rect(mid-174,75,348,26),signalNotice,12,white);
+                    if(Time.time<warningUntil||outside){
+                        Vector3 toward=Time.time<warningUntil?incoming-Focus:signalCore-Focus;
+                        float a=Vector3.SignedAngle(Quaternion.Euler(0,yaw,0)*Vector3.forward,Flat(toward),Vector3.up)*Mathf.Deg2Rad;
+                        var d=new Vector2(Mathf.Sin(a),-Mathf.Cos(a));var across=new Vector2(-d.y,d.x);
+                        var tip=safe.center+d*83;
+                        var warning=Time.time<warningUntil?red:mint;
+                        Line(tip,tip-d*10+across*12,4,warning);Line(tip,tip-d*10-across*12,4,warning);
+                    }
+                }else if(rangeActive){
                     float seconds=drillStart<0?45:Mathf.Max(0,45-Time.time+drillStart);
                     title=$"VOLT RANGE      {seconds:0.0} s";goal=$"{rangePoints:N0} PTS    /    {targets} HITS    /    {streak} STREAK";
                     Meter(new Rect(mid-146,65,292,3),seconds/45,mint);
@@ -159,14 +173,19 @@ namespace TBC.Preview
                     }
                 }else if(inside>=0){title=locations.Places[inside].Name;goal="USE   /   COUNTER OR EXIT";}
                 else{
-                    title=job>=0?jobNames[job]+"   "+(jobStep+1)+" / "+jobStops[job].Length:"WAYPOINT";
-                    goal=(destination>=0?locations.Places[destination].Name:"Street pin")+"    "+Flat(waypoint-Focus).magnitude.ToString("0")+" m";
+                    title=(job>=0?jobNames[job]+"   "+(jobStep+1)+" / "+jobStops[job].Length:destination>=0?locations.Places[destination].Name:pinName)+"    "+distanceLabel;
+                    goal=turnCue;
                 }
                 Center(new Rect(task.x,task.y+4,task.width,24),title,16,white);
                 Center(new Rect(task.x,task.y+29,task.width,19),goal,12,amber);
             }
+            if(outcomeUntil>Time.time){
+                front.Paint(new Rect(mid-192,87,384,44),ink,7);
+                Center(new Rect(mid-192,87,384,44),outcome,18,amber);
+            }
             if(people.Wanted>0){
                 var alert=new Rect(mid-101,Racing?125:77,202,28);front.Paint(alert,ink,6);Center(alert,people.Status,12,red);
+                if(people.ArrestProgress>0)Meter(new Rect(alert.x,alert.yMax-3,alert.width,4),people.ArrestProgress,red);
             }
             if(mode==Mode.Foot&&people.Target){
                 float y=people.Wanted>0?110:hasWaypoint?79:14;

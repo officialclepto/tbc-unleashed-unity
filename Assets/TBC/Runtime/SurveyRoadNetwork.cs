@@ -10,17 +10,24 @@ namespace TBC.Preview
         [Serializable] public class Point {public float x,z;public Vector3 Position=>new Vector3(x,0,z);}
         [Serializable] public class Edge {public int a,b;public string name;public float width;}
         [Serializable] public class Ring {public Point[] points;}
-        [Serializable] sealed class Data {public string source;public float scale;public int originalLines;public Point[] nodes;public Edge[] edges;public Ring[] banks;}
+        [Serializable] sealed class Data {public Data(){}public string source;public float scale;public int originalLines;public Point[] nodes;public Edge[] edges;public Ring[] banks;}
         public readonly Point[] Nodes;public readonly Edge[] Edges;public readonly Ring[] Banks;
         public readonly List<int>[] Links;public readonly bool[] Main;
-        public readonly Vector2 Min=new Vector2(-1330,-1670),Max=new Vector2(185,1340);
+        public readonly Vector2 Min=new Vector2(-2700,-2650),Max=new Vector2(590,2600);
+        public readonly int SurveyCount;
         readonly Dictionary<Vector2Int,List<int>> cells=new Dictionary<Vector2Int,List<int>>();
         const float Cell=32f;
         public SurveyRoadNetwork(){
             var asset=Resources.Load<TextAsset>("Geography/PortHuronRoads");
             if(!asset)throw new InvalidOperationException("Missing PortHuronRoads.json");
             var d=JsonUtility.FromJson<Data>(asset.text);
-            Nodes=d.nodes;Edges=d.edges;Banks=d.banks;
+            SurveyCount=d.edges.Length;Banks=d.banks;
+            var outer=Resources.Load<TextAsset>("Geography/OuterRoads");
+            if(!outer)throw new InvalidOperationException("Missing OuterRoads.json");
+            var expansion=JsonUtility.FromJson<Data>(outer.text);
+            if(expansion.originalLines!=d.nodes.Length)throw new InvalidOperationException("Rebuild the outer road connectors for this survey");
+            var nodes=new List<Point>(d.nodes);nodes.AddRange(expansion.nodes);Nodes=nodes.ToArray();
+            var edges=new List<Edge>(d.edges);edges.AddRange(expansion.edges);Edges=edges.ToArray();
             Links=new List<int>[Nodes.Length];for(int i=0;i<Links.Length;i++)Links[i]=new List<int>();
             for(int i=0;i<Edges.Length;i++){
                 var e=Edges[i];Links[e.a].Add(i);Links[e.b].Add(i);
@@ -68,10 +75,18 @@ namespace TBC.Preview
             return k;
         }
         public bool InBounds(Vector3 p)=>p.x>Min.x&&p.x<Max.x&&p.z>Min.y&&p.z<Max.y;
-        // Visual-only north waterfront extension: geographic source has Black River only.
+        // Fictional shoreline beyond the recorded Black River.
         // This conservative concept coast stays east of every mapped north street.
-        public const float ConceptCoastSouth=300f;
+        public const float ConceptCoastSouth=-2650f;
         public static float CoastX(float z){
+            if(z<-1750)return -485f;
+            if(z<-1280)return Mathf.Lerp(-485,-110,(z+1750)/470);
+            if(z<-850)return Mathf.Lerp(-110,104,(z+1280)/430);
+            if(z<-440)return Mathf.Lerp(104,184,(z+850)/410);
+            if(z<0)return Mathf.Lerp(184,174,(z+440)/440);
+            if(z<100)return Mathf.Lerp(174,122,z/100);
+            if(z<200)return Mathf.Lerp(122,18,(z-100)/100);
+            if(z<300)return Mathf.Lerp(18,-38,(z-200)/100);
             if(z<580)return -38f;
             if(z<700)return Mathf.Lerp(-38f,52f,(z-580)/120);
             if(z<920)return 52f;
@@ -91,7 +106,9 @@ namespace TBC.Preview
             }
             return false;
         }
-        public bool Unsafe(Vector3 p)=>!InBounds(p)||(InWater(p)&&Clearance(p)>.65f);
+        public static bool BridgeCorridor(Vector3 p)=>p.x>=-326&&p.x<=465&&Mathf.Abs(p.z-742)<19;
+        public static bool OnSpan(Vector3 p)=>p.x>=-306&&p.x<=462&&Mathf.Abs(p.z-742)<(p.x>381?31:14)&&p.y>=Mathf.Clamp01((p.x+306)/378)*27.64f-1;
+        public bool Unsafe(Vector3 p)=>!InBounds(p)||(!OnSpan(p)&&InWater(p)&&Clearance(p)>.65f);
         public Vector3 NamedPoint(string name,Vector3 approx,out Quaternion heading){
             int i=NearestEdge(approx,true,name);if(i<0)i=NearestEdge(approx,true);
             var e=Edges[i];var a=Nodes[e.a].Position;var b=Nodes[e.b].Position;
@@ -101,14 +118,15 @@ namespace TBC.Preview
             if(start<0||goal<0)return Array.Empty<int>();
             int n=Nodes.Length;var distance=new float[n];var previous=new int[n];var visited=new bool[n];
             for(int i=0;i<n;i++){distance[i]=float.PositiveInfinity;previous[i]=-1;}distance[start]=0;
-            // Small graph, simple bounded Dijkstra. Invoked on waypoint changes, not every frame.
-            for(int step=0;step<n;step++){
-                int u=-1;float best=float.PositiveInfinity;
-                for(int i=0;i<n;i++)if(!visited[i]&&distance[i]<best){best=distance[i];u=i;}
-                if(u<0||u==goal)break;visited[u]=true;
+            var open=new SortedSet<(float cost,int id)>();open.Add((0f,start));
+            while(open.Count>0){
+                var current=open.Min;open.Remove(current);int u=current.id;
+                if(u==goal)break;visited[u]=true;
                 foreach(int link in Links[u]){
-                    int v=Other(link,u);float cost=Vector3.Distance(Nodes[u].Position,Nodes[v].Position);
-                    if(best+cost<distance[v]){distance[v]=best+cost;previous[v]=u;}
+                    int v=Other(link,u);if(visited[v])continue;
+                    float next=current.cost+Vector3.Distance(Nodes[u].Position,Nodes[v].Position);
+                    if(next>=distance[v])continue;
+                    open.Remove((distance[v],v));distance[v]=next;previous[v]=u;open.Add((next,v));
                 }
             }
             if(start!=goal&&previous[goal]<0)return Array.Empty<int>();

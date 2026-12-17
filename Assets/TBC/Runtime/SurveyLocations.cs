@@ -71,6 +71,11 @@ namespace TBC.Preview
             Add("County detention / booking","24th St",new Vector3(-900,0,-1150),13);
             Add("River District Market","Military St",new Vector3(-230,0,-1500),13);
             Add("Volt Sporting Goods","Huron Ave",new Vector3(0,0,-155),13);
+            Add("Port Huron Police Station","10th St",new Vector3(-300,0,-500),13);
+            Add("Northlight camp","Northlight Pkwy",new Vector3(-380,0,2440),17);
+            Add("Frontier service yard","Frontier Hwy",new Vector3(-2500,0,40),17);
+            Add("South Basin terminal","South Basin Dr",new Vector3(-860,0,-2500),17);
+            Add("Blue Water Bridge ramp","10th Ave",new Vector3(-326,0,742),10);
             Places=list.ToArray();
         }
         public void Build(PreviewStage s,DowntownArt art,SurveyRoadNetwork net){
@@ -80,7 +85,12 @@ namespace TBC.Preview
                 var direction=p.Road-p.Lot;direction.y=0;r.rotation=direction.sqrMagnitude>.1f?Quaternion.LookRotation(-direction.normalized):p.Heading;
                 bool valid=p.HasLot&&net.Clearance(p.Lot)>9f&&!net.InWater(p.Lot);
                 if(valid){
-                    if(i>=12){SurveyDistrictArt.Build(s,art,r,i);p.Marker=p.Lot+r.rotation*Vector3.back*(i==12?10.7f:i==13?7.5f:7.6f);}
+                    if(i>=19&&i<=21){
+                        SurveyDistrictArt.Perimeter(s,art,r,i);
+                        p.Marker=p.Lot+r.rotation*Vector3.back*8.5f;
+                    }
+                    else if(i==22){p.Marker=p.Road;}
+                    else if(i>=12){SurveyDistrictArt.Build(s,art,r,i);p.Marker=p.Lot+r.rotation*Vector3.back*(i==12?10.7f:i==13?7.5f:7.6f);}
                     else{
                     // Site access pad is visual only, avoids road collision issues.
                     if(i!=2)art.Surface("Landmark paved site",new Vector3(0,.019f,0),new Vector3(17,.035f,17),concrete,"pavers",false,r,new Vector2(8,8));

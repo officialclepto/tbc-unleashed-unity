@@ -43,6 +43,9 @@ namespace TBC.Preview
         public float FocusTime=>Slot==1?.105f:Slot==2?.138f:Slot==3?.165f:.235f;
         public float FocusFov=>Slot==3?29:Slot==4?49:Slot==2?43:46;
         public float Impulse=>Slot==4?3.9f:Slot==3?.71f:Slot==1?1.48f:.48f;
+        public void Scavenge(){
+            if(Slot>0)spare[Slot]=Math.Min(Catalog[Slot].Capacity*5,spare[Slot]+Catalog[Slot].Capacity);
+        }
         public void Restock(){
             for(int i=1;i<Catalog.Length;i++)spare[i]=Catalog[i].Capacity*5;
         }

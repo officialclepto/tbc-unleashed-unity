@@ -30,6 +30,7 @@ namespace TBC.Preview
             light.transform.position=from;light.intensity=1.4f;light.enabled=true;
             spark.position=to;
         }
+        public void Hide(){line.enabled=false;light.enabled=false;spark.gameObject.SetActive(false);}
         public void Tick(){
             if(!line.enabled)return;
             float f=Mathf.Clamp01((fade-Time.time)/.068f);line.startWidth=.007f*f;line.endWidth=.024f*f;

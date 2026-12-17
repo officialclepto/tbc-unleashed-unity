@@ -5,7 +5,7 @@ namespace TBC.Preview
     // Once-built raster from the same data used to generate actual drivable road geometry.
     public sealed class SurveyMap : System.IDisposable
     {
-        const int W=384,H=768;readonly SurveyRoadNetwork net;
+        const int W=768,H=1224;readonly SurveyRoadNetwork net;
         readonly Texture2D map;readonly Color32[] pixels=new Color32[W*H];
         Color32 land=new Color32(22,36,38,255),water=new Color32(15,69,92,255),road=new Color32(91,111,117,255),major=new Color32(172,175,157,255);
         public SurveyMap(SurveyRoadNetwork net){
@@ -27,6 +27,11 @@ namespace TBC.Preview
                     Dot(x,y,edge.width>=7.5f?major:road);
                     if(edge.width>=7.5f){Dot(x+1,y,major);Dot(x,y+1,major);}
                 }
+            }
+            // Separate elevated crossing, no at-grade links to the streets beneath it.
+            for(int x=-326;x<=460;x+=2)foreach(int offset in new[]{-7,7}){
+                var uv=Normalized(new Vector3(x,0,742+offset));
+                Dot(Mathf.RoundToInt(uv.x*(W-1)),Mathf.RoundToInt(uv.y*(H-1)),new Color32(255,190,90,255));
             }
             map.SetPixels32(pixels);map.Apply(false,true);
         }

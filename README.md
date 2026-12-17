@@ -1,8 +1,12 @@
-# Twin Bridge City Unleashed · Crossfire 030
+# Twin Bridge City Unleashed · Breakline 033
 
-Use the existing Unity 6000.7.0f1 project on branch `build-001/foundation`. In **TBC Tools** choose **Import Build 030 art pack** and select the intact owner ZIP if you have it. Then choose **Open Build 030 - Crossfire** and press **Play**. Try **Volt Range** first. Press **4** to equip the scoped rifle, hold right mouse to aim and use left mouse to fire. The range includes all four weapons.
+Use Unity 6000.7.0f1 on branch **build-001/foundation**. In TBC Tools choose **Open Build 033 - Breakline**, then Play. Try **Blue Water Run** and **Last Signal** in the main menu. The previous Build 030 art pack and installed local models are still used.
 
-The preview includes fallback art. The local art pack supplies the asphalt, grass, handgun, rifle and launcher. [Full setup, controls, export and test guide](BUILD030_TEST.md).
+- 795 additional connected road edges across fictional north, west and south districts. GPS street search, turn cues and zoomable city map.
+- Drivable twin-span crossing, new approach ramps and a return plaza. Procedural current, reflective water and branching animated foliage.
+- Last Signal, a 12-entrant offline shrinking-zone battle. Police arrest progress, station release, hospital recovery and persistent nearby defeats.
+
+[Build 033 test instructions and mobile export guide](BUILD033_TEST.md). Source and data checks do not replace a Unity compile and device playtest.
 
 ## Previous development notes
 ## Build 021 — City Alive (combined 019–021)

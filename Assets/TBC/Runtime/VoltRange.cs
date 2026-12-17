@@ -62,7 +62,9 @@ namespace TBC.Preview
         void LeaveRange(){
             rangeActive=rangeDone=false;practiceRoom.gameObject.SetActive(false);gear.Practice(false);lastSafe=spawn;
         }
-        void Restart(){if(rangeActive)StartSession(7);else if(Racing)StartSession(5);else ResetToHome();}
+        void Restart(){
+            if(people.Wanted>0){message="Break contact with the patrol first.";return;}
+            if(signalActive)StartSession(8);else if(rangeActive)StartSession(7);else if(Racing)StartSession(5);else ResetToHome();}
         void TickRange(){
             if(rangeDone)return;
             if(Time.time-drillStart>=45&&drillStart>=0){

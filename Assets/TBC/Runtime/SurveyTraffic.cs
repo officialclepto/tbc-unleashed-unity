@@ -32,6 +32,9 @@ namespace TBC.Preview
                 root.gameObject.SetActive(false);cars[i]=new Agent{root=root,body=rb,wheels=wheels,parked=i>=8};
             }
         }
+        public void Suspend(){
+            foreach(var c in cars){c.spawned=false;c.root.gameObject.SetActive(false);}
+        }
         public void ClearGrid(Vector3 grid){
             foreach(var c in cars)if(c.spawned&&(c.root.position-grid).sqrMagnitude<18*18){
                 c.spawned=false;c.root.gameObject.SetActive(false);

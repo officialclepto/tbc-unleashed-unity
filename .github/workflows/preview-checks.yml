@@ -4,7 +4,7 @@ on:
     branches: [build-001/foundation]
     paths:
       - 'Assets/TBC/**'
-      - 'Assets/Scenes/Build030PortHuron.unity*'
+      - 'Assets/Scenes/Build033PortHuron.unity*'
       - 'Tools/**'
       - '.github/workflows/preview-checks.yml'
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: C# syntax, weapon state and full-size material bakes
+      - name: C# syntax, ring and weapon state and full-size material bakes
         shell: bash
         run: |
           set -euo pipefail
@@ -30,4 +30,4 @@ jobs:
           dotnet run --project Tools/Checks/PreviewChecks.csproj --configuration Release
       - name: Street graph, touch layout and native handoff fixtures
         if: always()
-        run: python3 Tools/validate_build030.py
+        run: python3 Tools/validate_build033.py

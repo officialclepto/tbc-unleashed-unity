@@ -4,16 +4,50 @@ namespace TBC.Preview
     // Fictional interiors on clearance-checked road lots. No real facility floorplans.
     public static class SurveyDistrictArt
     {
-        public const int SouthPark=12,Housing=13,Hospital=14,Jail=15,Market=16,Armory=17;
-        public static bool Enterable(int i)=>i>=Hospital&&i<=Armory;
+        public const int SouthPark=12,Housing=13,Hospital=14,Jail=15,Market=16,Armory=17,Station=18;
+        public static bool Enterable(int i)=>i>=Hospital&&i<=Station;
         static readonly Color cream=new Color(.76f,.77f,.73f),dark=new Color(.15f,.20f,.24f),steel=new Color(.35f,.40f,.42f),wood=new Color(.36f,.24f,.16f);
         static void Box(PreviewStage s,Transform r,string n,float x,float y,float z,float w,float h,float d,Color c,bool col=true)=>s.Box(n,new Vector3(x,y,z),new Vector3(w,h,d),c,col,r);
         static void Sign(PreviewStage s,Transform r,string n,float x,float y,float z,float scale,Color tint){var sign=s.Sign(n,new Vector3(x,y,z),Vector3.zero,scale,tint,r);sign.transform.localScale=Vector3.one*2.4f;}
+        public static void Perimeter(PreviewStage s,DowntownArt art,Transform r,int id){
+            if(id==19){
+                for(int j=-1;j<=1;j++){
+                    float center=j*6;
+                    art.Surface("Cabin",new Vector3(center,1.47f,2),new Vector3(5,2.94f,7),wood,"cedar",true,r,new Vector2(4,3));
+                    for(int k=-1;k<=1;k+=2){
+                        var roof=art.Surface("Cabin roof",new Vector3(center+1.42f*k,3.65f,2),new Vector3(3.28f,.18f,7.66f),steel,"roof",false,r,new Vector2(3,5));
+                        roof.transform.localRotation=Quaternion.Euler(0,0,-k*29);
+                    }
+                    Box(s,r,"Cabin entry",center-.65f,1.1f,-1.58f,1,2.2f,.13f,dark,false);
+                    Box(s,r,"Cabin window",center+.93f,1.66f,-1.58f,1.2f,1.06f,.12f,cream,false);
+                }
+                Sign(s,r,"NORTHLIGHT",0,2.56f,-1.7f,.7f,cream);return;
+            }
+            art.Surface("Motor court",new Vector3(0,.013f,0),new Vector3(21,.026f,21),dark,"asphalt",false,r,new Vector2(5,5));
+            if(id==20){
+                art.Surface("Garage",new Vector3(0,2.89f,4),new Vector3(18,5.78f,9),steel,"brick",true,r,new Vector2(10,4));
+                for(int i=-1;i<=1;i++){
+                    Box(s,r,"Service bay",i*5.8f,2.04f,-.59f,5,4.08f,.17f,dark,false);
+                    for(int j=0;j<7;j++)Box(s,r,"Slats",i*5.8f,j*.55f+.31f,-.71f,5,.054f,.05f,steel,false);
+                }
+                Sign(s,r,"FRONTIER   /   AUTO SERVICE",0,4.92f,-.67f,.82f,cream);return;
+            }
+            for(int k=0;k<5;k++){
+                var hue=k%2==0?new Color(.42f,.18f,.1f):new Color(.06f,.19f,.23f);
+                float x=(k-2)*3.85f;
+                for(int layer=0;layer<=k%3;layer++){
+                    float y=1.46f+layer*2.92f;
+                    Box(s,r,"Cargo",x,y,3,3.62f,2.9f,10,hue);
+                    for(int i=-2;i<=2;i++)Box(s,r,"Door rib",x+i*.68f,y,-2.06f,.068f,2.86f,.08f,steel,false);
+                }
+            }
+            Sign(s,r,"SOUTH BASIN",0,4.3f,-2.17f,.68f,cream);
+        }
         public static void Build(PreviewStage s,DowntownArt art,Transform r,int i){
             if(i==SouthPark){Park(s,art,r);return;}
             if(i==Housing){HousingBlock(s,art,r);return;}
-            string name=i==Hospital?"RIVER MEDICAL CENTER":i==Jail?"COUNTY DETENTION":i==Market?"RIVER DISTRICT MARKET":"VOLT SPORTING GOODS";
-            Color facade=i==Hospital?new Color(.72f,.73f,.69f):i==Jail?new Color(.48f,.50f,.48f):new Color(.53f,.31f,.23f);
+            string name=i==Hospital?"RIVER MEDICAL CENTER":i==Station?"PORT HURON POLICE":i==Jail?"COUNTY DETENTION":i==Market?"RIVER DISTRICT MARKET":"VOLT SPORTING GOODS";
+            Color facade=i==Hospital?new Color(.72f,.73f,.69f):i==Station?new Color(.15f,.26f,.39f):i==Jail?new Color(.48f,.50f,.48f):new Color(.53f,.31f,.23f);
             // 12x13m playable floor, two walls flanking a real doorway. Roof collides for aircraft.
             float w=12,d=13,h=4.5f;
             art.Surface("Building floor",new Vector3(0,.045f,0),new Vector3(w,.09f,d),cream,"pavers",true,r,new Vector2(6,6));
@@ -36,11 +70,11 @@ namespace TBC.Preview
                 for(int k=0;k<3;k++){float z=-3+k*2.7f;Box(s,r,"Exam bed",3.35f,.56f,z,1.25f,.18f,2.1f,steel);Box(s,r,"Mattress",3.35f,.78f,z,1.13f,.27f,1.95f,Color.white);Box(s,r,"Pillow",3.35f,.99f,z+.64f,.8f,.14f,.52f,cream,false);}
                 Box(s,r,"Privacy partition",4,1.3f,2.8f,3.5f,2.6f,.12f,new Color(.38f,.63f,.65f));
                 Sign(s,r,"CHECK IN / TREATMENT",0,2.65f,6.35f,.72f,Color.white);
-            }else if(i==Jail){
+            }else if(i==Jail||i==Station){
                 // Abstract booking lobby, not a real jail layout; no locks or security systems modeled.
                 for(int k=0;k<3;k++){Box(s,r,"Waiting bench",-4,.47f,-3+k*2.8f,1.1f,.16f,2.1f,steel);Box(s,r,"Bench back",-4.45f,.95f,-3+k*2.8f,.13f,.8f,2.1f,steel);}
                 for(float x=1.9f;x<5.5f;x+=.40f)Box(s,r,"Decorative booking grille",x,1.8f,1.8f,.065f,3.6f,.065f,steel,false);
-                Sign(s,r,"BOOKING / RELEASE",0,2.7f,6.35f,.72f,Color.white);
+                Sign(s,r,i==Station?"CITY POLICE / FRONT DESK":"BOOKING / RELEASE",0,2.7f,6.35f,.72f,Color.white);
             }else{
                 Color stock=i==Market?new Color(.80f,.45f,.18f):steel;
                 foreach(float x in new[]{-4.1f,4.1f})for(int j=0;j<3;j++){

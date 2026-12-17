@@ -108,6 +108,13 @@ namespace TBC.Preview
             if(!progress.Spend(30))return "A refill costs $30.";
             state.Restock();return "Supplies restocked.";
         }
+        public bool CopyEventRifle(Transform rig){
+            if(!finishes[3])return false;
+            var source=visuals[3].GetComponent<MeshFilter>();if(!source||!source.sharedMesh)return false;
+            rig.gameObject.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;
+            rig.gameObject.AddComponent<MeshRenderer>().sharedMaterial=finishes[3];return true;
+        }
+        public void Scavenge(){if(state!=freeRoam)state.Scavenge();}
         public bool Reload()=>state.Reload();
         public void Tick(float dt,bool focus,float movement,bool run=false){
             sprinting=Armed&&run&&!focus&&movement>.1f&&!Reloading;

@@ -8,6 +8,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="RoadRuntime.cs" />
+    <Compile Include="../../Assets/TBC/Runtime/SurveyRoadNetwork.cs" />
+    <Compile Include="../../Assets/TBC/Runtime/LastSignalRules.cs" />
+    <Compile Include="../../Assets/TBC/Runtime/FastNoiseLite.cs" />
     <Compile Include="../../Assets/TBC/Runtime/PortArsenal.cs" />
     <Compile Include="../../Assets/TBC/Editor/PortSurfaceSource.cs" />
     <Reference Include="Microsoft.CodeAnalysis" HintPath="$(RoslynDir)/Microsoft.CodeAnalysis.dll" />

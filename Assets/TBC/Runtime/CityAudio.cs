@@ -72,6 +72,8 @@ namespace TBC.Preview
         }
         public void Flight(bool active,float dt){rotor.volume=Mathf.MoveTowards(rotor.volume,active?.22f:0,dt*.6f);}
         public void Weather(float rain,float dt){weather.volume=Mathf.MoveTowards(weather.volume,rain*.35f,dt*.24f);}
+        public void ResumeEngine(){if(!engine.isPlaying)engine.Play();}
+        public void DistantShot(float range){fx.PlayOneShot(relay,Mathf.Lerp(.22f,.025f,range/52));}
         public void Shot(int slot=1)=>fx.PlayOneShot(slot==2?relay:slot==3?autoShot:slot==4?heavy:shot,.70f);
         public void Detonate(){fx.PlayOneShot(boom,.87f);fx.PlayOneShot(heavy,.64f);}
         public void Strike()=>fx.PlayOneShot(strike,.5f);

@@ -245,8 +245,8 @@ namespace TBC.Preview
                 Glow("Poster panel",r,new Vector3(side*4.6f,1.65f,z-.42f),new Vector3(1.34f,1.90f,.06f),side==1?new Color(.35f,.63f,.76f):new Color(.79f,.41f,.17f));
                 Label("NOW\nSHOWING",r,new Vector3(side*4.6f,1.7f,z-.47f),1.25f,1.42f,cream,Vector3.zero);}
         }
-        public void StreetSign(Vector3 p,string first,string second){
-            var r=s.Group("Street corner signs",p);
+        public void StreetSign(Vector3 p,string first,string second,float yaw=0){
+            var r=s.Group("Street corner signs",p);r.rotation=Quaternion.Euler(0,yaw,0);
             s.Part("Galvanized post",PrimitiveType.Cylinder,new Vector3(0,1.76f,0),new Vector3(.10f,1.76f,.10f),metal,true,r);
             Color green=new Color(.045f,.29f,.19f);
             Part("Street sign plate",r,0,3.12f,0,2.65f,.37f,.085f,green);

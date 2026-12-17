@@ -16,10 +16,18 @@ namespace TBC.Preview
         bool OnGrid=>Racing&&Time.time<startAt;
         float Elapsed=>Mathf.Max(0,Time.time-startAt)+runPenalty;
         void StartSession(int pick){
-            if(rangeActive)LeaveRange();
+            if(signalActive)LeaveSignal();
+            if(rangeActive)LeaveRange();outcomeUntil=0;
             ResetToHome();
             started=true;pitch=12;first=false;orbit=0;
             hitUntil=damageFlash=impactShake=evadeReady=evadeUntil=0;combo=-1;streetRefresh=-1;
+            if(pick==8){BeginSignal();return;}
+            if(pick==9){
+                var start=new Vector3(-297,.84f,735.15f);traffic.ClearGrid(start);
+                world.Tick(start,night,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
+                motor.enabled=false;player.gameObject.SetActive(false);mode=Mode.Car;car.Reset(start,Quaternion.Euler(0,90,0));
+                yaw=90;pitch=9;climate.SetHour(17.34f);message="Blue Water crossing   /   Take the arch out and the truss back.";return;
+            }
             if(pick==5&&BeginRun())return;
             int selected=pick==1?2:pick==2?SurveyDistrictArt.SouthPark:pick==6?4:0;
             if(pick==7){BeginRange();return;}

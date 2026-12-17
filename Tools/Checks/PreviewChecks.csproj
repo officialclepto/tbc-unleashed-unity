@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RoslynDir>$(MSBuildSDKsPath)/../Roslyn/bincore</RoslynDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="../../Assets/TBC/Runtime/PortArsenal.cs" />
+    <Compile Include="../../Assets/TBC/Editor/PortSurfaceSource.cs" />
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(RoslynDir)/Microsoft.CodeAnalysis.dll" />
+    <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(RoslynDir)/Microsoft.CodeAnalysis.CSharp.dll" />
+  </ItemGroup>
+</Project>

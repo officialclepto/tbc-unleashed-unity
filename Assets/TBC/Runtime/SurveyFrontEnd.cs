@@ -1,57 +1,97 @@
 using UnityEngine;
 namespace TBC.Preview
 {
-    // Original, owner-provided branding installed separately by the editor pack importer.
+    // Shared, safe-area canvas for the title, driving instruments and loadout.
     public sealed class SurveyFrontEnd : System.IDisposable
     {
         readonly Texture2D background=Resources.Load<Texture2D>("Branding/MenuBackground");
         readonly Texture2D logo=Resources.Load<Texture2D>("Branding/Logo");
         readonly Texture2D icon=Resources.Load<Texture2D>("Branding/AppIcon");
+        public readonly Color Ink=new Color(.023f,.043f,.068f,.93f),Mint=new Color(.31f,.94f,.84f),
+            Gold=new Color(1f,.68f,.23f),Fog=new Color(.71f,.80f,.85f),Slate=new Color(.085f,.14f,.185f,.94f);
         readonly Texture2D button,hover;
-        GUIStyle title,body,choice,muted;
+        GUIStyle type;
         public bool Settings;
         static Texture2D Solid(Color c){var t=new Texture2D(1,1);t.SetPixel(0,0,c);t.Apply();return t;}
-        public SurveyFrontEnd(){button=Solid(new Color(.065f,.11f,.15f,.95f));hover=Solid(new Color(.08f,.38f,.40f,.98f));}
-        public static void Paint(Rect r,Color c){var old=GUI.color;GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;}
-        void Init(){if(title!=null)return;
-            title=new GUIStyle(GUI.skin.label){fontSize=34,fontStyle=FontStyle.Bold,wordWrap=true};
-            title.normal.textColor=Color.white;
-            body=new GUIStyle(GUI.skin.label){fontSize=16,fontStyle=FontStyle.Bold};body.normal.textColor=new Color(.86f,.95f,.95f);
-            muted=new GUIStyle(GUI.skin.label){fontSize=12,wordWrap=true};muted.normal.textColor=new Color(.65f,.79f,.81f);
-            choice=new GUIStyle(GUI.skin.button){fontSize=17,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft,padding=new RectOffset(15,10,0,0),border=new RectOffset()};
-            choice.normal.background=button;choice.hover.background=hover;choice.active.background=hover;
-            choice.normal.textColor=choice.hover.textColor=choice.active.textColor=Color.white;
+        public SurveyFrontEnd(){button=Solid(Slate);hover=Solid(new Color(.10f,.32f,.37f));}
+        public GUIStyle ButtonStyle(){
+            var s=new GUIStyle(GUI.skin.button){fontStyle=FontStyle.Bold,fontSize=12,border=new RectOffset(),padding=new RectOffset(4,4,1,1)};
+            s.normal.background=button;s.hover.background=s.active.background=hover;
+            s.normal.textColor=s.hover.textColor=s.active.textColor=Color.white;
+            return s;
         }
-        bool Button(Rect r,string label,bool primary=false){Paint(new Rect(r.x-3,r.y,3,r.height),primary?new Color(1,.63f,.24f):new Color(.20f,.87f,.79f));return GUI.Button(r,label,choice);}
-        // Returns 0 downtown, 1 home, 2 South Park, 3 night, 4 resume; -1 no action.
+        public void Paint(Rect r,Color c,float radius=0){
+            if(r.width<=0||r.height<=0)return;
+            GUI.DrawTexture(r,Texture2D.whiteTexture,ScaleMode.StretchToFill,true,0,c,0,radius);
+        }
+        public void Text(Rect r,string label,int size,Color tint,TextAnchor align=TextAnchor.MiddleLeft,bool bold=true,bool wrap=false){
+            if(type==null)type=new GUIStyle(GUI.skin.label){padding=new RectOffset(),clipping=TextClipping.Clip};
+            type.fontSize=size;type.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
+            type.alignment=align;type.normal.textColor=tint;type.wordWrap=wrap;GUI.Label(r,label,type);
+        }
+        public bool Hit(Rect r)=>GUI.Button(r,GUIContent.none,GUIStyle.none);
+        public bool Button(Rect r,string label,bool primary=false){
+            bool hit=Hit(r);bool hot=r.Contains(Event.current.mousePosition);
+            Paint(r,primary?(hot?new Color(1,.78f,.42f):Gold):hot?new Color(.12f,.29f,.33f):Slate,7);
+            Text(r,label,Mathf.Clamp(Mathf.RoundToInt(r.height*.35f),11,17),primary?Ink:Color.white,TextAnchor.MiddleCenter);
+            return hit;
+        }
+        bool EventCard(Rect r,string no,string name,string details,Color accent){
+            bool hit=Hit(r);bool hot=r.Contains(Event.current.mousePosition);
+            Paint(r,hot?Slate:Ink,9);
+            Paint(new Rect(r.x,r.y+13,3,r.height-26),accent,1);
+            Text(new Rect(r.x+16,r.y,42,r.height),no,22,accent);
+            Text(new Rect(r.x+61,r.y+6,r.width-81,26),name,18,Color.white);
+            Text(new Rect(r.x+61,r.y+30,r.width-68,22),details,12,Fog,TextAnchor.MiddleLeft,false);
+            return hit;
+        }
         public int Draw(Rect r,bool pause,string quality,string climate,string clock,bool auto,bool touch,System.Action changeQuality,System.Action changeWeather,System.Action changeTime,System.Action changeAuto,System.Action changeTouch){
-            Init();float left=r.x+32,w=Mathf.Min(r.width*.43f,420),top=r.y+26;
-            Paint(r,new Color(.025f,.045f,.067f));
-            if(background){GUI.color=Color.white;GUI.DrawTexture(r,background,ScaleMode.ScaleAndCrop);GUI.color=Color.white;}
-            for(int i=0;i<20;i++){float t=i/19f;Paint(new Rect(r.x+r.width*.70f*t,r.y,r.width*.70f/19f+1,r.height),new Color(.015f,.027f,.045f,Mathf.Lerp(.96f,.04f,t)));}
-            Paint(new Rect(r.x,r.yMax-38,r.width,38),new Color(.012f,.022f,.036f,.9f));
-            if(logo){GUI.DrawTexture(new Rect(left,top,w,108),logo,ScaleMode.ScaleToFit);}
-            else{GUI.Label(new Rect(left,top,w,78),"TWIN BRIDGE CITY",title);GUI.Label(new Rect(left,top+77,w,27),"UNLEASHED",body);}
-            float y=top+115;
-            GUI.Label(new Rect(left,y,w,24),pause?"PAUSED":"PORT HURON  /  MOBILE HORIZON",body);y+=30;
-            float h=Mathf.Clamp((r.yMax-y-82)/6f,32,44);
-            if(Settings){
-                if(Button(new Rect(left,y,w,h),"GRAPHICS  /  "+quality.ToUpperInvariant()))changeQuality();y+=h+6;
-                if(Button(new Rect(left,y,w,h),"WEATHER  /  "+climate))changeWeather();y+=h+6;
-                if(Button(new Rect(left,y,w,h),"TIME  /  "+clock))changeTime();y+=h+6;
-                if(Button(new Rect(left,y,w,h),auto?"AUTO WEATHER: ON":"AUTO WEATHER: OFF"))changeAuto();y+=h+6;
-                if(Button(new Rect(left,y,w,h),touch?"TOUCH CONTROLS: ON":"TOUCH CONTROLS: OFF"))changeTouch();y+=h+6;
-                if(Button(new Rect(left,y,w,h),"BACK"))Settings=false;
-            }else{
-                if(pause){if(Button(new Rect(left,y,w,h),"RESUME GAME",true))return 4;y+=h+6;}
-                if(Button(new Rect(left,y,w,h),"FREE ROAM  /  DOWNTOWN",!pause))return 0;y+=h+6;
-                if(Button(new Rect(left,y,w,h),"POPLAR SAFEHOUSE"))return 1;y+=h+6;
-                if(Button(new Rect(left,y,w,h),"SOUTH PARK"))return 2;y+=h+6;
-                if(Button(new Rect(left,y,w,h),"NIGHT SHIFT  /  DOWNTOWN"))return 3;y+=h+6;
-                if(Button(new Rect(left,y,w,h),"SETTINGS"))Settings=true;
+            float x=r.x+32,w=340,cy=r.center.y,y=cy-208;
+            if(background)GUI.DrawTexture(r,background,ScaleMode.ScaleAndCrop);
+            Paint(r,new Color(.014f,.032f,.054f,pause?.48f:.19f));
+            for(int i=0;i<36;i++){
+                float strip=r.width*.81f/36;
+                Paint(new Rect(r.x+i*strip,r.y,strip+1,r.height),new Color(.013f,.029f,.055f,Mathf.SmoothStep(.97f,.04f,i/35f)));
             }
-            if(icon)GUI.DrawTexture(new Rect(r.xMax-78,r.yMax-82,58,58),icon,ScaleMode.ScaleToFit);
-            GUI.Label(new Rect(left,r.yMax-32,w,24),"BUILD 024  •  NATIVE UNITY PREVIEW",muted);
+            Paint(new Rect(x,y,32,3),Mint);Text(new Rect(x+43,y-10,w-43,23),"PORT HURON     /     MICHIGAN",12,Mint);
+            if(logo)GUI.DrawTexture(new Rect(x,y+18,w,110),logo,ScaleMode.ScaleToFit);
+            else{
+                Text(new Rect(x,y+24,w,36),"TWIN BRIDGE CITY",29,Color.white);
+                Text(new Rect(x-2,y+51,w+14,64),"UNLEASHED",50,Gold);
+            }
+            y+=140;
+            if(Settings){
+                float h=35;
+                if(Button(new Rect(x,y,w,h),"GRAPHICS     /     "+quality.ToUpperInvariant()))changeQuality();y+=42;
+                if(Button(new Rect(x,y,w,h),"WEATHER     /     "+climate))changeWeather();y+=42;
+                if(Button(new Rect(x,y,w,h),"TIME     /     "+clock))changeTime();y+=42;
+                if(Button(new Rect(x,y,w,h),auto?"AUTO WEATHER     ON":"AUTO WEATHER     OFF"))changeAuto();y+=42;
+                if(Button(new Rect(x,y,w,h),touch?"TOUCH CONTROLS     ON":"TOUCH CONTROLS     OFF"))changeTouch();y+=42;
+                if(Button(new Rect(x,y,w,h),"BACK",true))Settings=false;
+                var panel=new Rect(r.xMax-425,cy+28,390,144);Paint(panel,Ink,9);
+                Text(new Rect(panel.x+20,panel.y+14,350,30),quality.ToUpperInvariant()+"   /   "+(quality=="Performance"?"30 FPS TARGET":"60 FPS TARGET"),16,Mint);
+                string hint=quality=="Performance"?"Lower resolution and simpler lighting for slower phones.":quality=="Quality"?"Full resolution with local reflections where supported. Switch to Balanced if turns start to stutter.":"Reduced resolution with bloom, color grading and surface detail. A good starting point on a newer phone.";
+                Text(new Rect(panel.x+20,panel.y+44,350,84),hint,15,Color.white,TextAnchor.MiddleLeft,false,true);
+            }else{
+                if(Button(new Rect(x,y,w,52),pause?"RESUME":"PLAY DOWNTOWN",true))return pause?4:0;
+                Text(new Rect(x,y+66,w,25),"NEW START",12,Fog);
+                if(Button(new Rect(x,y+97,166,40),pause?"DOWNTOWN":"NIGHT SHIFT"))return pause?0:3;
+                if(Button(new Rect(x+174,y+97,166,40),"POPLAR HOME"))return 1;
+                if(Button(new Rect(x,y+145,166,40),"SOUTH PARK"))return 2;
+                if(Button(new Rect(x+174,y+145,166,40),pause?"NIGHT SHIFT":"SETTINGS")){if(pause)return 3;Settings=true;}
+                if(pause&&Button(new Rect(x,y+195,w,38),"SETTINGS"))Settings=true;
+                float right=r.xMax-413,top=cy-50;
+                Paint(new Rect(right,top-38,213,28),Ink,6);
+                Text(new Rect(right+12,top-38,193,28),"QUICK START     /     EVENTS",12,Mint);
+                if(EventCard(new Rect(right,top,380,61),"01","Afterglow","Rain • Huron Ave to Edison Pkwy",Gold))return 5;
+                if(EventCard(new Rect(right,top+70,380,61),"02","Pine Grove","Sparring • Timed blocks and counters",Mint))return 6;
+                if(EventCard(new Rect(right,top+140,380,61),"03","Volt Range","45 seconds • Moving targets",Mint))return 7;
+                if(pause)Text(new Rect(right,top+154+50,388,26),"Starting a new session ends the current activity.",12,Color.white);
+            }
+            Paint(new Rect(0,r.yMax-36,r.width,36),Ink);
+            if(icon)GUI.DrawTexture(new Rect(30,r.yMax-31,26,26),icon,ScaleMode.ScaleToFit);
+            Text(new Rect(icon?69:32,r.yMax-36,420,36),pause?"PAUSED   /   AFTERGLOW":"UNLEASHED     /     027     AFTERGLOW",12,Fog);
+            Text(new Rect(r.xMax-434,r.yMax-36,400,36),clock+"      "+climate+"      /      "+quality.ToUpperInvariant(),12,Mint,TextAnchor.MiddleRight);
             return -1;
         }
         public void Dispose(){Object.Destroy(button);Object.Destroy(hover);}

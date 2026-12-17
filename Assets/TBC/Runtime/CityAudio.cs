@@ -6,7 +6,7 @@ namespace TBC.Preview
     public sealed class CityAudio : IDisposable
     {
         readonly AudioSource engine,fx,rotor,weather;
-        readonly AudioClip motor,step,impact,chime,strike,contact,rotorClip,shot,rainClip;
+        readonly AudioClip motor,step,impact,chime,strike,contact,rotorClip,shot,relay,autoShot,rainClip;
         float footTime;
         public CityAudio(Transform root,Transform car){
             engine=car.gameObject.AddComponent<AudioSource>();engine.playOnAwake=false;engine.loop=true;engine.spatialBlend=.65f;engine.minDistance=2;engine.maxDistance=20;engine.volume=0;
@@ -18,7 +18,9 @@ namespace TBC.Preview
             rotor=root.gameObject.AddComponent<AudioSource>();rotor.playOnAwake=false;rotor.loop=true;rotor.spatialBlend=0;rotor.volume=0;
             rotorClip=Make("Helicopter rotor",1f,(t,i)=>.24f*Mathf.Sin(2*Mathf.PI*28*t)*(.5f+.5f*Mathf.Sin(2*Mathf.PI*13*t))+.07f*Mathf.Sin(2*Mathf.PI*56*t));
             rotor.clip=rotorClip;rotor.Play();
-            shot=Noise("Arcade shot",.23f,811,.95f);
+            shot=Report("Ember",811,127,.24f);
+            relay=Report("Relay",579,179,.16f);
+            autoShot=Report("Breakwater",718,91,.31f);
             weather=root.gameObject.AddComponent<AudioSource>();weather.playOnAwake=false;weather.loop=true;weather.spatialBlend=0;weather.volume=0;
             var rng=new System.Random(819);float smooth=0;
             rainClip=Make("Rain ambience",2.5f,(t,i)=>{smooth=smooth*.65f+((float)rng.NextDouble()*2-1)*.35f;return smooth*.28f;});
@@ -30,6 +32,15 @@ namespace TBC.Preview
             for(int i=0;i<count;i++)data[i]=sample((float)i/rate,i);
             var clip=AudioClip.Create(name,count,1,rate,false);clip.SetData(data,0);return clip;
         }
+        static AudioClip Report(string name,int seed,float note,float length){
+            var random=new System.Random(seed);float low=0;
+            return Make(name,length,(t,i)=>{
+                float n=(float)random.NextDouble()*2-1;
+                low=Mathf.Lerp(low,n,.22f);
+                float punch=Mathf.Sin(2*Mathf.PI*note*(t+.006f*(1-Mathf.Exp(-t*150))))*.46f;
+                return Mathf.Clamp((n*.48f+punch)*Mathf.Exp(-t*44)+low*Mathf.Exp(-t*3/length),-1,1);
+            });
+        }
         static AudioClip Noise(string name,float duration,int seed,float volume){
             var random=new System.Random(seed);float low=0;
             return Make(name,duration,(t,i)=>{low=low*.77f+((float)random.NextDouble()*2-1)*.23f;return low*volume*Mathf.Pow(Mathf.Clamp01(1-t/duration),2);});
@@ -37,18 +48,20 @@ namespace TBC.Preview
         public void Tick(bool driving,float speed,float walk,float throttle,float dt){
             float target=driving?.18f+Mathf.Abs(throttle)*.08f:0;
             engine.volume=Mathf.MoveTowards(engine.volume,target,dt*1.1f);
-            engine.pitch=Mathf.MoveTowards(engine.pitch,.72f+Mathf.Clamp01(speed/19f)*1.42f+Mathf.Abs(throttle)*.12f,dt*2.5f);
+            float gear=speed<8?0:speed<15?1:speed<22?2:3;
+            float rpm=Mathf.Clamp01(speed/(10+gear*7));
+            engine.pitch=Mathf.MoveTowards(engine.pitch,.72f+rpm*1.54f+Mathf.Abs(throttle)*.17f,dt*3.4f);
             if(!driving&&walk>.12f){footTime+=dt;if(footTime>=Mathf.Lerp(.62f,.29f,walk)){footTime=0;fx.PlayOneShot(step,.35f);}}
             else footTime=0;
         }
         public void Flight(bool active,float dt){rotor.volume=Mathf.MoveTowards(rotor.volume,active?.22f:0,dt*.6f);}
         public void Weather(float rain,float dt){weather.volume=Mathf.MoveTowards(weather.volume,rain*.35f,dt*.24f);}
-        public void Shot()=>fx.PlayOneShot(shot,.75f);
+        public void Shot(int slot=1)=>fx.PlayOneShot(slot==2?relay:slot==3?autoShot:shot,.70f);
         public void Strike()=>fx.PlayOneShot(strike,.5f);
         public void Contact()=>fx.PlayOneShot(contact,.65f);
         public void Crash()=>fx.PlayOneShot(impact,.7f);
         public void Reward()=>fx.PlayOneShot(chime,.45f);
         public void Dispose(){foreach(var source in new[]{engine,fx,rotor,weather})if(source){source.Stop();UnityEngine.Object.Destroy(source);}
-            foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip,shot,rainClip})if(clip)UnityEngine.Object.Destroy(clip);}
+            foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip,shot,relay,autoShot,rainClip})if(clip)UnityEngine.Object.Destroy(clip);}
     }
 }

@@ -15,6 +15,7 @@ namespace TBC.Preview
         public Color HorizonColor{get;private set;}=new Color(.70f,.77f,.82f);
         public float SunStrength{get;private set;}=1;
         public string Label=>quality==0?"Performance":quality==1?"Balanced":"Quality";
+        public bool UseReflections=>quality==2;
         public bool AllowAuxiliaryLights=>quality>0;
         public CityVisuals(Light sun,Camera camera,bool edison,bool survey=false){
             this.sun=sun;this.camera=camera;this.edison=edison;this.survey=survey;previousSky=RenderSettings.skybox;pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;previousScale=pipeline?pipeline.renderScale:1;
@@ -23,6 +24,7 @@ namespace TBC.Preview
             cameraData=camera.GetUniversalAdditionalCameraData();
             volume=camera.gameObject.AddComponent<Volume>();volume.isGlobal=true;volume.priority=20;
             postProfile=ScriptableObject.CreateInstance<VolumeProfile>();volume.sharedProfile=postProfile;
+            if(survey)postProfile.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
             grading=postProfile.Add<ColorAdjustments>(true);bloom=postProfile.Add<Bloom>(true);vignette=postProfile.Add<Vignette>(true);
             quality=Mathf.Clamp(PlayerPrefs.GetInt("TBC.UnityPreview.Graphics",Application.isMobilePlatform?0:1),0,2);
             Apply();
@@ -74,6 +76,8 @@ namespace TBC.Preview
             float elevation=Mathf.Sin(theta)*.87f;
             var solar=new Vector3(Mathf.Cos(theta),elevation,-.25f*Mathf.Max(0,Mathf.Sin(theta))).normalized;
             float day=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.16f,.38f,elevation));
+            Shader.SetGlobalFloat("_TBCNight",1-day);
+            Shader.SetGlobalFloat("_TBCHigh",quality>0?1:0);
             float twilight=Mathf.Clamp01(1-Mathf.Abs(elevation)/.35f)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.24f,.025f,elevation));
             night=elevation<.02f;
             SkyColor=Color.Lerp(new Color(.035f,.058f,.13f),new Color(.21f,.47f,.76f),day);
@@ -108,7 +112,7 @@ namespace TBC.Preview
                     if(sky.HasProperty("_Exposure"))sky.SetFloat("_Exposure",Mathf.Lerp(.23f,1.05f,day));
                 }
             }
-            grading.postExposure.Override(Mathf.Lerp(.16f,-.10f,day));grading.contrast.Override(12);grading.saturation.Override(-cloud*10);
+            grading.postExposure.Override(Mathf.Lerp(.68f,.10f,day));grading.contrast.Override(5);grading.saturation.Override(-cloud*10);
             bloom.intensity.Override(Mathf.Lerp(.42f,.14f,day));
             // Throttle actual environment refresh to quality desktop only, not every frame or phone GPU.
             if(quality==2&&!Application.isMobilePlatform&&Time.unscaledTime>=nextEnvironment){

@@ -63,8 +63,10 @@ namespace TBC.Preview
             wheels[0].ConfigureVehicleSubsteps(5,9,5);
             damage=new VehicleDamageVisual(stage,Root);lights=new CityVehicleLights(stage,Root);
         }
-        public void Tick(Vector2 input,bool occupied,bool brake,bool wet,float dt){
+        float slide;
+        public void Tick(Vector2 input,bool occupied,bool brake,bool wet,float dt,bool handbrake=false){
             float speed=Speed;float forward=ForwardSpeed;
+            slide=Mathf.MoveTowards(slide,occupied&&handbrake&&speed>4?1:0,dt*(handbrake?7:3));
             Throttle=occupied?input.y:0;
             Braking=!occupied||brake||(Mathf.Abs(forward)>1.0f&&Throttle*forward<-.1f);
             float maxSpeed=new[]{29f,24f,23f,26f}[Variant]*Condition.SpeedFactor;
@@ -77,8 +79,10 @@ namespace TBC.Preview
                 var w=wheels[i];w.steerAngle=i%2==1?steer:0;
                 bool powered=Variant==1||Variant==2||i%2==0;
                 w.motorTorque=powered?motor/(Variant==1||Variant==2?4:2):0;
-                w.brakeTorque=Braking?2100:Mathf.Abs(Throttle)<.05f?60:0;
-                var friction=w.sidewaysFriction;friction.stiffness=(wet?1.05f:1.55f);w.sidewaysFriction=friction;
+                bool rear=i%2==0;
+                if(rear)w.motorTorque*=1-slide;
+                w.brakeTorque=Braking?2100:rear&&slide>.01f?1450*slide:Mathf.Abs(Throttle)<.05f?60:0;
+                var friction=w.sidewaysFriction;friction.stiffness=(wet?1.05f:1.55f)*(rear?1-slide*.66f:1);w.sidewaysFriction=friction;
                 var forwardFriction=w.forwardFriction;forwardFriction.stiffness=wet?.92f:1.25f;w.forwardFriction=forwardFriction;
                 if(w.GetGroundHit(out var ground))slip=Mathf.Max(slip,Mathf.Abs(ground.sidewaysSlip));
             }
@@ -90,10 +94,10 @@ namespace TBC.Preview
                 if(!pivots[i]||!rolling[i])continue;
                 wheels[i].GetWorldPose(out var p,out var r);pivots[i].position=p;rolling[i].rotation=r;
             }
-            damage.Tick(Condition.Health,Time.time,Condition);lights.Tick(night,true,Braking,quality);
+            damage.Tick(Condition.Health,Time.time,Condition);lights.Tick(night,true,Braking||slide>.1f,quality);
         }
         public void Reset(Vector3 p,Quaternion rot){
-            Body.position=p+Vector3.up*.75f;Body.rotation=rot;Body.linearVelocity=Vector3.zero;Body.angularVelocity=Vector3.zero;Condition.Repair();steer=0;
+            Body.position=p+Vector3.up*.75f;Body.rotation=rot;Body.linearVelocity=Vector3.zero;Body.angularVelocity=Vector3.zero;Condition.Repair();steer=slide=0;
             foreach(var w in wheels){w.motorTorque=0;w.brakeTorque=2000;}
         }
         public void Dispose(){lights.Dispose();}

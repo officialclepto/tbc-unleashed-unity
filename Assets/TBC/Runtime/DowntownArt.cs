@@ -14,34 +14,58 @@ namespace TBC.Preview
         readonly Dictionary<Material,Color> roadColors=new Dictionary<Material,Color>();
         readonly Dictionary<Material,Color> snowSurfaces=new Dictionary<Material,Color>();
         readonly Dictionary<string,Material> cache=new Dictionary<string,Material>();
-        readonly Material lit;
+        readonly Material lit;readonly bool detailed;
         readonly Color cream=new Color(.79f,.73f,.61f), red=new Color(.51f,.055f,.080f), metal=new Color(.10f,.13f,.15f), gold=new Color(.96f,.67f,.25f);
         readonly Color glass=new Color(.12f,.24f,.32f), warmGlass=new Color(.64f,.47f,.26f);
-        public DowntownArt(PreviewStage stage){s=stage;lit=Resources.Load<Material>("PreviewSurface");}
+        public DowntownArt(PreviewStage stage,bool detailed=false){s=stage;this.detailed=detailed;lit=Resources.Load<Material>("PreviewSurface");}
         Material MaterialFor(string kind,Color tint,Vector2 tile,float smooth=.25f){
             string key=kind+":"+tint.ToString()+":"+tile.ToString()+":"+smooth;
             if(cache.TryGetValue(key,out var m))return m;
             // Optional owner PBR material slots override generated surface textures without editing original assets.
             var supplied=Resources.Load<Material>("Materials/City/"+kind);
-            var climateShader=(kind=="asphalt"||kind=="pavers"||kind=="grass"||kind=="roof")?Resources.Load<Shader>("SurveyWeatherSurface"):null;
-            m=supplied?new Material(supplied):climateShader&&climateShader.isSupported?new Material(climateShader):lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            Color baseColor=supplied&&m.HasProperty("_BaseColor")?m.GetColor("_BaseColor")*Color.Lerp(Color.white,tint,.28f):tint;
+            bool terrain=kind=="asphalt"||kind=="pavers"||kind=="grass"||kind=="roof";
+            bool structure=kind=="brick"||kind=="cedar"||kind=="siding";
+            bool responsive=terrain||detailed&&(structure||kind=="glass"||kind=="paint");
+            var climateShader=responsive?Resources.Load<Shader>("SurveyWeatherSurface"):null;
+            bool importLit=supplied&&supplied.shader&&supplied.shader.name=="Universal Render Pipeline/Lit"&&supplied.renderQueue<2500;
+            bool custom=climateShader&&climateShader.isSupported&&(!supplied||importLit&&detailed);
+            m=custom?new Material(climateShader):supplied?new Material(supplied):lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            Color baseColor=supplied&&supplied.HasProperty("_BaseColor")?supplied.GetColor("_BaseColor")*Color.Lerp(Color.white,tint,.22f):tint;
             if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",baseColor);
             if(!supplied&&m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",smooth);
+            if(custom){
+                m.SetFloat("_SurfaceType",kind=="asphalt"?1:structure?2:kind=="glass"?3:kind=="paint"?4:0);
+                m.SetFloat("_BumpScale",terrain?.84f:.96f);
+            }
             if(supplied){
-                foreach(string property in new[]{"_BaseMap","_BumpMap","_MetallicGlossMap","_OcclusionMap"})if(m.HasProperty(property))m.SetTextureScale(property,tile);
-            }else if(kind=="brick"||kind=="pavers"||kind=="asphalt"||kind=="grass"||kind=="siding"||kind=="roof"||kind=="water"||kind=="cedar"){
-                var tex=Pattern(kind);
-                m.SetTexture("_BaseMap",tex);m.SetTextureScale("_BaseMap",tile);
-                if(m.HasProperty("_BumpMap")){
-                    m.SetTexture("_BumpMap",normals[kind]);m.SetTextureScale("_BumpMap",tile);
-                    m.SetFloat("_BumpScale",kind=="asphalt"?.45f:.72f);m.EnableKeyword("_NORMALMAP");
+                if(custom){
+                    foreach(string prop in new[]{"_BaseMap","_BumpMap","_OcclusionMap","_MetallicGlossMap"}){
+                        var tex=supplied.GetTexture(prop);if(tex)m.SetTexture(prop,tex);
+                    }
+                    foreach(string prop in new[]{"_BumpScale","_Smoothness","_Metallic"})m.SetFloat(prop,supplied.GetFloat(prop));
+                    m.SetFloat("_HasMask",supplied.GetTexture("_MetallicGlossMap")?1:0);
+                    m.SetFloat("_SourceMode",2);
                 }
+                if(m.HasProperty("_BaseMap"))m.SetTextureScale("_BaseMap",tile);
+            }else if(terrain||structure||kind=="water"){
+                string prefix="PortHuronBakes/"+kind;
+                var tex=detailed&&custom?Resources.Load<Texture2D>(prefix+"Color"):null;
+                var detail=tex?Resources.Load<Texture2D>(prefix+"Relief"):null;
+                if(tex&&detail){
+                    m.SetTexture("_Relief",detail);m.SetFloat("_SourceMode",1);
+                }else{
+                    tex=Pattern(kind);
+                    if(m.HasProperty("_BumpMap")){
+                        m.SetTexture("_BumpMap",normals[kind]);m.SetFloat("_BumpScale",kind=="asphalt"?.45f:.72f);m.EnableKeyword("_NORMALMAP");
+                        if(custom)m.SetFloat("_SourceMode",2);
+                    }
+                }
+                m.SetTexture("_BaseMap",tex);m.SetTextureScale("_BaseMap",tile);
             }
             if(kind=="light"){
                 m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",tint*1.7f);
             }
-            if(m.HasProperty("_SnowRole"))m.SetFloat("_SnowRole",kind=="grass"?1f:kind=="roof"?.94f:kind=="pavers"?.82f:.70f);
+            if(m.HasProperty("_SnowRole"))m.SetFloat("_SnowRole",kind=="grass"?1f:kind=="roof"?.94f:kind=="pavers"?.82f:kind=="glass"?0:kind=="paint"?.74f:.70f);
             if(kind=="asphalt")roadColors[m]=baseColor;
             if(kind=="grass"||kind=="roof")snowSurfaces[m]=baseColor;
             materials.Add(m);cache[key]=m;return m;

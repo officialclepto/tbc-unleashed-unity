@@ -32,6 +32,11 @@ namespace TBC.Preview
                 root.gameObject.SetActive(false);cars[i]=new Agent{root=root,body=rb,wheels=wheels,parked=i>=8};
             }
         }
+        public void ClearGrid(Vector3 grid){
+            foreach(var c in cars)if(c.spawned&&(c.root.position-grid).sqrMagnitude<18*18){
+                c.spawned=false;c.root.gameObject.SetActive(false);
+            }
+        }
         Vector3 Lane(int from,int to,float t){
             var a=net.Nodes[from].Position;var b=net.Nodes[to].Position;var dir=(b-a).normalized;
             return Vector3.Lerp(a,b,t)+Vector3.Cross(Vector3.up,dir)*1.55f+Vector3.up*.58f;

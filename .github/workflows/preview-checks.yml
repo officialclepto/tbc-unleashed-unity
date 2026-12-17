@@ -1,0 +1,33 @@
+name: Unleashed source and gameplay checks
+on:
+  push:
+    branches: [build-001/foundation]
+    paths:
+      - 'Assets/TBC/**'
+      - 'Assets/Scenes/Build027PortHuron.unity*'
+      - 'Tools/**'
+      - '.github/workflows/preview-checks.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: C# syntax, weapon state and full-size material bakes
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK="$(dotnet --list-sdks | awk '/^8\./{print $1}' | sort -V | tail -1)"
+          dotnet new globaljson --sdk-version "$SDK"
+          dotnet run --project Tools/Checks/PreviewChecks.csproj --configuration Release
+      - name: Street graph, touch layout and native handoff fixtures
+        if: always()
+        run: python3 Tools/validate_build027.py

@@ -12,10 +12,10 @@ namespace TBC.Preview.Editor
     // This never uploads files, asks for a password or exposes the imported GLBs to Git.
     public static class MobileHandoff
     {
-        public const string BuildId="024",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
-        public const string IOSPath="Builds/Build024/iOS",AndroidPath="Builds/Build024/Build024.apk";
-        const string ZipPath="Builds/Build024/Build024-iOS-Xcode.zip";
-        const string ChecksumPath="Builds/Build024/Build024-iOS-Xcode.sha256";
+        public const string BuildId="027",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
+        public const string IOSPath="Builds/Build027/iOS",AndroidPath="Builds/Build027/Build027.apk";
+        const string ZipPath="Builds/Build027/Build027-iOS-Xcode.zip";
+        const string ChecksumPath="Builds/Build027/Build027-iOS-Xcode.sha256";
         const string Marker="tbc-handoff.json";
         static readonly string[] Slots={"Characters/Clepto","Vehicles/Coupe","Characters/Civilian1","Characters/Civilian2","Characters/Civilian3","Characters/Officer","Vehicles/Traffic1","Vehicles/Traffic2","Vehicles/Traffic3","Vehicles/Helicopter"};
         [Serializable] sealed class Manifest
@@ -31,7 +31,7 @@ namespace TBC.Preview.Editor
         public static bool Preflight(){
             var installed=Installed();var missing=new List<string>();
             foreach(string slot in Slots)if(Array.IndexOf(installed,slot)<0)missing.Add(slot);
-            Debug.Log("Build 024 asset preflight: "+installed.Length+"/"+Slots.Length+" local model slots included. Missing: "+string.Join(", ",missing));
+            Debug.Log("Build 027 asset preflight: "+installed.Length+"/"+Slots.Length+" local model slots included. Missing: "+string.Join(", ",missing));
             if(missing.Count==0||Application.isBatchMode)return true;
             return EditorUtility.DisplayDialog("Local model slots", "These models are absent and use fallbacks (the helicopter has a basic fallback):\n"+string.Join("\n",missing)+"\n\nBuild with the current local project?", "Build anyway", "Cancel");
         }
@@ -51,10 +51,10 @@ namespace TBC.Preview.Editor
             string tmp=ZipPath+".tmp";
             try{
                 if(!File.Exists(Path.Combine(IOSPath,Marker))||!File.Exists(Path.Combine(IOSPath,"Unity-iPhone.xcodeproj/project.pbxproj")))
-                    throw new IOException("First export iOS using the Build 024 menu.");
+                    throw new IOException("First export iOS using the Build 027 menu.");
                 var marker=JsonUtility.FromJson<Manifest>(File.ReadAllText(Path.Combine(IOSPath,Marker)));
                 if(marker==null||marker.build!=BuildId||marker.platform!="iOS"||marker.bundleId!=BundleId)
-                    throw new IOException("Wrong or stale export. Export Build 024 again.");
+                    throw new IOException("Wrong or stale export. Export Build 027 again.");
                 if(File.Exists(ZipPath)||File.Exists(ChecksumPath)){
                     if(!EditorUtility.DisplayDialog("Replace handoff archive?","The current ZIP/checksum are local build outputs. Replace them with this export?","Replace","Cancel"))return;
                 }
@@ -73,14 +73,14 @@ namespace TBC.Preview.Editor
                         using(var input=File.OpenRead(file))using(var dest=entry.Open())input.CopyTo(dest);
                     }
                 }
-                if(new FileInfo(tmp).Length>=2L*1024*1024*1024)throw new IOException("ZIP exceeds GitHub release asset limit. Keep local export and use another reviewed handoff.");
+                if(new FileInfo(tmp).Length>=2L*1027*1027*1027)throw new IOException("ZIP exceeds GitHub release asset limit. Keep local export and use another reviewed handoff.");
                 string hash;
                 using(var sha=SHA256.Create())using(var input=File.OpenRead(tmp))hash=BitConverter.ToString(sha.ComputeHash(input)).Replace("-","").ToLowerInvariant();
                 if(File.Exists(ZipPath))File.Delete(ZipPath);
                 File.Move(tmp,ZipPath);File.WriteAllText(ChecksumPath,hash+"\n");
                 Debug.Log("Prepared iOS handoff: "+Path.GetFullPath(ZipPath)+" and checksum. No upload performed.");
                 EditorUtility.RevealInFinder(Path.GetFullPath(ZipPath));
-                EditorUtility.DisplayDialog("Handoff prepared","Build024 ZIP and SHA256 are ready locally. Keep these separate from Build008, Build009, Build012 and Build015; use the Build 024 Mac workflow and draft tag unity-build024-handoff. Do not publish the handoff.","OK");
+                EditorUtility.DisplayDialog("Handoff prepared","Build027 ZIP and SHA256 are ready locally. Use the Build 027 Mac workflow and draft tag unity-build027-handoff. Do not publish the handoff.","OK");
             }catch(Exception ex){Debug.LogError("iOS handoff failed: "+ex.Message);if(File.Exists(tmp))File.Delete(tmp);}
             finally{EditorUtility.ClearProgressBar();}
         }

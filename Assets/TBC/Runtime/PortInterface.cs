@@ -1,0 +1,159 @@
+using UnityEngine;
+
+namespace TBC.Preview
+{
+    public sealed partial class SurveyCityPreview
+    {
+        string lastToast;float toastUntil;
+        void Meter(Rect r,float fraction,Color color){
+            front.Paint(r,new Color(.23f,.28f,.34f,.85f),r.height*.45f);
+            r.width*=Mathf.Clamp01(fraction);front.Paint(r,color,r.height*.45f);
+        }
+        void Center(Rect r,string label,int size,Color color)=>front.Text(r,label,size,color,TextAnchor.MiddleCenter);
+        void DrawLoadout(Rect safe){
+            front.Paint(safe,new Color(.01f,.02f,.04f,.82f));
+            float x=safe.center.x-351,y=safe.center.y-110;
+            front.Text(new Rect(x,y-36,400,26),"LOADOUT",20,Color.white);
+            front.Text(new Rect(x+410,y-36,292,26),rangeActive?"PRACTICE AMMO":$"${progress.Credits:N0}",15,front.Mint,TextAnchor.MiddleRight);
+            for(int i=0;i<4;i++){
+                var item=PortArsenal.Catalog[i];var card=new Rect(x+i*178,y,168,166);
+                bool available=i<gear.Available&&(!rangeActive||i>0);
+                bool chosen=gear.Selected==i;
+                bool pressed=front.Hit(card);
+                front.Paint(card,chosen?front.Slate:front.Ink,9);
+                var accent=chosen?front.Gold:available?front.Mint:front.Fog;
+                front.Paint(new Rect(card.x+14,y+15,38,3),accent);
+                front.Text(new Rect(card.x+14,y+28,136,20),"0"+(i+1)+"    "+item.Mode.ToUpperInvariant(),12,accent);
+                front.Text(new Rect(card.x+14,y+50,143,30),item.Name,20,Color.white);
+                front.Text(new Rect(card.x+14,y+84,142,32),i==0?"Guard and counter":item.Capacity+" rounds   /   "+item.Reload.ToString("0.0")+" s",13,front.Fog,TextAnchor.MiddleLeft,false);
+                Center(new Rect(card.x,y+123,168,27),chosen?"EQUIPPED":available?"EQUIP":i==0?"RANGE ONLY":"VOLT   $220",13,accent);
+                if(pressed&&available){Equip(i);loadout=false;}
+            }
+            if(front.Button(new Rect(x+263,y+187,176,40),"BACK"))loadout=false;
+        }
+        void RangeResults(Rect safe){
+            front.Paint(safe,new Color(.01f,.03f,.05f,.83f));float x=safe.center.x-214,y=safe.center.y-125;
+            front.Paint(new Rect(x,y,428,250),front.Ink,12);
+            Center(new Rect(x,y+18,428,26),"VOLT RANGE     /     TIME UP",15,front.Mint);
+            Center(new Rect(x,y+45,428,62),rangePoints.ToString("N0")+" PTS",38,Color.white);
+            Center(new Rect(x,y+114,428,28),$"{targets} HITS     /     {totalShots} SHOTS     /     BEST {rangeBest:N0}",14,front.Gold);
+            if(front.Button(new Rect(x+20,y+174,188,47),"RETRY",true))StartSession(7);
+            if(front.Button(new Rect(x+220,y+174,188,47),"DOWNTOWN"))StartSession(0);
+        }
+        void DrawPortHUD(Rect safe,Rect actual,float scale){
+            float mid=safe.center.x,right=safe.xMax-12;
+            var mint=front.Mint;var amber=front.Gold;var ink=front.Ink;var white=Color.white;
+            var red=new Color(1,.31f,.23f);
+            if(damageFlash>0){
+                for(int k=0;k<8;k++){
+                    var edge=new Color(.79f,.034f,.015f,damageFlash*(8-k)*.055f);
+                    Fill(new Rect(0,k*4,safe.width,4),edge);Fill(new Rect(0,safe.yMax-4-k*4,safe.width,4),edge);
+                }
+            }
+            if(!rangeActive){
+                var radar=new Rect(16,16,131,131);front.Paint(new Rect(12,12,139,165),ink,8);
+                DrawMap(radar,false);Center(new Rect(14,148,135,26),"MAP    /    JOBS",12,mint);
+                if(front.Hit(new Rect(12,12,139,165))){menu=true;SyncPause(true);}
+                front.Paint(new Rect(158,12,152,46),ink,6);
+                front.Text(new Rect(168,16,134,20),streetName,13,white);
+                front.Text(new Rect(168,35,136,18),climate.Clock+"    /    "+climate.Label,11,front.Fog);
+            }
+            float left=rangeActive?14:158,top=rangeActive?12:65;
+            if(front.Button(new Rect(left,top,73,34),"PAUSE")){frontOpen=true;front.Settings=false;SyncPause(true);}
+            if(front.Button(new Rect(left+79,top,73,34),Racing||rangeActive?"RETRY":"RESET"))Restart();
+            if(!rangeActive){
+                front.Paint(new Rect(right-195,12,195,74),ink,8);
+                front.Text(new Rect(right-182,15,130,26),$"${progress.Credits:N0}",19,white);
+                front.Text(new Rect(right-80,15,68,26),mode==Mode.Car?"CHASSIS":"VITALS",11,front.Fog,TextAnchor.MiddleRight);
+                float healthValue=mode==Mode.Car?car.Condition.Health:health;
+                Meter(new Rect(right-181,46,167,7),healthValue/100,healthValue>30?mint:red);
+                Meter(new Rect(right-181,61,167,5),mode==Mode.Car?1-car.Slip:stamina/100,amber);
+            }
+            if(mode==Mode.Foot){
+                var panel=new Rect(right-195,rangeActive?12:93,195,61);
+                front.Paint(panel,ink,8);
+                front.Text(new Rect(panel.x+13,panel.y+4,124,24),gear.Label.ToUpperInvariant(),15,white);
+                front.Text(new Rect(panel.xMax-76,panel.y+5,64,22),gear.Mode.ToUpperInvariant(),11,amber,TextAnchor.MiddleRight);
+                string info=people.SparringActive?"SPARRING":inside>=0?"INDOORS":gear.Reloading?"RELOADING":gear.Armed?gear.Ammo:"SELECT GEAR";
+                front.Text(new Rect(panel.x+13,panel.y+26,160,27),info,gear.Armed?16:12,mint);
+                if(gear.Reloading)Meter(new Rect(panel.x+10,panel.yMax-7,175,3),gear.ReloadPhase,amber);
+                if(front.Hit(panel)&&!people.SparringActive&&inside<0){loadout=true;SyncPause(true);}
+            }else if(InVehicle){
+                front.Paint(new Rect(right-195,93,195,64),ink,8);
+                float mph=(mode==Mode.Car?car.Speed:heli.Speed)*2.23694f;
+                front.Text(new Rect(right-183,93,70,43),mph.ToString("000"),30,white);
+                front.Text(new Rect(right-115,97,102,32),mode==Mode.Car?(car.ForwardSpeed<-.8f?"R   /   MPH":"D   /   MPH"):$"{heli.Altitude:0} m ALT",13,mint,TextAnchor.MiddleRight);
+                front.Text(new Rect(right-182,130,172,21),mode==Mode.Flight?"FLIGHT    /    MPH":car.Slip>.45f&&car.Speed>5?"LOW TRACTION":car.Name,11,amber);
+            }
+            if(rangeActive||hasWaypoint||job>=0||inside>=0){
+                var task=new Rect(mid-160,12,320,60);front.Paint(task,ink,8);
+                string title,goal;
+                if(rangeActive){
+                    float seconds=drillStart<0?45:Mathf.Max(0,45-Time.time+drillStart);
+                    title=$"VOLT RANGE      {seconds:0.0} s";goal=$"{rangePoints:N0} PTS    /    {targets} HITS    /    {streak} STREAK";
+                    Meter(new Rect(mid-146,65,292,3),seconds/45,mint);
+                }else if(Racing){
+                    title=$"AFTERGLOW     {Elapsed:0.00} s";
+                    goal=$"GATE  {gateIndex+1} / {gates.Count}     {Flat(waypoint-Focus).magnitude:0} m    +{runPenalty:0} s";
+                    Meter(new Rect(mid-146,65,292,3),(float)gateIndex/gates.Count,mint);
+                    if(OnGrid)Center(new Rect(mid-55,111,110,81),Mathf.CeilToInt(startAt-Time.time).ToString(),60,amber);
+                    else{
+                        var to=Flat(waypoint-Focus);
+                        float turn=Vector3.SignedAngle(Flat(car.Root.forward),to,Vector3.up);
+                        var direction=new Vector2(Mathf.Sin(turn*Mathf.Deg2Rad),-Mathf.Cos(turn*Mathf.Deg2Rad));
+                        Vector2 c=new Vector2(mid,100),u=new Vector2(-direction.y,direction.x);
+                        front.Paint(new Rect(mid-20,80,40,40),ink,20);
+                        Line(c+direction*12,c-direction*7+u*8,3,mint);
+                        Line(c+direction*12,c-direction*7-u*8,3,mint);
+                    }
+                }else if(inside>=0){title=locations.Places[inside].Name;goal="USE   /   COUNTER OR EXIT";}
+                else{
+                    title=job>=0?jobNames[job]+"   "+(jobStep+1)+" / "+jobStops[job].Length:"WAYPOINT";
+                    goal=(destination>=0?locations.Places[destination].Name:"Street pin")+"    "+Flat(waypoint-Focus).magnitude.ToString("0")+" m";
+                }
+                Center(new Rect(task.x,task.y+4,task.width,24),title,16,white);
+                Center(new Rect(task.x,task.y+29,task.width,19),goal,12,amber);
+            }
+            if(people.Wanted>0){
+                var alert=new Rect(mid-101,Racing?125:77,202,28);front.Paint(alert,ink,6);Center(alert,people.Status,12,red);
+            }
+            if(mode==Mode.Foot&&people.Target){
+                float y=people.Wanted>0?110:hasWaypoint?79:14;
+                var opponent=new Rect(mid-117,y,234,47);front.Paint(opponent,ink,8);
+                bool counter=people.CounterWindow>Time.time,threat=people.Threat>0;
+                Center(new Rect(opponent.x,y+2,234,26),counter?"COUNTER NOW":threat?"GUARD":people.TargetState,14,counter?mint:threat?red:white);
+                Meter(new Rect(mid-103,y+31,206,6),people.TargetHealth/100,red);
+                if(threat)Meter(new Rect(mid-103,y+41,206,3),people.Threat,amber);
+                var p=cam.WorldToScreenPoint(people.Target.position+Vector3.up*2.06f);
+                Vector2 at=new Vector2((p.x-actual.x)/scale,(Screen.height-p.y-actual.y)/scale);
+                if(p.z>0&&safe.Contains(at)){
+                    Line(at+new Vector2(-8,-6),at,3,amber);Line(at,at+new Vector2(8,-6),3,amber);
+                }
+            }
+            if(ArmedOutside){
+                var c=new Vector2((Screen.width*.5f-actual.x)/scale,(Screen.height*.5f-actual.y)/scale);
+                float radius=5+Mathf.Min(27,gear.Spread*Screen.height*.5f*Mathf.Deg2Rad/(scale*Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad)));
+                for(int i=0;i<4;i++){
+                    float angle=i*Mathf.PI*.5f;var d=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
+                    if(!gear.Reloading){Line(c+d*(radius-1),c+d*(radius+8),4,ink);Line(c+d*radius,c+d*(radius+7),1.8f,white);}
+                    var diagonal=new Vector2(d.x-d.y,d.x+d.y);
+                    if(Time.time<hitUntil)Line(c+diagonal*5,c+diagonal*11,2.8f,downHit?red:amber);
+                }
+                Marker(c,3,white);
+            }
+            if(lastToast!=message){lastToast=message;toastUntil=Time.time+3.6f;}
+            if(Time.time<toastUntil){
+                var toast=new Rect(mid-166,safe.yMax-79,332,46);
+                front.Paint(toast,ink,7);front.Text(new Rect(toast.x+8,toast.y+1,316,44),message,13,white,TextAnchor.MiddleCenter,false,true);
+            }
+            if(!showTouch){
+                var strip=new Rect(12,safe.yMax-26,safe.width-24,22);front.Paint(strip,ink,5);
+                string help=mode==Mode.Car?"WASD drive     Space brake     T handbrake     V view     E exit     R retry":
+                    rangeActive||ArmedOutside?"RMB aim + drag     F or RMB + LMB fire     G gear     X reload     T aim     V view     Esc pause":
+                    mode==Mode.Flight?"Shift climb     Space descend     WASD fly     E exit     V view":
+                    "WASD move     E enter     F strike     T lock     Q use / guard     Space jump / evade     G gear     Tab map     Esc pause";
+                Center(strip,help,11,front.Fog);
+            }
+        }
+    }
+}

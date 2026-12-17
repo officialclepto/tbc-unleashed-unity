@@ -14,6 +14,12 @@ namespace TBC.Preview
         readonly Animation legacy;
         readonly RigWalkFallback proceduralWalk;
         readonly RigStrikeFallback proceduralStrike;
+        readonly StreetMotion street;
+        int motionMove=-1;float motionPhase;
+        public bool KickClip=>street!=null&&street.Has("spartankick");
+        public void StreetState(float dt,float speed,bool sprint,bool armed,bool guarding,bool airborne,float reload,float pitch,float side,float hurt,float recoil){
+            street?.State(dt,speed,sprint,armed,guarding,airborne,reload,pitch,side,hurt,recoil);
+        }
         string legacyIdle,legacyWalk,legacyRun,legacyStrike,playingLegacy;
         readonly Dictionary<string,int> floats=new Dictionary<string,int>();
         readonly Dictionary<string,int> bools=new Dictionary<string,int>();
@@ -27,6 +33,7 @@ namespace TBC.Preview
                 imported=true;
                 var model=Object.Instantiate(prefab,visual);model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;
                 foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;
+                if(resource=="Characters/Clepto")street=new StreetMotion(prefab,model.transform,Root);
                 animator=model.GetComponentInChildren<Animator>();
                 if(animator&&animator.isHuman&&animator.avatar&&animator.avatar.isValid)weaponHand=animator.GetBoneTransform(HumanBodyBones.RightHand);
                 if(!weaponHand)foreach(var bone in model.GetComponentsInChildren<Transform>(true)){string n=bone.name.ToLowerInvariant().Replace("_","").Replace(" ","");if(n.EndsWith("righthand")||n.EndsWith("handr")){weaponHand=bone;break;}}
@@ -98,12 +105,12 @@ namespace TBC.Preview
         }
         static bool IsLocomotionClip(string name){string n=name.ToLowerInvariant();return (n.Contains("walk")||n.Contains("run")||n.Contains("sprint"))&&!n.Contains("back");}
         public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false,float metersPerSecond=-1){
-            gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*4);
+            motionMove=move;motionPhase=progress;gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*5);
             if(imported){
                 visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,83):Quaternion.identity,delta*8);
                 visual.localPosition=Vector3.Lerp(visual.localPosition,knocked?new Vector3(0,.24f,0):Vector3.zero,delta*8);
                 proceduralWalk?.Motion(metersPerSecond>=0?metersPerSecond:speed*3.5f,delta);
-                proceduralStrike?.Set(move,progress,guard&&!knocked);
+                proceduralStrike?.Set(move==3&&KickClip?-1:move,progress,guard&&!knocked);
                 int clipMove=proceduralStrike!=null&&proceduralStrike.Ready?-1:move;
                 if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",gait);SetBool("Guard",guard);SetFloat("Attack",clipMove);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
                 else if(legacy){
@@ -131,7 +138,9 @@ namespace TBC.Preview
             visual.localPosition=new Vector3(0,bob,0);
             visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,84):Quaternion.identity,delta*7);
         }
-        public void LatePose(){proceduralWalk?.Apply();proceduralStrike?.Apply();}
+        public void LatePose(){
+            street?.Restore();proceduralWalk?.Apply();proceduralStrike?.Apply();street?.Apply(motionMove,motionPhase);
+        }
         void SetFloat(string name,float value){if(floats.TryGetValue(name,out int id))animator.SetFloat(id,value);}
         void SetBool(string name,bool value){if(bools.TryGetValue(name,out int id))animator.SetBool(id,value);}
     }

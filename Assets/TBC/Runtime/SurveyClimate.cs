@@ -27,6 +27,9 @@ namespace TBC.Preview
             // Select next named cinematic time; cycle through four times regardless of automatic clock.
             timePreset=(timePreset+1)%4;Hour=Times[timePreset];Apply();
         }
+        public void StartRain(){
+            weatherAge=0;WeatherIndex=2;Cloud=.67f;Wetness=.87f;Snow=0;SetHour(19.12f);
+        }
         public void SetHour(float value){Hour=Mathf.Repeat(value,24);Apply();}
         public void NextWeather(){WeatherIndex=(WeatherIndex+1)%4;weatherAge=0;}
         public void ToggleAuto(){automatic=!automatic;weatherAge=0;}

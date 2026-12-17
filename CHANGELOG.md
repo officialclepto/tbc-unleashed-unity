@@ -1,3 +1,9 @@
+## 027 · Afterglow (025–027)
+- Seven locally baked surface sets, normal-aware wet/snow shading, emissive glazing and quality-tier reflection captures.
+- Owner-rig motion sampling, guard counters, trigger modes, animated aim, cover checks and pooled effects. New safe-area HUD and launch screen.
+- Afterglow timed driving event, Pine Grove sparring and Volt Range training, with separate practice ammo. APK and iOS export paths use Build027. See BUILD027_TEST.md.
+- Source preview. Unity import, device performance and signing still need verification.
+
 # Build 021 — City Alive (019–021)
 - 019: original branding import, app icons, start/pause/settings, new HUD controls and scrollable maps.
 - 020: south-end road-linked concept sites, shops, hospital/booking interiors, Huron festoon lights, branching trees, new local delivery jobs.

@@ -1,0 +1,72 @@
+using System;
+using System.IO;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using TBC.Preview;
+using TBC.Preview.Editor;
+class PreviewChecks
+{
+    static void Check(bool value,string why){
+        if(!value)throw new Exception(why);
+    }
+    static void Syntax(){
+        var opt=new CSharpParseOptions(LanguageVersion.CSharp9);
+        var trees=Directory.GetFiles("Assets/TBC","*.cs",SearchOption.AllDirectories)
+            .Select(f=>CSharpSyntaxTree.ParseText(File.ReadAllText(f),opt,f)).ToArray();
+        var syntax=trees.SelectMany(t=>t.GetDiagnostics()).Where(d=>d.Severity==DiagnosticSeverity.Error).ToArray();
+        foreach(var d in syntax)Console.WriteLine(d);
+        Check(syntax.Length==0,"Syntax errors");
+        // No engine assemblies on this runner. Only report diagnostics independent of missing Unity symbols.
+        var references=((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")).Split(Path.PathSeparator)
+            .Select(p=>MetadataReference.CreateFromFile(p));
+        var review=CSharpCompilation.Create("Sources",trees,references,new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        string[] codes={"CS0136","CS0102","CS0111","CS0128","CS0819","CS0101","CS1002","CS1513","CS0841","CS0165"};
+        var conflicts=review.GetDiagnostics().Where(d=>codes.Contains(d.Id)).ToArray();
+        foreach(var d in conflicts)Console.WriteLine(d);
+        Check(conflicts.Length==0,"Local declaration conflicts");
+        Console.WriteLine($"Roslyn parsed {trees.Length} C# files and checked declaration conflicts. Unity API binding pending.");
+    }
+    static void Arsenal(){
+        var a=new PortArsenal(false);
+        Check(!a.Select(3)&&a.Slot==0&&!a.TryShot(true,true),"locked slot or fists");
+        Check(a.Select(1)&&!a.TryShot(true,true),"draw delay");a.Advance(.21f);
+        Check(a.TryShot(true,true)&&!a.TryShot(true,true)&&a.Loaded==11,"single or cooldown");
+        a.Advance(.5f);Check(!a.TryShot(false,true),"single must require a new press");
+        Check(a.Reload(),"reload start");a.Advance(.6f);
+        Check(a.ReloadProgress>.4f&&!a.TryShot(true,true)&&a.Loaded==11,"reload timing");
+        a.Advance(1);Check(a.Loaded==12&&a.Reserve==35,"ammo conservation");
+        a.Select(2);a.Advance(.25f);
+        Check(a.TryShot(true,false),"burst start");
+        for(int n=0;n<2;n++){a.Advance(.09f);Check(a.TryShot(false,false),"burst sustain");}
+        a.Advance(.4f);Check(!a.TryShot(false,true)&&a.Loaded==15,"burst must stop");
+        Check(a.TryShot(true,true)&&a.Reload(),"cancel burst by reload");a.Advance(2);
+        Check(!a.TryShot(false,false)&&a.Loaded==18&&a.Reserve==50,"no ghost shots");
+        a.TryShot(true,true);a.Select(0);a.Select(2);a.Advance(.25f);
+        Check(!a.TryShot(false,false)&&a.Loaded==17,"weapon change cancels burst");
+        a.Unlock();a.Advance(1);int count=0;
+        for(int i=0;i<400;i++){if(a.TryShot(i==0,true))count++;a.Advance(.12f);}
+        Check(count==78&&a.Loaded==0&&a.Reserve==0,"auto reload and exhaustion");
+        a.Restock();Check(a.Reload(),"restock");a.Advance(.6f);a.Cancel();a.Advance(3);
+        Check(a.Loaded==0&&a.Reserve==130,"cancelled reload duplicated ammo");
+        Console.WriteLine("Arsenal triggers, reloads, cooldowns, cancellation, unlock and ammo tests passed.");
+    }
+    static void Textures(){
+        foreach(var name in new[]{"asphalt","pavers","brick","siding","roof","cedar","grass"}){
+            var small=PortSurfaceSource.Bake(name,128);var repeat=PortSurfaceSource.Bake(name,128);
+            Check(small.albedo.SequenceEqual(repeat.albedo)&&small.relief.SequenceEqual(repeat.relief),"bake changed "+name);
+            int n=name=="asphalt"||name=="brick"?1024:512;
+            var map=PortSurfaceSource.Bake(name,n);
+            foreach(var data in new[]{map.albedo,map.relief}){
+                Check(data.Length==4*n*n,"texture length");
+                for(int k=0;k<4;k++){
+                    int max=0,min=255;
+                    for(int i=k;i<data.Length;i+=4){min=Math.Min(min,data[i]);max=Math.Max(max,data[i]);}
+                    Check(max-min>4,name+" constant map channel "+k);
+                }
+            }
+            Console.WriteLine($"{name}: two deterministic passes, full {n}x{n} bake, eight non-flat channels.");
+        }
+    }
+    static void Main(){Syntax();Arsenal();Textures();}
+}

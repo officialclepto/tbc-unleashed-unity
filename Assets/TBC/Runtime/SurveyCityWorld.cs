@@ -11,19 +11,24 @@ namespace TBC.Preview
     {
         const float Tile=160f;
         sealed class Batch {
-            readonly List<Vector3> v=new List<Vector3>();readonly List<Vector2> uv=new List<Vector2>();readonly List<int> tri=new List<int>();
+            readonly List<Vector2> lane=new List<Vector2>();readonly List<Vector3> v=new List<Vector3>();readonly List<Vector2> uv=new List<Vector2>();readonly List<int> tri=new List<int>();
             readonly float uvTile;
             public Batch(float uvTile=4){this.uvTile=uvTile;}
-            public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,float tile=0){
+            public void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,float tile=0,float halfLane=0){
                 if(tile<=0)tile=uvTile;
                 int i=v.Count;v.Add(a);v.Add(b);v.Add(c);v.Add(d);
+                if(halfLane>0){
+                    while(lane.Count<i)lane.Add(Vector2.zero);
+                    lane.Add(new Vector2(-halfLane,halfLane));lane.Add(new Vector2(-halfLane,halfLane));
+                    lane.Add(new Vector2(halfLane,halfLane));lane.Add(new Vector2(halfLane,halfLane));
+                }
                 uv.Add(Vector2.zero);uv.Add(new Vector2(Vector3.Distance(a,b)/tile,0));uv.Add(new Vector2(Vector3.Distance(a,b)/tile,Vector3.Distance(b,c)/tile));uv.Add(new Vector2(0,Vector3.Distance(a,d)/tile));
                 tri.Add(i);tri.Add(i+1);tri.Add(i+2);tri.Add(i);tri.Add(i+2);tri.Add(i+3);
             }
             public void Triangle(Vector3 a,Vector3 b,Vector3 c){int i=v.Count;v.Add(a);v.Add(b);v.Add(c);uv.Add(Vector2.zero);uv.Add(Vector2.right);uv.Add(Vector2.up);tri.Add(i);tri.Add(i+1);tri.Add(i+2);}
-            public void Strip(Vector3 a,Vector3 b,float width,float y){
+            public void Strip(Vector3 a,Vector3 b,float width,float y,bool road=false){
                 var d=b-a;d.y=0;if(d.sqrMagnitude<.001f)return;var side=Vector3.Cross(Vector3.up,d.normalized)*width*.5f;
-                a.y=b.y=y;Quad(a-side,b-side,b+side,a+side);
+                a.y=b.y=y;Quad(a-side,b-side,b+side,a+side,0,road?width*.5f:0);
             }
             public void Box(Vector3 center,Vector3 size,Quaternion rotation){
                 Vector3 h=size*.5f;
@@ -44,7 +49,8 @@ namespace TBC.Preview
                 for(int j=0;j<rings;j++)for(int i=0;i<sides;i++)Quad(P(j,i),P(j,i+1),P(j+1,i+1),P(j+1,i));
             }
             public Mesh Finish(string name){
-                if(v.Count==0)return null;var m=new Mesh{name=name,indexFormat=IndexFormat.UInt32};m.SetVertices(v);m.SetUVs(0,uv);m.SetTriangles(tri,0);m.RecalculateNormals();m.RecalculateTangents();m.RecalculateBounds();return m;
+                if(v.Count==0)return null;var m=new Mesh{name=name,indexFormat=IndexFormat.UInt32};m.SetVertices(v);m.SetUVs(0,uv);
+                if(lane.Count>0){while(lane.Count<v.Count)lane.Add(Vector2.zero);m.SetUVs(1,lane);}m.SetTriangles(tri,0);m.RecalculateNormals();m.RecalculateTangents();m.RecalculateBounds();return m;
             }
         }
         sealed class Chunk {
@@ -66,9 +72,9 @@ namespace TBC.Preview
             this.reserved=reserved;
             this.net=net;this.stage=stage;this.art=art;root=stage.Group("Port Huron streamed street meshes",Vector3.zero);
             mats=new[]{
-                art.SurveyMaterial("asphalt",new Color(.16f,.18f,.19f),.37f),
+                art.SurveyMaterial("asphalt",new Color(.31f,.323f,.338f),.34f),
                 art.SurveyMaterial("pavers",new Color(.56f,.58f,.56f)),
-                stage.Paint(new Color(.93f,.77f,.32f)),stage.Paint(new Color(.83f,.85f,.80f)),
+                art.SurveyMaterial("paint",new Color(.94f,.68f,.19f)),art.SurveyMaterial("paint",new Color(.87f,.88f,.83f)),
                 art.SurveyMaterial("brick",new Color(.57f,.34f,.26f)),
                 art.SurveyMaterial("siding",new Color(.68f,.71f,.72f)),
                 art.SurveyMaterial("roof",new Color(.22f,.24f,.26f),.42f),
@@ -96,7 +102,7 @@ namespace TBC.Preview
             for(int i=0;i<4;i++){
                 var l=new GameObject("Pooled nearby street light").AddComponent<Light>();l.transform.SetParent(root,false);l.type=LightType.Point;l.range=12;l.intensity=2.6f;l.color=new Color(1,.73f,.41f);l.shadows=LightShadows.None;l.enabled=false;lights.Add(l);
             }
-            Debug.Log($"Build 015 survey: {net.Edges.Length} road edges, {all.Count} mesh chunks, {buildings.Count} concept buildings, {poles.Count} clearance-checked streetlights.");
+            Debug.Log($"Build 027 survey: {net.Edges.Length} road edges, {all.Count} mesh chunks, {buildings.Count} concept buildings, {poles.Count} clearance-checked streetlights.");
         }
         Chunk Get(Vector3 p){
             var k=new Vector2Int(Mathf.FloorToInt(p.x/Tile),Mathf.FloorToInt(p.z/Tile));
@@ -108,7 +114,7 @@ namespace TBC.Preview
             int pieces=Mathf.Max(1,Mathf.CeilToInt(length/40));
             for(int i=0;i<pieces;i++){
                 var p=Vector3.Lerp(a,b,(float)i/pieces);var q=Vector3.Lerp(a,b,(float)(i+1)/pieces);var mid=(p+q)*.5f;var batch=Get(mid).b;
-                batch[0].Strip(p,q,e.width,.055f);
+                batch[0].Strip(p,q,e.width,.055f,true);
                 // Roadside surfaces only where neither another road nor river crosses their footprint.
                 foreach(float sign in new[]{-1f,1f}){
                     var offset=side*sign*(e.width*.5f+.95f);
@@ -367,6 +373,7 @@ namespace TBC.Preview
                 meshes.Add(m);var obj=stage.Group("City material batch "+i,Vector3.zero,c.root);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;
                 var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];renderer.shadowCastingMode=i>=4&&i!=9&&i!=20&&!(Application.isMobilePlatform&&(i==10||i==11||i==18||i==19))?ShadowCastingMode.On:ShadowCastingMode.Off;
                 if(i==4||i==5||i==12||i==13||i==14){var col=obj.gameObject.AddComponent<MeshCollider>();col.sharedMesh=m;}
+                else m.UploadMeshData(true);
             }
             c.root.gameObject.SetActive(false);all.Add(c);
         }

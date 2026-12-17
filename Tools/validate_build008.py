@@ -11,7 +11,11 @@ assert 'new[]{SurveyScenePath,ScenePath,EdisonScenePath}' in editor
 assert 'Builds/Build041/Build041.apk' in handoff and 'Builds/Build041/iOS' in handoff
 assert 'System.IO.Compression.CompressionLevel.Fastest' in handoff
 assert 'ZipArchiveMode.Create' in handoff and 'SHA256.Create()' in handoff and 'installedSlots=Installed()' in handoff
-assert 'Application.isMobilePlatform?0:1' in (root/'Assets/TBC/Runtime/CityVisuals.cs').read_text()
+# 041 defaults to Balanced on both platforms but keeps Performance selectable and saved.
+visuals=(root/'Assets/TBC/Runtime/CityVisuals.cs').read_text()
+assert 'PlayerPrefs.GetInt("TBC.UnityPreview.Graphics",1)' in visuals
+assert 'quality==0?30:60' in visuals and 'quality==0?.75f:quality==1?.90f:1f' in visuals
+assert 'quality=(quality+1)%3' in visuals
 meta=(root/'Assets/TBC/Editor/MobileHandoff.cs.meta').read_text()
 guid=re.search(r'^guid: ([0-9a-f]{32})$',meta,re.M).group(1)
 assert sum(guid in p.read_text(errors='ignore') for p in (root/'Assets').rglob('*.meta'))==1

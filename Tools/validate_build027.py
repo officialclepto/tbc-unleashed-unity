@@ -43,13 +43,21 @@ for i in range(1,len(path)):
 assert len(gates)>8 and min(math.dist(a,b) for a,b in zip(gates,gates[1:]))>11
 print(f'Afterglow  {len(path)} nodes, {distance:.1f} m, {len(gates)} distinct gates')
 controls=read('Assets/TBC/Runtime/PreviewControls.cs')
-for block in (controls.split('if(SurveyTheme){')[1],controls.split('if(SurveyTheme&&driving){')[1]):
+# Current 041 layout: foot enter is independently anchored in the scene-facing area.
+for driving,block in ((False,controls.split('if(SurveyTheme){')[1]),(True,controls.split('if(SurveyTheme&&driving){')[1])):
     rects=[tuple(map(int,row)) for row in re.findall(r'case (\d+):x=(\d+);y=(\d+);size=(\d+);',block.split('}')[0])]
     assert len(rects)>=7
     for i,(index,x,y,d) in enumerate(rects):
         assert 0<x-d/2 and 0<y-d/2 and y+d/2<300
         for j,xx,yy,dd in rects[i+1:]:
             assert max(abs(x-xx),abs(y-yy))>=(d+dd)/2,(index,j)
+    if not driving:
+        assert 'Safe.width*.37f-38*s' in block and '76*s,76*s' in block
+        # The independently positioned vehicle interaction never overlaps the right action cluster.
+        for w in (960,1060,1200):
+            cx=.37*w;cy=178;d=76
+            for j,xx,yy,dd in rects:
+                assert max(abs(cx-(w-xx)),abs(cy-yy))>=(d+dd)/2,(w,j)
 for name in ('Afterglow','PortInterface','VoltRange','PortArsenal','HarborReflections','ShotTrail','CleptoActions'):
     assert (root/f'Assets/TBC/Runtime/{name}.cs.meta').exists()
 assert 'Build 027 - Afterglow' in read('Assets/Scenes/Build027PortHuron.unity')
@@ -71,3 +79,4 @@ with tempfile.TemporaryDirectory() as temp:
             except ValueError:assert build=='024'
             else:assert build=='027'
 print('Build 027 geometry, touch and handoff checks passed. Unity playtest pending.')
+

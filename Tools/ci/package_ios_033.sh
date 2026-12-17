@@ -9,6 +9,7 @@ LOG="$RUNNER_TEMP/tbc-xcode-build.log"
 BUNDLE=com.christopherhoffmanfilms.unleashed.unitypreview
 xcodebuild -version
 xcrun --sdk iphoneos --show-sdk-version
+df -h "$RUNNER_TEMP"
 # No Apple credentials or signing are used on GitHub. Sideloadly signs the app on the owner's PC.
 if ! xcodebuild -project "$PROJECT/Unity-iPhone.xcodeproj" -scheme Unity-iPhone \
     -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
@@ -28,6 +29,8 @@ print(apps[0])
 PY
 )"
 test -f "$APP/Info.plist"
+VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
+[[ "$VERSION" == "0.33.1" ]] || { echo "::error::Stale iOS app version: $VERSION"; exit 1; }
 ACTUAL=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
 [[ "$ACTUAL" == "$BUNDLE" ]] || { echo "::error::Unexpected iOS bundle identifier: $ACTUAL"; exit 1; }
 EXEC=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")
@@ -41,6 +44,9 @@ mkdir -p "$STAGE/Payload"
 ditto "$APP" "$STAGE/Payload/$(basename "$APP")"
 IPA="$OUT/Build033-iOS-unsigned.ipa"
 ditto -c -k --keepParent "$STAGE/Payload" "$IPA"
+if [[ $(stat -f %z "$IPA") -ge 2147483648 ]]; then
+    echo "::error::IPA exceeds GitHub release asset limit"; exit 1
+fi
 python3 - "$IPA" <<'PY'
 import sys, zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:

@@ -1,3 +1,9 @@
+## 033.1 · First iPhone test hotfix
+
+- Restore green grass tint over the original packed dry-grass photograph; retain its roughness, normal and relief detail. Reduce unwanted gray wet-grass highlights. Asphalt and other art are unchanged.
+- Native iOS export is a device, non-development build, version 0.33.1. Preserve the Build033 output directory, require a fresh 033.1 handoff revision and use a new draft tag. Restore only native executable/script permissions lost in Windows ZIP extraction. Preflight explicitly fails until the new handoff exists, before reserving a Mac.
+- No gameplay expansion, model reimport or new asset pack. Source checks only; local Unity and the actual iPhone still need verification.
+
 ## 033 · Breakline (031–033)
 
 - Preserve the original survey network. Add 715 nodes and 795 connected edges in a separate reproducible fictional expansion. Add GPS street search, turns and map zoom.

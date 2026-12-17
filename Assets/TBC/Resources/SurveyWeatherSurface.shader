@@ -147,6 +147,8 @@ Shader "TBC/WeatherSurface"
                 cover*=1-wheel*.62;
                 float wet=equipment?0:saturate(_TBCWet)*(1-cover);
                 float puddle=smoothstep(.47,.69,patchValue+wet*.24-height*.10)*wet*up*(1-wheel*.2);
+                // Grass absorbs rain rather than turning into a continuous gray mirror.
+                if(grass)puddle*=.12;
                 float wave=0;
                 if(puddle>.025&&_TBCHigh>.5){
                     float2 cell=floor(p*2.7);
@@ -162,6 +164,7 @@ Shader "TBC/WeatherSurface"
                 if(cover>.01)snowGrain=Noise(p*18)*.085+Noise(p*3.4)*.061;
                 albedo=lerp(albedo,float3(.70,.77,.86)+snowGrain,cover);
                 rough=clamp(lerp(lerp(rough,rough*.63,wet),.16,puddle)+cover*.47,.14,.97);
+                if(grass)rough=max(rough,.68);
                 float3 refl=reflect(-v,n);
                 float3 sky=lerp(_TBCHorizon.rgb,_TBCSky.rgb,saturate(refl.y));
                 if(road&&puddle>.05){

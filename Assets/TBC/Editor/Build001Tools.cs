@@ -70,15 +70,18 @@ namespace TBC.Preview.Editor
             // Keep preview identity separate without committing the entire PlayerSettings template.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
-            PlayerSettings.bundleVersion="0.33.0";
+            PlayerSettings.bundleVersion="0.33.1";
             if(target==BuildTarget.Android){
                 EditorUserBuildSettings.buildAppBundle=false;
                 PlayerSettings.Android.bundleVersionCode=33;
             }
-            if(target==BuildTarget.iOS)PlayerSettings.iOS.buildNumber="33";
+            if(target==BuildTarget.iOS){
+                PlayerSettings.iOS.buildNumber="33.1";
+                PlayerSettings.iOS.sdkVersion=iOSSdkVersion.DeviceSDK;
+            }
             AssetDatabase.SaveAssets();
             Debug.Log("Native preview target: "+target+" | "+Application.unityVersion+" | "+MobileHandoff.BundleId);
-            var opts=new BuildPlayerOptions{scenes=new[]{SurveyScenePath,ScenePath,EdisonScenePath},target=target,locationPathName=output,options=BuildOptions.Development};
+            var opts=new BuildPlayerOptions{scenes=new[]{SurveyScenePath,ScenePath,EdisonScenePath},target=target,locationPathName=output,options=target==BuildTarget.iOS?BuildOptions.None:BuildOptions.Development};
             var report=BuildPipeline.BuildPlayer(opts);
             if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception("Build failed: "+report.summary.result);
             Debug.Log("Build succeeded: "+Path.GetFullPath(output)+" ("+report.summary.totalSize+" bytes)");

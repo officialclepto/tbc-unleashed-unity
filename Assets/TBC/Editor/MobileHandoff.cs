@@ -12,7 +12,7 @@ namespace TBC.Preview.Editor
     // This never uploads files, asks for a password or exposes the imported GLBs to Git.
     public static class MobileHandoff
     {
-        public const string BuildId="033",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
+        public const string BuildId="033",Revision="033.1",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
         public const string IOSPath="Builds/Build033/iOS",AndroidPath="Builds/Build033/Build033.apk";
         const string ZipPath="Builds/Build033/Build033-iOS-Xcode.zip";
         const string ChecksumPath="Builds/Build033/Build033-iOS-Xcode.sha256";
@@ -20,7 +20,7 @@ namespace TBC.Preview.Editor
         static readonly string[] Slots={"Characters/Clepto","Vehicles/Coupe","Characters/Civilian1","Characters/Civilian2","Characters/Civilian3","Characters/Officer","Vehicles/Traffic1","Vehicles/Traffic2","Vehicles/Traffic3","Vehicles/Helicopter"};
         [Serializable] sealed class Manifest
         {
-            public string build,platform,unityVersion,bundleId,createdUtc;
+            public string build,revision,platform,unityVersion,bundleId,createdUtc;
             public string[] installedSlots;
         }
         static string[] Installed(){
@@ -38,7 +38,7 @@ namespace TBC.Preview.Editor
         public static void MarkExport(){
             if(!File.Exists(Path.Combine(IOSPath,"Unity-iPhone.xcodeproj/project.pbxproj")))
                 throw new IOException("Expected Xcode project not found after Unity export.");
-            var marker=new Manifest{build=BuildId,platform="iOS",unityVersion=Application.unityVersion,bundleId=BundleId,
+            var marker=new Manifest{build=BuildId,revision=Revision,platform="iOS",unityVersion=Application.unityVersion,bundleId=BundleId,
                 createdUtc=DateTime.UtcNow.ToString("o"),installedSlots=Installed()};
             File.WriteAllText(Path.Combine(IOSPath,Marker),JsonUtility.ToJson(marker,true));
             Debug.Log("Xcode export complete. Use TBC Tools > Mobile test > Package iOS handoff for GitHub Mac.");
@@ -53,8 +53,8 @@ namespace TBC.Preview.Editor
                 if(!File.Exists(Path.Combine(IOSPath,Marker))||!File.Exists(Path.Combine(IOSPath,"Unity-iPhone.xcodeproj/project.pbxproj")))
                     throw new IOException("First export iOS using the Build 033 menu.");
                 var marker=JsonUtility.FromJson<Manifest>(File.ReadAllText(Path.Combine(IOSPath,Marker)));
-                if(marker==null||marker.build!=BuildId||marker.platform!="iOS"||marker.bundleId!=BundleId)
-                    throw new IOException("Wrong or stale export. Export Build 033 again.");
+                if(marker==null||marker.build!=BuildId||marker.revision!=Revision||marker.platform!="iOS"||marker.bundleId!=BundleId)
+                    throw new IOException("Wrong or stale export. Export Build 033.1 again.");
                 if(File.Exists(ZipPath)||File.Exists(ChecksumPath)){
                     if(!EditorUtility.DisplayDialog("Replace handoff archive?","The current ZIP/checksum are local build outputs. Replace them with this export?","Replace","Cancel"))return;
                 }
@@ -80,7 +80,7 @@ namespace TBC.Preview.Editor
                 File.Move(tmp,ZipPath);File.WriteAllText(ChecksumPath,hash+"\n");
                 Debug.Log("Prepared iOS handoff: "+Path.GetFullPath(ZipPath)+" and checksum. No upload performed.");
                 EditorUtility.RevealInFinder(Path.GetFullPath(ZipPath));
-                EditorUtility.DisplayDialog("Handoff prepared","Build033 ZIP and SHA256 are ready locally. Use the Build 033 Mac workflow and draft tag unity-build033-handoff. Do not publish the handoff.","OK");
+                EditorUtility.DisplayDialog("Handoff prepared","Build033.1 ZIP and SHA256 are ready locally. Use the Build 033.1 Mac workflow and draft tag unity-build0331-handoff. Do not publish the handoff.","OK");
             }catch(Exception ex){Debug.LogError("iOS handoff failed: "+ex.Message);if(File.Exists(tmp))File.Delete(tmp);}
             finally{EditorUtility.ClearProgressBar();}
         }

@@ -5,7 +5,7 @@
 1. Stop Play mode and save your current Unity work.
 2. In GitHub Desktop choose **tbc-unleashed-unity**, branch **build-001/foundation**, then **Fetch origin** and **Pull origin**. Preserve your local imported models and controllers if prompted about local changes.
 3. Return to Unity 6000.7.0f1. Let asset import and script compilation complete. The original Crossfire art pack, branding, character and vehicle slots remain compatible. If you haven't installed the Build 030 ZIP yet, use **TBC Tools → Import Build 030 art pack** once.
-4. Select **TBC Tools → Open Build 033 - Breakline**, press Play, and look for **033 BREAKLINE** in the menu.
+4. Select **TBC Tools → Open Build 033 - Breakline**, press Play, and look for **033.1 BREAKLINE** in the menu.
 5. Begin on Balanced quality. On a slower phone use Performance. Monitor startup time, FPS, temperature and memory across the larger city.
 
 ## 031 — Expanded city and GPS
@@ -30,9 +30,9 @@ In ordinary free roam, test fighting and an encounter with fictional police NPCs
 
 ## Mobile test
 
-The versioned project and export paths are 0.33.0 and Builds/Build033/.
+The versioned project and export paths are 0.33.1 and Builds/Build033/.
 - Android: File → Build Profiles → Android, switch platform. TBC Tools → Build Android test APK. Install Builds/Build033/Build033.apk on your test device.
-- iOS: switch platform and choose TBC Tools → Export iOS Xcode project. Then TBC Tools → Mobile test → Package iOS handoff for GitHub Mac. Review the files and keep the input archive unpublished. Upload the ZIP and SHA256 to the draft tagged unity-build033-handoff, then re-run the Build 033 iOS workflow from this branch. An output unsigned device IPA requires local signing.
+- iOS: switch platform and choose TBC Tools → Export iOS Xcode project. Then TBC Tools → Mobile test → Package iOS handoff for GitHub Mac. Review the files and keep the input archive unpublished. Upload the ZIP and SHA256 to the draft tagged unity-build0331-handoff, then re-run the Build 033 iOS workflow from this branch. An output unsigned device IPA requires local signing. Follow [the exact step-by-step iPhone test instructions](BUILD033_IOS_TEST.md).
 
 ## Engineering verification and credits
 

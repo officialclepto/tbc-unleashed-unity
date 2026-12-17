@@ -96,14 +96,23 @@ sys.path.insert(0,str(root/'Tools/ci'))
 from validate_ios_handoff_033 import validate_extract
 with tempfile.TemporaryDirectory() as tmp:
     base=Path(tmp)
-    for build in ('030','033'):
+    for build,rev in (('030','030'),('033','033'),('033','033.1')):
         src=base/'fixture.zip'
         with zipfile.ZipFile(src,'w') as z:
             z.writestr('Unity-iPhone.xcodeproj/project.pbxproj','fixture')
-            z.writestr('tbc-handoff.json',json.dumps(dict(build=build,platform='iOS',unityVersion='6000.7.0f1',
+            z.writestr('tbc-handoff.json',json.dumps(dict(build=build,revision=rev,platform='iOS',unityVersion='6000.7.0f1',
                 bundleId='com.christopherhoffmanfilms.unleashed.unitypreview',installedSlots=[])))
+            z.writestr('Il2CppOutputProject/fixture.sh','#!/bin/sh\nexit 0\n')
+            z.writestr('Data/fixture.bin','non executable')
         with patch('shutil.disk_usage',return_value=type('Disk',(),{'free':20*1024**3})()):
-            try:validate_extract(src,base/build)
-            except ValueError as exc:assert build=='030' and 'Wrong build' in str(exc)
-            else:assert build=='033'
+            try:validate_extract(src,base/rev)
+            except ValueError as exc:
+                assert (build=='030' and 'Wrong build' in str(exc)) or (rev=='033' and 'Stale export' in str(exc))
+            else:
+                assert rev=='033.1'
+                assert (base/rev/'Il2CppOutputProject/fixture.sh').stat().st_mode&0o100
+                assert not (base/rev/'Data/fixture.bin').stat().st_mode&0o100
+assert 'kind=="grass"?new Color(.58f,1f,.80f):Color.white' in read(runtime+'DowntownArt.cs')
+assert 'if(grass)puddle*=.12;' in read('Assets/TBC/Resources/SurveyWeatherSurface.shader')
+assert 'unity-build0331-handoff' in read('.github/workflows/build033-ios.yml')
 print('Build 033 data and handoff checks passed. Actual Unity import, Play and devices pending.')

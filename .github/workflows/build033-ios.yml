@@ -1,4 +1,4 @@
-name: Build 033 — native iOS handoff
+name: Build 033.1 — native iOS test
 on:
   push:
     branches: [build-001/foundation]
@@ -29,10 +29,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ID="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == true and .tag_name == "unity-build033-handoff") | .id' | sed -n '1p')"
+          ID="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == true and .tag_name == "unity-build0331-handoff") | .id' | sed -n '1p')"
           if [[ ! "$ID" =~ ^[0-9]+$ ]]; then
-            echo "::notice::Waiting for owner: create unpublished draft unity-build033-handoff, attach Build033-iOS-Xcode.zip and Build033-iOS-Xcode.sha256, save draft and re-run all jobs."
-            exit 0
+            echo "::error::Waiting for owner: create unpublished draft unity-build0331-handoff, attach Build033-iOS-Xcode.zip and Build033-iOS-Xcode.sha256, save draft and re-run all jobs."
+            exit 1
           fi
           ASSETS="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$ID/assets")"
           ZIP="$(jq -r '.[]|select(.name=="Build033-iOS-Xcode.zip" and .state=="uploaded" and .size>0)|.id' <<< "$ASSETS")"
@@ -83,9 +83,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          TAG="unity-build033-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          TAG="unity-build0331-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           ID="$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
-            -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="TBC Unleashed Build 033 — iOS test" \
+            -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="TBC Unleashed Build 033.1 — iOS test" \
             -F draft=true -F prerelease=true \
             -f body="Unsigned device IPA; sign locally. Keep this test draft private." --jq .id)"
           [[ "$ID" =~ ^[0-9]+$ ]]
@@ -97,5 +97,5 @@ jobs:
               --data-binary "@$FILE" \
               "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$NAME" | jq -e '.state=="uploaded"' >/dev/null
           done
-          echo "### Build 033 unsigned device IPA" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Build 033.1 unsigned device IPA" >> "$GITHUB_STEP_SUMMARY"
           echo "Download Build033-iOS-unsigned.ipa from the separate unpublished test release: https://github.com/$GITHUB_REPOSITORY/releases (tag $TAG). Sign locally with Sideloadly." >> "$GITHUB_STEP_SUMMARY"

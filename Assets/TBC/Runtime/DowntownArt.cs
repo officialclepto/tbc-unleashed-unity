@@ -34,7 +34,9 @@ namespace TBC.Preview
             bool importLit=supplied&&supplied.shader&&supplied.shader.name=="Universal Render Pipeline/Lit"&&supplied.renderQueue<2500;
             bool custom=climateShader&&climateShader.isSupported&&(!supplied||importLit&&detailed);
             m=custom?new Material(climateShader):supplied?new Material(supplied):lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            Color baseColor=packed?Color.white:supplied&&supplied.HasProperty("_BaseColor")?supplied.GetColor("_BaseColor")*Color.Lerp(Color.white,tint,.22f):tint;
+            // The source grass is a dry olive/brown photograph, not a neutral albedo.
+            // Keep its texture detail, but restore the green ground palette. Asphalt stays neutral.
+            Color baseColor=packed?(kind=="grass"?new Color(.58f,1f,.80f):Color.white):supplied&&supplied.HasProperty("_BaseColor")?supplied.GetColor("_BaseColor")*Color.Lerp(Color.white,tint,.22f):tint;
             if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",baseColor);
             if(!supplied&&m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",smooth);
             if(custom){

@@ -26,6 +26,7 @@ namespace TBC.Preview
         class Civilian { public Transform root; public CharacterController motor; public PreviewAvatar avatar; public Vector3[] path; public int next; public float stuck; public float walkSpeed=1.35f; public float hitUntil; public Vector3 recoil; }
         void Awake(){
             Application.targetFrameRate=60; Screen.orientation=ScreenOrientation.LandscapeLeft;
+            Debug.Log($"TBC Build 008 | {Application.platform} | Unity {Application.unityVersion} | {Screen.width}x{Screen.height} | {SystemInfo.graphicsDeviceType} | RAM {SystemInfo.systemMemorySize} MB");
             stage=new PreviewStage(transform);art=new DowntownArt(stage);input=new PreviewControls(
                 new PreviewControls.ActionKey("ENTER / EXIT",Key.E),new PreviewControls.ActionKey("JUMP / BRAKE",Key.Space),
                 new PreviewControls.ActionKey("SPRINT",Key.LeftShift),new PreviewControls.ActionKey("VIEW",Key.V),
@@ -516,7 +517,7 @@ namespace TBC.Preview
             GUI.Label(new Rect(panel.x+12,panel.y+5,hudWidth-22,22),edisonMode?"EDISON PARKWAY":"TWIN BRIDGE CITY",title);
             GUI.Label(new Rect(panel.x+12,panel.y+25,hudWidth-22,30),driving?$"{new Vector2(vehicle.linearVelocity.x,vehicle.linearVelocity.z).magnitude*3.6f:0} km/h   |   ${progress.Credits}":$"${progress.Credits}     ON FOOT",status);
             float elapsed=routeStarted<0?0:routeFinished?lastLoop:Time.time-routeStarted;
-            GUI.Label(new Rect(panel.x+12,panel.y+54,hudWidth-20,19),driving?$"CAR {condition.Health:0}%  •  TIME {elapsed:0.0}s  •  {fps:0} FPS":$"STAMINA {stamina:0}%  •  {fps:0} FPS  •  BUILD 007",note);
+            GUI.Label(new Rect(panel.x+12,panel.y+54,hudWidth-20,19),driving?$"CAR {condition.Health:0}%  •  TIME {elapsed:0.0}s  •  {fps:0} FPS":$"STAMINA {stamina:0}%  •  {fps:0} FPS  •  BUILD 008",note);
             var bar=new Rect(panel.x+12,panel.y+75,hudWidth-24,5);
             MapRect(bar,new Color(.11f,.18f,.23f));MapRect(new Rect(bar.x,bar.y,bar.width*Mathf.Clamp01((driving?condition.Health:stamina)/100),bar.height),new Color(.24f,.76f,.69f));
             if(!edisonMode)GUI.Label(new Rect(panel.x+12,panel.y+84,hudWidth-22,21),jobs.Objective,note);

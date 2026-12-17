@@ -1,4 +1,9 @@
 # Changes
+## Build 008 — First native mobile test pipeline (device builds pending)
+- Local Android APK build path and iOS Xcode export; preflight local model slot coverage and add export identity/checksum ZIP handoff.
+- Xcode-only GitHub Mac workflow: trusted preview branch, draft input ZIP, integrity/path checks, unsigned arm64 IPA in separate draft release for local Sideloadly signing. No Unity or Apple passwords in CI.
+- Start fresh mobile devices in Performance preset and log platform/resolution/API/RAM for QA. Keep existing gameplay unchanged.
+- Owner feedback queued: actual helicopter collision/enter/flight, more expressive strikes, vehicle-NPC contact and visible condition/damage.
 ## Build 007 — Poplar Preview / Mobile Polish (awaiting local test)
 - Fix imported traffic visual facing independently from the known working route and player drivetrain; roll assembled traffic wheels.
 - Buffered strike input, procedural alternating strikes on compatible player arm chains, immediate status and synthesized impact/swing feedback. Preserve existing locomotion.

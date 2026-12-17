@@ -31,7 +31,8 @@ assert 'new PoplarDistrict(stage,art);' in game and 'PoplarDistrict.Safehouse' i
 assert 'Resources.Load<GameObject>("Vehicles/Helicopter")' in poplar
 editor=(root/'Assets/TBC/Editor/HelicopterPreviewSetup.cs').read_text()
 assert all(x in editor for x in ['flight-1.glb','Airframe','Main Rotor','Tail Rotor','File.Exists(Target)'])
-assert 'Builds/Build007/Build007.apk' in (root/'Assets/TBC/Editor/Build001Tools.cs').read_text()
+editor_build=(root/'Assets/TBC/Editor/Build001Tools.cs').read_text()
+assert 'Builds/Build007/Build007.apk' in editor_build or 'MobileHandoff.AndroidPath' in editor_build
 for path in [root/'Assets/TBC/Runtime/RigStrikeFallback.cs',root/'Assets/TBC/Runtime/PoplarDistrict.cs',root/'Assets/TBC/Editor/HelicopterPreviewSetup.cs']:
     guid=re.search(r'^guid: ([0-9a-f]{32})$',path.with_suffix('.cs.meta').read_text(),re.M).group(1)
     assert sum(guid in p.read_text(errors='ignore') for p in (root/'Assets').rglob('*.meta'))==1

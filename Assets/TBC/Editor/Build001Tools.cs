@@ -11,7 +11,7 @@ namespace TBC.Preview.Editor
     {
         const string ScenePath="Assets/Scenes/Build001.unity";
         const string EdisonScenePath="Assets/Scenes/Build003Edison.unity";
-        [MenuItem("TBC Tools/Open Build 007 - Downtown & Waterfront",priority=0)]
+        [MenuItem("TBC Tools/Open Build 008 - Downtown & Waterfront",priority=0)]
         public static void OpenDowntown()=>Open();
         [MenuItem("TBC Tools/Open Build 003 - Edison survey drive",priority=3)]
         public static void OpenEdison(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(EdisonScenePath);}
@@ -25,27 +25,36 @@ namespace TBC.Preview.Editor
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath)==null)throw new System.Exception("Missing Build 001 scene.");
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(EdisonScenePath)==null||Resources.Load<TextAsset>("Geography/EdisonCenterline")==null)throw new System.Exception("Missing Build 003 Edison scene or source data.");
             if(Resources.Load<Material>("PreviewSurface")==null)throw new System.Exception("Missing preview material.");
-            Debug.Log("Build 007 scenes, survey data and material are present. Open the scene and press Play to test runtime.");
+            Debug.Log("Build 008 scenes, survey data and material are present. Open the scene and press Play to test runtime.");
         }
         [MenuItem("TBC Tools/Build Android test APK",priority=20)]
-        public static void Android(){Build(BuildTarget.Android,"Builds/Build007/Build007.apk");}
+        public static void Android(){Build(BuildTarget.Android,MobileHandoff.AndroidPath);}
         [MenuItem("TBC Tools/Export iOS Xcode project",priority=21)]
-        public static void IOS(){Build(BuildTarget.iOS,"Builds/Build007/iOS");}
-        static void Build(BuildTarget target,string output){
+        public static void IOS(){if(Build(BuildTarget.iOS,MobileHandoff.IOSPath))MobileHandoff.MarkExport();}
+        static bool Build(BuildTarget target,string output){
+            if(EditorApplication.isPlayingOrWillChangePlaymode){Debug.LogError("Stop Play before building.");return false;}
             Validate();
             if(!BuildPipeline.IsBuildTargetSupported(BuildPipeline.GetBuildTargetGroup(target),target))throw new System.Exception("Install the "+target+" build module in Unity Hub.");
             if(EditorUserBuildSettings.activeBuildTarget!=target){
                 if(Application.isBatchMode)throw new System.Exception("Run Unity with -buildTarget "+target+" before using executeMethod.");
-                EditorUtility.DisplayDialog("Switch build target","In Build Profiles switch to "+target+", then run this menu again.","OK");return;
+                EditorUtility.DisplayDialog("Switch build target","In Build Profiles switch to "+target+", then run this menu again.","OK");return false;
+            }
+            if(!MobileHandoff.Preflight())return false;
+            if(target==BuildTarget.iOS&&Directory.Exists(output)&&Directory.GetFileSystemEntries(output).Length>0){
+                if(Application.isBatchMode)throw new IOException("Move prior iOS export directory before building: "+output);
+                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build008/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
             }
             // Keep preview identity separate without committing the entire PlayerSettings template.
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), "com.christopherhoffmanfilms.unleashed.unitypreview");
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             if(target==BuildTarget.Android)EditorUserBuildSettings.buildAppBundle=false;
+            AssetDatabase.SaveAssets();
+            Debug.Log("Native preview target: "+target+" | "+Application.unityVersion+" | "+MobileHandoff.BundleId);
             var opts=new BuildPlayerOptions{scenes=new[]{ScenePath,EdisonScenePath},target=target,locationPathName=output,options=BuildOptions.Development};
             var report=BuildPipeline.BuildPlayer(opts);
             if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception("Build failed: "+report.summary.result);
             Debug.Log("Build succeeded: "+Path.GetFullPath(output)+" ("+report.summary.totalSize+" bytes)");
+            return true;
         }
         [MenuItem("TBC Tools/Assets/Save selected prefab as Clepto")]
         static void SaveClepto()=>SaveSlot("Characters/Clepto");

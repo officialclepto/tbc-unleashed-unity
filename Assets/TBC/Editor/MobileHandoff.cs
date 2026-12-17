@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using UnityEditor;
+using UnityEngine;
+
+namespace TBC.Preview.Editor
+{
+    // Export from the owner's licensed, already configured desktop Unity project.
+    // This never uploads files, asks for a password or exposes the imported GLBs to Git.
+    public static class MobileHandoff
+    {
+        public const string BuildId="008",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
+        public const string IOSPath="Builds/Build008/iOS",AndroidPath="Builds/Build008/Build008.apk";
+        const string ZipPath="Builds/Build008/Build008-iOS-Xcode.zip";
+        const string ChecksumPath="Builds/Build008/Build008-iOS-Xcode.sha256";
+        const string Marker="tbc-handoff.json";
+        static readonly string[] Slots={"Characters/Clepto","Vehicles/Coupe","Characters/Civilian1","Characters/Civilian2","Characters/Civilian3","Characters/Officer","Vehicles/Traffic1","Vehicles/Traffic2","Vehicles/Traffic3","Vehicles/Helicopter"};
+        [Serializable] sealed class Manifest
+        {
+            public string build,platform,unityVersion,bundleId,createdUtc;
+            public string[] installedSlots;
+        }
+        static string[] Installed(){
+            var found=new List<string>();
+            foreach(string slot in Slots)if(Resources.Load<GameObject>(slot))found.Add(slot);
+            return found.ToArray();
+        }
+        public static bool Preflight(){
+            var installed=Installed();var missing=new List<string>();
+            foreach(string slot in Slots)if(Array.IndexOf(installed,slot)<0)missing.Add(slot);
+            Debug.Log("Build 008 asset preflight: "+installed.Length+"/"+Slots.Length+" local model slots included. Missing: "+string.Join(", ",missing));
+            if(missing.Count==0||Application.isBatchMode)return true;
+            return EditorUtility.DisplayDialog("Local model slots", "These models are absent and use fallbacks (helicopter absent if not activated):\n"+string.Join("\n",missing)+"\n\nBuild with the current local project?", "Build anyway", "Cancel");
+        }
+        public static void MarkExport(){
+            if(!File.Exists(Path.Combine(IOSPath,"Unity-iPhone.xcodeproj/project.pbxproj")))
+                throw new IOException("Expected Xcode project not found after Unity export.");
+            var marker=new Manifest{build=BuildId,platform="iOS",unityVersion=Application.unityVersion,bundleId=BundleId,
+                createdUtc=DateTime.UtcNow.ToString("o"),installedSlots=Installed()};
+            File.WriteAllText(Path.Combine(IOSPath,Marker),JsonUtility.ToJson(marker,true));
+            Debug.Log("Xcode export complete. Use TBC Tools > Mobile test > Package iOS handoff for GitHub Mac.");
+            if(!Application.isBatchMode)EditorUtility.DisplayDialog("iOS export complete","Next: TBC Tools > Mobile test > Package iOS handoff for GitHub Mac. The exported Xcode project is not an IPA yet.","OK");
+        }
+        [MenuItem("TBC Tools/Mobile test/Package iOS handoff for GitHub Mac",priority=30)]
+        public static void Package(){
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            if(!EditorUtility.DisplayDialog("Prepare iOS handoff ZIP?","The ZIP contains generated Xcode source and compiled game assets. Review reuse and privacy rights. It stays local until you upload it; put it only in the designated DRAFT release, never publish the input archive.","Package","Cancel"))return;
+            string tmp=ZipPath+".tmp";
+            try{
+                if(!File.Exists(Path.Combine(IOSPath,Marker))||!File.Exists(Path.Combine(IOSPath,"Unity-iPhone.xcodeproj/project.pbxproj")))
+                    throw new IOException("First export iOS using the Build 008 menu.");
+                var marker=JsonUtility.FromJson<Manifest>(File.ReadAllText(Path.Combine(IOSPath,Marker)));
+                if(marker==null||marker.build!=BuildId||marker.platform!="iOS"||marker.bundleId!=BundleId)
+                    throw new IOException("Wrong or stale export. Export Build 008 again.");
+                if(File.Exists(ZipPath)||File.Exists(ChecksumPath)){
+                    if(!EditorUtility.DisplayDialog("Replace handoff archive?","The current ZIP/checksum are local build outputs. Replace them with this export?","Replace","Cancel"))return;
+                }
+                var root=Path.GetFullPath(IOSPath).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar)+Path.DirectorySeparatorChar;
+                var files=Directory.GetFiles(root,"*",SearchOption.AllDirectories);
+                if(File.Exists(tmp))File.Delete(tmp);
+                using(var stream=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                using(var zip=new ZipArchive(stream,ZipArchiveMode.Create)){
+                    for(int i=0;i<files.Length;i++){
+                        string file=files[i],relative=file.Substring(root.Length).Replace('\\','/');
+                        if(Forbidden(relative)||(File.GetAttributes(file)&FileAttributes.ReparsePoint)!=0)
+                            throw new IOException("Unexpected signing or linked file in export: "+relative+"; review and export a clean project.");
+                        if(i%50==0&&EditorUtility.DisplayCancelableProgressBar("Package Xcode handoff",relative,(float)i/files.Length))
+                            throw new OperationCanceledException("Packaging cancelled.");
+                        var entry=zip.CreateEntry(relative,CompressionLevel.Fastest);
+                        using(var input=File.OpenRead(file))using(var dest=entry.Open())input.CopyTo(dest);
+                    }
+                }
+                if(new FileInfo(tmp).Length>=2L*1024*1024*1024)throw new IOException("ZIP exceeds GitHub release asset limit. Keep local export and use another reviewed handoff.");
+                string hash;
+                using(var sha=SHA256.Create())using(var input=File.OpenRead(tmp))hash=BitConverter.ToString(sha.ComputeHash(input)).Replace("-","").ToLowerInvariant();
+                if(File.Exists(ZipPath))File.Delete(ZipPath);
+                File.Move(tmp,ZipPath);File.WriteAllText(ChecksumPath,hash+"\n");
+                Debug.Log("Prepared iOS handoff: "+Path.GetFullPath(ZipPath)+" and checksum. No upload performed.");
+                EditorUtility.RevealInFinder(Path.GetFullPath(ZipPath));
+                EditorUtility.DisplayDialog("Handoff prepared","Attach Build008-iOS-Xcode.zip and Build008-iOS-Xcode.sha256 to the DRAFT release named unity-build008-handoff. Do not publish that release.","OK");
+            }catch(Exception ex){Debug.LogError("iOS handoff failed: "+ex.Message);if(File.Exists(tmp))File.Delete(tmp);}
+            finally{EditorUtility.ClearProgressBar();}
+        }
+        static bool Forbidden(string path){
+            string p=path.ToLowerInvariant();
+            return p.Contains("/xcuserdata/")||p.StartsWith("xcuserdata/")||p.EndsWith(".p12")||p.EndsWith(".mobileprovision")||
+                p.EndsWith(".provisionprofile")||p.EndsWith(".pem")||p.EndsWith(".key")||p.EndsWith(".ulf")||p.EndsWith(".env")||p.EndsWith("/.git/config");
+        }
+    }
+}

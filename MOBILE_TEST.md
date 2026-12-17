@@ -1,39 +1,49 @@
-# First native mobile playtest — Build 007
-This is a development preview, not an app store release. Test the small connected city before building the entire map. The exact home and actual helicopter flight are subsequent phases.
+# Build 008 — First native phone test (Windows Unity + GitHub Mac)
+**Do not publish either draft until the owner reviews all contents.** This plan keeps the original GLBs/prefabs on the Windows computer and uses that exact local asset set. It does not require a Mac, Unity credentials in GitHub, an Apple paid developer account for the intended Sideloadly development test, or publishing the generated Xcode source. Xcode compatibility and signing still need to be tested.
 
-## Step 1 — establish a working editor baseline
-- In GitHub Desktop, fetch/pull build-001/foundation. Preserve your imported GLBs, calibrated prefabs and generated controllers.
-- Stop Unity Play, let scripts compile, then TBC Tools > Open Build 007 - Downtown & Waterfront.
-- Confirm the coupe, traffic models, F strike, bag reward and civilian/officer gait. Drive past the former west edge to the Poplar safehouse. Use Q at the cyan pad. Optional: activate staged helicopter preview with Legacy Models step 6.
-- Press K to inspect the touch overlay. P cycles Performance / Balanced / Quality; L day/night. Confirm both daytime and nighttime.
-- Capture any red Console errors before moving to device builds.
+## A. Pull Build 008
+1. Stop Play. In GitHub Desktop select TBC-Unleashed-Unity on build-001/foundation, Fetch origin, Pull origin. Keep every local imported GLB, calibrated prefab and controller.
+2. Return to Unity. Let it compile. TBC Tools > Open Build 008 - Downtown & Waterfront, Play, then Stop. Verify the game and helicopter preview still show your original models.
+3. The Android and iOS menu preflight tells you which of 10 model slots are present. Missing slots use fallbacks. Do not discard any local changes or commit all imported models to the public repo blindly.
 
-## Step 2 — fastest Android test from Windows
-1. Unity Hub: verify Android Build Support, Android SDK & NDK Tools and OpenJDK for this editor.
-2. In Unity, File > Build Profiles, select Android, activate the profile. Keep the original project settings unless required; test preview identity is separate.
-3. Stop Play and choose TBC Tools > Build Android test APK.
-4. Expected output from this project root: Builds/Build007/Build007.apk. Wait for "Build succeeded"; if errors occur, do not assume an APK was produced.
-5. Install the actual APK on a compatible Android device with USB debugging/ADB or transfer the APK and approve installation. Test both scenes. Do not use a previous Three.js release as proof of native Unity gameplay.
-6. If the old tablet is incompatible, use a supported Android phone rather than spending the whole phase on that device.
+## B. First Android APK (optional if only an iPhone is available)
+1. Unity Hub: confirm Android Build Support, Android SDK & NDK Tools and OpenJDK.
+2. In Unity: File > Build Profiles > Android > Switch Platform (or activate profile).
+3. Stop Play. TBC Tools > Build Android test APK. Wait until the Console reports Build succeeded.
+4. Install the resulting APK on a compatible device:
 
-## Step 3 — iPhone 14 Pro Max
-1. Ensure iOS Build Support is installed and activate the iOS build profile.
-2. TBC Tools > Export iOS Xcode project writes Builds/Build007/iOS. This can be generated on Windows.
-3. Build the exported project with a compatible Xcode installation on macOS, or configure a licensed cloud Unity/macOS CI build. A compatible SDK, signing and provisioning are required; the exported folder isn't an IPA. Verify the older iMac can support the required tools before investing time. No credentials in GitHub source, logs or build artifacts.
-4. Test on your phone using Xcode device deployment or a properly signed test IPA, following your signing method.
-5. Do not commit local native build folders or automatically publish them as releases. Once local native build/signing works, configure repeatable CI and downloadable test releases.
+   E:\UNITY GAMES\TBC-Unleashed-Unity\Builds\Build008\Build008.apk
 
-## Test matrix
-- Open world and Edison scenes launch. Portrait is not supported in this preview; inspect landscape safe area on both device orientations.
-- Two fingertips: hold move stick, steer camera, strike; repeat jump and sprint. Enter/exit, accelerate/reverse, brake and steering. Confirm on-screen controls match their hit areas.
-- Compare Performance (30 target FPS), Balanced (60 target FPS) and Quality (60 target FPS) at daylight/night. Record achieved FPS, severe frame drops, heat, battery drain and memory/crashes during a 15-minute drive. Targets are not guarantees.
-- Test walking near traffic and houses; safehouse Q, garage, repair and harbor delivery.
-- Confirm fourth strike returns to normal movement. Look for frozen/drifting arms, feet or animation errors. Report with screenshot or short video.
-- Verify original vehicle and character visuals on device; source assets must be in the build via their local Resources prefabs. If the helicopter visual is absent, use optional stage/activate menu.
-- Keep Performance selected for first smoke test; raise preset only when stable.
+   There is no upload required. If the old tablet is incompatible, use a supported Android phone or prioritize the iPhone.
 
-## Next work
-008: early native QA and resolution, draw-call/mesh/texture tuning.
-009–010: accurately recreate owner-provided safehouse asset, garage persistence, flyable helicopter using verified independent rotor meshes, landing and flight UI.
-011–013: georeferenced district imports using QGIS source road/elevation/building/shoreline data; streaming/chunking, bridge and landmark models, traffic and pedestrian paths. Preserve real geographic assets and use LODs. Add places in playable connected sections; avoid importing the full city as one unoptimized mesh.
-Later: enterable interiors, real animation library, additional missions, vehicles, menu/audio, optimization, signing and repeatable CI. Dates and build numbers depend on test results and asset readiness.
+## C. First iOS IPA — free standard GitHub Mac runner
+1. Unity Hub: verify iOS Build Support. In Unity: File > Build Profiles > iOS > Switch Platform/activate. Stop Play. TBC Tools > Export iOS Xcode project. Unity exports the active local project including imported models and writes the build identity manifest to the export. If an older Build 008 export exists, move that folder aside instead of deleting it.
+2. After the successful export, select TBC Tools > Mobile test > Package iOS handoff for GitHub Mac. Confirm the package and review reuse rights. It opens the folder:
+
+   E:\UNITY GAMES\TBC-Unleashed-Unity\Builds\Build008
+
+   It contains:
+   - Build008-iOS-Xcode.zip
+   - Build008-iOS-Xcode.sha256
+   - iOS/ (local Xcode source, do not commit)
+
+   Do not upload if the export includes any asset you cannot share with the build service. Do not include credentials or signing files. Each ZIP must be below GitHub's 2 GiB per-release-asset limit.
+
+3. In the **officialclepto/tbc-unleashed-unity** GitHub repository, open Releases > Draft a new release. Choose/create a tag named exactly `unity-build008-handoff`, target `build-001/foundation`. Release title can be "Build 008 Xcode handoff — DO NOT PUBLISH". Attach ONLY the two files above. Click **Save draft**, not Publish. Draft input is visible to repository maintainers rather than public readers. Do not upload the entire Unity project.
+4. On GitHub Actions, open "Build 008 — native iOS handoff". The first preview-branch push starts a job; it intentionally reports a waiting-for-handoff error until the two files are saved. Use **Re-run failed jobs** after uploading them. If the first run was never triggered, commit a small change to the workflow from the preview branch, which triggers the push event. The Run workflow button may not be available because the main branch is intentionally untouched.
+5. The standard GitHub macOS runner downloads the draft files using its repository token, checks SHA256, validates paths and export identity, builds a real unsigned device app with Xcode, checks the arm64 executable and UnityFramework and packages it. It creates a **separate draft test release** with `Build008-iOS-unsigned.ipa` and its checksum. It never publishes the ZIP or the IPA. If permissions or SDK/toolchain fail, report the error; do not add Apple or Unity passwords.
+6. On GitHub > Releases, open the new **TBC Unleashed Unity Build 008 — iOS test** draft. Download the IPA. In Sideloadly on Windows select this IPA, connected iPhone 14 Pro Max and your existing local signing method. No Apple ID password is required by GitHub or by ChatGPT. Sideloadly signs locally; you may need iOS Developer Mode and to trust the developer profile. The unsigned IPA is not installable until signed.
+7. If it works, remove the draft handoff after confirming the result, or keep it unpublished for troubleshooting. Only publish a reviewed output release when you intentionally want other people to download it; NEVER publish handoff source. APK can be attached to the reviewed output draft later.
+
+## Device test and feedback
+- Run Performance first (fresh mobile default, 30 FPS target); after 5-10 minutes try Balanced then Quality (60 FPS targets).
+- Record launch success, FPS, graphics artifacts, heat, crashes, controls with two fingers, safe-area HUD, camera, car direction and brake, NPC walking, F-equivalent STRIKE and both maps.
+- Record the device type and OS version; test 15 minutes of continuous driving and walking. Actual measured performance may differ from the targets.
+- Report a screenshot/video and any red Unity Console/Android logcat/Xcode error lines.
+- Verify the local assets appear, including parked helicopter. Neither helicopter flight nor visible vehicle damage nor new pedestrian vehicle collisions is promised by this pipeline.
+- If the full cloud Unity build path is desired later, first review the Unity license activation approach, exact editor availability, importer package manifest, and approved model/LFS access. Do not paste secrets into chat or Git.
+
+## Next gameplay work
+009–010: helicopter enter/exit, flight controls, landing and collision; proper pedestrian vehicle contacts; hit reactions, better fighting animation assets, visible vehicle damage and accurate safehouse using owner references; prioritize based on device test.
+011–013: QGIS georeferenced road/elevation/building/shoreline data and streaming, bridge/landmark integration, expanded neighborhoods and optimized props.
+Further: enterable structures, missions, vehicle systems, UI/audio, asset polish, repeatable native CI. Build numbers depend on results and assets.

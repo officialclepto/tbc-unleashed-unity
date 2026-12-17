@@ -24,8 +24,8 @@ namespace TBC.Preview
             Condition=Root.gameObject.AddComponent<VehicleCondition>();
             var visual=stage.Group("Native car body",Vector3.zero,Root);
             var source=Resources.Load<GameObject>(Variant==0?"Vehicles/Coupe":"Vehicles/Traffic"+Variant);
-            float radius=.34f;
-            if(source&&LegacyVehicleVisual.TryBuild(source,visual,Variant,stage,out var steering,out var roll,out radius,out _)){
+            float radius=.34f;Transform[] steering=null,roll=null;
+            if(source&&LegacyVehicleVisual.TryBuild(source,visual,Variant,stage,out steering,out roll,out radius,out _)){
                 // Traffic variants in Build009 need a 180-degree visual correction; apply to body and axle layout,
                 // but calculate physical axle locations from canonical positions below.
                 if(Variant!=0)visual.localRotation=Quaternion.Euler(0,180,0);

@@ -84,7 +84,7 @@ namespace TBC.Preview
         void RangeResults(Rect safe){
             front.Paint(safe,new Color(.01f,.03f,.05f,.83f));float x=safe.center.x-214,y=safe.center.y-125;
             front.Paint(new Rect(x,y,428,250),front.Ink,12);
-            Center(new Rect(x,y+18,428,26),"VOLT RANGE     /     TIME UP",15,front.Mint);
+            Center(new Rect(x,y+18,428,26),"DEADSHOT     /     TIME UP",15,front.Mint);
             Center(new Rect(x,y+45,428,62),rangePoints.ToString("N0")+" PTS",38,Color.white);
             Center(new Rect(x,y+114,428,28),$"{targets} HITS     /     {totalShots} SHOTS     /     BEST {rangeBest:N0}",14,front.Gold);
             if(front.Button(new Rect(x+20,y+174,188,47),"RETRY",true))StartSession(7);
@@ -102,26 +102,39 @@ namespace TBC.Preview
                 }
             }
             if(!rangeActive){
-                var radar=new Rect(16,16,131,131);front.Paint(new Rect(12,12,139,165),ink,8);
-                DrawMap(radar,false);Center(new Rect(14,148,135,26),signalActive?"RING   /   NEXT":"MAP    /    JOBS",12,mint);
-                if(!signalActive&&front.Hit(new Rect(12,12,139,165))){menu=true;SyncPause(true);}
-                front.Paint(new Rect(158,12,152,46),ink,6);
-                front.Text(new Rect(168,16,134,20),streetName,streetName.Length>=16?10:13,white);
-                front.Text(new Rect(168,35,136,18),climate.Clock+"    /    "+climate.Label,11,front.Fog);
+                var radar=new Rect(19,16,116,116);
+                front.Paint(new Rect(10,9,134,134),new Color(.015f,.04f,.07f,.88f),67);
+                OverdriveArt041.Draw(new Rect(4,3,146,146),"UI/maprim");
+                DrawMap(radar,false);
+                if(!signalActive&&front.Hit(new Rect(9,9,134,134))){menu=true;SyncPause(true);}
+                var card=new Rect(12,149,198,52);
+                front.Paint(card,ink,8);
+                front.Text(new Rect(22,151,178,23),signalActive?"TBC ROYAL":"FREE ROAM",17,mint);
+                front.Text(new Rect(22,175,178,21),streetName,streetName.Length>20?10:12,white);
+                if(!signalActive)front.Text(new Rect(19,204,194,20),climate.Clock+"  /  "+climate.Label,11,front.Fog);
             }
-            float left=rangeActive?14:158,top=rangeActive?12:65;
-            if(front.Button(new Rect(left,top,73,34),"PAUSE")){frontOpen=true;front.Settings=false;SyncPause(true);}
-            if(front.Button(new Rect(left+79,top,73,34),Racing||Competitive?"RETRY":"RESET"))Restart();
+            DrawUtility041(safe);
             if(!rangeActive){
-                front.Paint(new Rect(right-195,12,195,74),ink,8);
-                front.Text(new Rect(right-182,15,130,26),signalActive?signal.Kills+" OUT":$"${progress.Credits:N0}",19,white);
-                front.Text(new Rect(right-80,15,68,26),mode==Mode.Car?"CHASSIS":$"{health:0} HP",11,front.Fog,TextAnchor.MiddleRight);
+                var status=new Rect(mid-172,5,344,48);
+                if(!OverdriveArt041.Draw(status,"UI/status",ScaleMode.StretchToFill))front.Paint(status,ink,9);
                 float healthValue=mode==Mode.Car?car.Condition.Health:health;
-                Meter(new Rect(right-181,46,167,7),healthValue/100,healthValue>30?mint:red);
-                Meter(new Rect(right-181,61,167,5),signalActive?signalArmor/100:mode==Mode.Car?car.Fuel/100:stamina/100,signalActive?new Color(.30f,.68f,.97f):amber);
-            }
+                OverdriveArt041.Icon(new Rect(status.x+13,11,31,31),"cash");
+                front.Text(new Rect(status.x+47,9,95,21),signalActive?signal.Kills+" OUT":$"$"+progress.Credits.ToString("N0"),17,white);
+                front.Text(new Rect(status.x+47,30,95,16),signalActive?"ELIMINATIONS":"CASH",9,front.Fog);
+                OverdriveArt041.Icon(new Rect(status.x+142,11,28,28),"health");
+                front.Text(new Rect(status.x+172,9,77,23),$"{healthValue:0} "+(mode==Mode.Car?"%":"HP"),14,white);
+                Meter(new Rect(status.x+171,34,66,6),healthValue/100,red);
+                OverdriveArt041.Icon(new Rect(status.x+247,10,28,30),signalActive?"armor":"sprint");
+                front.Text(new Rect(status.x+277,9,66,21),signalActive?$"{signalArmor:0} AP":mode==Mode.Car?$"{car.Fuel:0}%":$"{stamina:0}%",13,white);
+                Meter(new Rect(status.x+276,34,57,6),signalActive?signalArmor/100:mode==Mode.Car?car.Fuel/100:stamina/100,mint);
+                var profile=new Rect(right-227,8,181,75);front.Paint(profile,ink,8);
+                OverdriveArt041.Icon(new Rect(profile.x+8,profile.y+10,50,50),"profile");
+                front.Text(new Rect(profile.x+62,profile.y+8,113,24),"CLEPTO",17,white);
+                front.Text(new Rect(profile.x+62,profile.y+34,113,20),"PORT HURON",11,front.Fog);
+                if(people.Wanted>0)front.Text(new Rect(profile.x+62,profile.y+53,113,18),people.Status,10,red);
+            }else if(front.Button(new Rect(12,12,83,34),"RETRY"))StartSession(7);
             if(mode==Mode.Foot){
-                var panel=new Rect(right-195,rangeActive?12:93,195,61);
+                var panel=new Rect(right-228,rangeActive?12:90,182,61);
                 front.Paint(panel,ink,8);
                 front.Text(new Rect(panel.x+13,panel.y+4,124,24),gear.Label.ToUpperInvariant(),15,white);
                 front.Text(new Rect(panel.xMax-76,panel.y+5,64,22),gear.Mode.ToUpperInvariant(),11,amber,TextAnchor.MiddleRight);
@@ -130,22 +143,22 @@ namespace TBC.Preview
                 if(gear.Reloading)Meter(new Rect(panel.x+10,panel.yMax-7,175,3),gear.ReloadPhase,amber);
                 if(front.Hit(panel)&&!people.SparringActive&&!batting&&inside<0){loadout=true;SyncPause(true);}
             }else if(InVehicle){
-                front.Paint(new Rect(right-195,93,195,64),ink,8);
+                front.Paint(new Rect(right-228,90,182,64),ink,8);
                 float mph=(mode==Mode.Car?car.Speed:heli.Speed)*2.23694f;
-                front.Text(new Rect(right-183,93,70,43),mph.ToString("000"),30,white);
-                front.Text(new Rect(right-115,97,102,32),mode==Mode.Car?(car.ForwardSpeed<-.8f?"R   /   MPH":"D   /   MPH"):$"{heli.Altitude:0} m ALT",13,mint,TextAnchor.MiddleRight);
-                front.Text(new Rect(right-182,130,172,21),mode==Mode.Flight?"FLIGHT    /    MPH":car.Fuel<.01f?"EMPTY TANK":$"FUEL  {car.Fuel:0}%",11,amber);
+                front.Text(new Rect(right-215,90,70,43),mph.ToString("000"),30,white);
+                front.Text(new Rect(right-146,94,102,32),mode==Mode.Car?(car.ForwardSpeed<-.8f?"R   /   MPH":"D   /   MPH"):$"{heli.Altitude:0} m ALT",13,mint,TextAnchor.MiddleRight);
+                front.Text(new Rect(right-215,127,172,21),mode==Mode.Flight?"FLIGHT    /    MPH":car.Fuel<.01f?"EMPTY TANK":$"FUEL  {car.Fuel:0}%",11,amber);
             }
             if(Competitive||hasWaypoint||job>=0||inside>=0){
-                var task=new Rect(mid-160,12,320,60);front.Paint(task,ink,8);
+                var task=new Rect(mid-160,57,320,53);front.Paint(task,ink,8);
                 string title,goal;
                 if(signalActive){
                     bool outside=ZoneDistance>signal.Radius;
-                    title=$"LAST SIGNAL    /    {signal.Alive} ALIVE";
+                    title=$"TBC ROYAL    /    {signal.Alive} ALIVE";
                     goal=outside?$"MOVE IN    /    {ZoneDistance-signal.Radius:0} m TO SAFETY":$"{(signal.Closing?"CLOSING":"NEXT RING")}   {signal.Seconds:0} s     /     RADIUS  {signal.Radius:0} m";
-                    if(Dropping)goal=dropPhase==DropPhase.Aircraft?"JUMP / USE TO DEPLOY":"GLIDE TO DRY LAND";else goal+="  /  ARMOR "+signalArmor.ToString("0");
-                    Meter(new Rect(mid-146,65,292,3),signal.Radius/LastSignalRules.InitialRadius,outside?red:mint);
-                    if(Time.time<signalNoticeUntil)Center(new Rect(mid-174,75,348,26),signalNotice,12,white);
+                    if(Dropping)goal=dropPhase==DropPhase.Aircraft?"JUMP / USE TO EXIT AIRCRAFT":$"{player.position.y:0} m  •  {(dropPhase==DropPhase.Freefall?"JUMP TO OPEN CHUTE":"STEER TO DRY LAND")}";else goal+="  /  ARMOR "+signalArmor.ToString("0");
+                    Meter(new Rect(mid-146,105,292,3),signal.Radius/LastSignalRules.InitialRadius,outside?red:mint);
+                    if(Time.time<signalNoticeUntil)Center(new Rect(mid-174,113,348,26),signalNotice,12,white);
                     if(!Dropping&&(Time.time<warningUntil||outside)){
                         Vector3 toward=Time.time<warningUntil?incoming-Focus:signalCore-Focus;
                         float a=Vector3.SignedAngle(Quaternion.Euler(0,yaw,0)*Vector3.forward,Flat(toward),Vector3.up)*Mathf.Deg2Rad;
@@ -156,12 +169,12 @@ namespace TBC.Preview
                     }
                 }else if(rangeActive){
                     float seconds=drillStart<0?45:Mathf.Max(0,45-Time.time+drillStart);
-                    title=$"VOLT RANGE      {seconds:0.0} s";goal=$"{rangePoints:N0} PTS    /    {targets} HITS    /    {streak} STREAK";
-                    Meter(new Rect(mid-146,65,292,3),seconds/45,mint);
+                    title=$"DEADSHOT      {seconds:0.0} s";goal=$"{rangePoints:N0} PTS    /    {targets} HITS    /    {streak} STREAK";
+                    Meter(new Rect(mid-146,105,292,3),seconds/45,mint);
                 }else if(Racing){
                     title=$"AFTERGLOW     {Elapsed:0.00} s";
                     goal=$"GATE  {gateIndex+1} / {gates.Count}     {Flat(waypoint-Focus).magnitude:0} m    +{runPenalty:0} s";
-                    Meter(new Rect(mid-146,65,292,3),(float)gateIndex/gates.Count,mint);
+                    Meter(new Rect(mid-146,105,292,3),(float)gateIndex/gates.Count,mint);
                     if(OnGrid)Center(new Rect(mid-55,111,110,81),Mathf.CeilToInt(startAt-Time.time).ToString(),60,amber);
                     else{
                         var to=Flat(waypoint-Focus);
@@ -181,15 +194,15 @@ namespace TBC.Preview
                 Center(new Rect(task.x,task.y+29,task.width,19),goal,12,amber);
             }
             if(outcomeUntil>Time.time){
-                front.Paint(new Rect(mid-192,87,384,44),ink,7);
-                Center(new Rect(mid-192,87,384,44),outcome,18,amber);
+                front.Paint(new Rect(mid-192,149,384,44),ink,7);
+                Center(new Rect(mid-192,149,384,44),outcome,18,amber);
             }
             if(people.Wanted>0){
-                var alert=new Rect(mid-101,Racing?125:77,202,28);front.Paint(alert,ink,6);Center(alert,people.Status,12,red);
+                var alert=new Rect(mid-101,143,202,28);front.Paint(alert,ink,6);Center(alert,people.Status,12,red);
                 if(people.ArrestProgress>0){Meter(new Rect(alert.x,alert.yMax-3,alert.width,4),people.ArrestProgress,red);Meter(new Rect(alert.x,alert.yMax+4,alert.width,5),people.EscapeProgress,mint);}
             }
             if(mode==Mode.Foot&&people.Target){
-                float y=people.Wanted>0?110:hasWaypoint?79:14;
+                float y=people.Wanted>0?178:hasWaypoint?119:75;
                 var opponent=new Rect(mid-117,y,234,47);front.Paint(opponent,ink,8);
                 bool counter=people.CounterWindow>Time.time,threat=people.Threat>0;
                 Center(new Rect(opponent.x,y+2,234,26),counter?"COUNTER NOW":threat?"GUARD":people.TargetState,14,counter?mint:threat?red:white);
@@ -215,9 +228,10 @@ namespace TBC.Preview
             }
             if(lastToast!=message){lastToast=message;toastUntil=Time.time+3.6f;}
             if(Time.time<toastUntil){
-                var toast=new Rect(mid-166,safe.yMax-79,332,46);
+                var toast=new Rect(mid-166,safe.yMax-114,332,46);
                 front.Paint(toast,ink,7);front.Text(new Rect(toast.x+8,toast.y+1,316,44),message,13,white,TextAnchor.MiddleCenter,false,true);
             }
+            if(showTouch){DrawHotbar041(safe);if(mode==Mode.Foot&&!Competitive&&!Dropping&&front.Button(new Rect(30,safe.yMax-210,140,30),input.SprintLock?"SPRINT LOCK ON":"SPRINT LOCK",input.SprintLock))input.SprintLock=!input.SprintLock;}
             if(!showTouch){
                 var strip=new Rect(12,safe.yMax-26,safe.width-24,22);front.Paint(strip,ink,5);
                 string help=mode==Mode.Car?"WASD drive     Space brake     T handbrake     V view     E exit     R retry":

@@ -4,8 +4,8 @@ namespace TBC.Preview
     // Shared, safe-area canvas for the title, driving instruments and loadout.
     public sealed class SurveyFrontEnd : System.IDisposable
     {
-        readonly Texture2D background=Resources.Load<Texture2D>("Branding/MenuBackground");
-        readonly Texture2D logo=Resources.Load<Texture2D>("Branding/Logo");
+        readonly Texture2D background=OverdriveArt041.Get("Brand/Menu")??Resources.Load<Texture2D>("Branding/MenuBackground");
+        readonly Texture2D logo=OverdriveArt041.Get("Brand/Logo")??Resources.Load<Texture2D>("Branding/Logo");
         readonly Texture2D icon=Resources.Load<Texture2D>("Branding/AppIcon");
         public readonly Color Ink=new Color(.023f,.043f,.068f,.93f),Mint=new Color(.31f,.94f,.84f),
             Gold=new Color(1f,.68f,.23f),Fog=new Color(.71f,.80f,.85f),Slate=new Color(.085f,.14f,.185f,.94f);
@@ -40,13 +40,13 @@ namespace TBC.Preview
             Text(r,label,Mathf.Clamp(Mathf.RoundToInt(r.height*.35f),11,17),primary?Ink:Color.white,TextAnchor.MiddleCenter);
             return hit;
         }
-        bool EventCard(Rect r,string no,string name,string details,Color accent){
+        bool EventCard(Rect r,string iconKey,string name,string details,Color accent){
             bool hit=Hit(r);bool hot=r.Contains(Event.current.mousePosition);
-            Paint(r,hot?Slate:Ink,9);
-            Paint(new Rect(r.x,r.y+13,3,r.height-26),accent,1);
-            Text(new Rect(r.x+16,r.y,42,r.height),no,22,accent);
-            Text(new Rect(r.x+61,r.y+6,r.width-81,26),name,18,Color.white);
-            Text(new Rect(r.x+61,r.y+30,r.width-68,22),details,12,Fog,TextAnchor.MiddleLeft,false);
+            Paint(r,new Color(.02f,.07f,.10f,hot?.97f:.87f),9);Paint(new Rect(r.x,r.y+8,4,r.height-16),accent,2);
+            OverdriveArt041.Icon(new Rect(r.x+12,r.y+5,49,r.height-10),iconKey);
+            Text(new Rect(r.x+72,r.y+5,r.width-100,27),name,20,Color.white);
+            Text(new Rect(r.x+72,r.y+32,r.width-90,23),details,12,Fog,TextAnchor.MiddleLeft,false);
+            Text(new Rect(r.xMax-26,r.y,23,r.height),"›",25,accent,TextAnchor.MiddleCenter);
             return hit;
         }
         public int Draw(Rect r,bool pause,string quality,string climate,string clock,bool auto,bool touch,System.Action changeQuality,System.Action changeWeather,System.Action changeTime,System.Action changeAuto,System.Action changeTouch,bool aimAssist=false,string fireStyle="MANUAL",System.Action toggleAssist=null,System.Action cycleFireStyle=null){
@@ -79,26 +79,25 @@ namespace TBC.Preview
                 if(toggleAssist!=null&&Button(new Rect(panel.x,panel.y-90,390,38),"AIM ASSIST / "+(aimAssist?"ON":"OFF")))toggleAssist();
                 if(cycleFireStyle!=null&&Button(new Rect(panel.x,panel.y-45,390,38),"FIRE MODE / "+fireStyle))cycleFireStyle();
             }else{
-                if(Button(new Rect(x,y,w,52),pause?"RESUME":"PLAY DOWNTOWN",true))return pause?4:0;
-                Text(new Rect(x,y+66,w,25),"NEW START",12,Fog);
-                if(Button(new Rect(x,y+97,166,40),pause?"DOWNTOWN":"NIGHT SHIFT"))return pause?0:3;
-                if(Button(new Rect(x+174,y+97,166,40),"POPLAR HOME"))return 1;
-                if(Button(new Rect(x,y+145,166,40),"SOUTH PARK"))return 2;
-                if(Button(new Rect(x+174,y+145,166,40),pause?"NIGHT SHIFT":"SETTINGS")){if(pause)return 3;Settings=true;}
-                if(pause&&Button(new Rect(x,y+195,w,38),"SETTINGS"))Settings=true;
-                float right=r.xMax-413,top=cy-157;
-                Paint(new Rect(right,top-38,213,28),Ink,6);
-                Text(new Rect(right+12,top-38,193,28),"QUICK START     /     EVENTS",12,Mint);
-                if(EventCard(new Rect(right,top,380,61),"01","Afterglow","Rain • Huron Ave to Edison Pkwy",Gold))return 5;
-                if(EventCard(new Rect(right,top+70,380,61),"02","Pine Grove","Batting • 10-pitch challenge",Mint))return 6;
-                if(EventCard(new Rect(right,top+140,380,61),"03","Volt Range","45 seconds • Seven weapons",Mint))return 7;
-                if(EventCard(new Rect(right,top+210,380,61),"04","Last Signal","Aircraft drop • 15 rivals • Loot & survive",Gold))return 8;
-                if(EventCard(new Rect(right,top+280,380,61),"05","Blue Water Run","Free drive • Both spans at sunset",Mint))return 9;
-                if(pause)Text(new Rect(right,top+342,388,23),"A new session ends this activity.",12,Color.white);
+                if(pause&&Button(new Rect(x,y-3,w,43),"RESUME",true))return 4;
+                float start=y+(pause?50:0);
+                if(Button(new Rect(x,start,w,52),"FREE ROAM     ›",!pause))return 1;
+                var story=new Rect(x,start+65,w,48);
+                Paint(story,new Color(.09f,.13f,.17f,.85f),7);
+                Text(new Rect(x+14,story.y+2,w-24,23),"STORY MODE",17,Fog);
+                Text(new Rect(x+14,story.y+25,w-24,19),"IN DEVELOPMENT  •  Jobs available in free roam",11,Fog,TextAnchor.MiddleLeft,false);
+                if(Button(new Rect(x,start+126,w,38),"SETTINGS"))Settings=true;
+                float right=r.xMax-390,top=cy-143;
+                Text(new Rect(right,top-43,350,33),"MODES",20,Mint);
+                if(EventCard(new Rect(right,top,358,62),"aim","TBC ROYAL","16 entrants • Drop, loot, survive",Gold))return 8;
+                if(EventCard(new Rect(right,top+72,358,62),"rifle","DEADSHOT","Timed range • Weapon mastery",Mint))return 7;
+                if(EventCard(new Rect(right,top+144,358,62),"fists","DA GYM","Cage sparring • Bag training",Mint))return 6;
+                if(EventCard(new Rect(right,top+216,358,62),"carpin","BABY DRIVER","Four cars • Three laps",Gold))return 9;
+                if(pause)Text(new Rect(right,top+287,358,23),"Starting a mode ends this activity.",12,Fog);
             }
             Paint(new Rect(0,r.yMax-36,r.width,36),Ink);
             if(icon)GUI.DrawTexture(new Rect(30,r.yMax-31,26,26),icon,ScaleMode.ScaleToFit);
-            Text(new Rect(icon?69:32,r.yMax-36,420,36),(pause?"PAUSED   /   RIVER CITY":"UNLEASHED     /     040     RIVER CITY")+"     /     "+artStatus,12,Fog);
+            Text(new Rect(icon?69:32,r.yMax-36,420,36),(pause?"PAUSED   /   OVERDRIVE":"UNLEASHED     /     041     OVERDRIVE"),12,Fog);
             Text(new Rect(r.xMax-434,r.yMax-36,400,36),clock+"      "+climate+"      /      "+quality.ToUpperInvariant(),12,Mint,TextAnchor.MiddleRight);
             return -1;
         }

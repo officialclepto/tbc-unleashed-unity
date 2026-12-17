@@ -6,7 +6,7 @@ namespace TBC.Preview
     public sealed class SurveyMap : System.IDisposable
     {
         const int W=768,H=1224;readonly SurveyRoadNetwork net;
-        readonly Texture2D map;readonly Color32[] pixels=new Color32[W*H];
+        readonly Texture2D map;Texture2D circle;Rect lastCircle;float circleTime;readonly Color32[] circlePixels=new Color32[160*160];readonly Color32[] pixels=new Color32[W*H];
         Color32 land=new Color32(22,36,38,255),water=new Color32(15,69,92,255),road=new Color32(91,111,117,255),major=new Color32(172,175,157,255);
         public SurveyMap(SurveyRoadNetwork net){
             this.net=net;map=new Texture2D(W,H,TextureFormat.RGBA32,false){name="Actual survey map",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
@@ -49,7 +49,19 @@ namespace TBC.Preview
         public Vector2 OnWindow(Vector3 p,Rect rect,Rect uv){
             var n=Normalized(p);return new Vector2(rect.x+(n.x-uv.x)/uv.width*rect.width,rect.y+(1-(n.y-uv.y)/uv.height)*rect.height);
         }
-        public void Radar(Rect rect,Rect uv)=>GUI.DrawTextureWithTexCoords(rect,map,uv);
-        public void Dispose(){if(map)Object.Destroy(map);}
+        public void Radar(Rect rect,Rect uv,bool circular=false){
+            if(!circular){GUI.DrawTextureWithTexCoords(rect,map,uv);return;}
+            if(!circle){circle=new Texture2D(160,160,TextureFormat.RGBA32,false){filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};circleTime=-1;}
+            if(Time.unscaledTime>=circleTime&&(lastCircle!=uv||circleTime<0)){
+                circleTime=Time.unscaledTime+.12f;lastCircle=uv;
+                for(int y=0;y<160;y++)for(int x=0;x<160;x++){
+                    float u=(x+.5f)/160,v=(y+.5f)/160;
+                    float d=new Vector2(u-.5f,v-.5f).magnitude;
+                    var c=pixels[Mathf.Clamp(Mathf.RoundToInt((uv.y+v*uv.height)*(H-1)),0,H-1)*W+Mathf.Clamp(Mathf.RoundToInt((uv.x+u*uv.width)*(W-1)),0,W-1)];
+                    c.a=(byte)(255*Mathf.Clamp01((.5f-d)*160));circlePixels[y*160+x]=c;
+                }circle.SetPixels32(circlePixels);circle.Apply(false);
+            }GUI.DrawTexture(rect,circle);
+        }
+        public void Dispose(){if(map)Object.Destroy(map);if(circle)Object.Destroy(circle);}
     }
 }

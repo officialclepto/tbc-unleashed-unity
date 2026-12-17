@@ -18,10 +18,10 @@ namespace TBC.Preview
         static readonly float[] Times={6.45f,12f,17.8f,.5f};
         public string Label=>Labels[WeatherIndex];
         public string Clock=>$"{(int)Hour:00}:{(int)((Hour-(int)Hour)*60):00}";
-        float nextVisual,weatherAge;int timePreset=-1;bool automatic=true;
+        float nextVisual,weatherAge,weatherInterval;int timePreset=-1;bool automatic=true;
         public bool Automatic=>automatic;
         public SurveyClimate(CityVisuals visuals,CityWeather precipitation,DowntownArt art,SurveyWaterfront waterfront){
-            this.visuals=visuals;this.precipitation=precipitation;this.art=art;this.waterfront=waterfront;Apply();
+            this.visuals=visuals;this.precipitation=precipitation;this.art=art;this.waterfront=waterfront;Randomize();Cloud=CloudTargets[WeatherIndex];Wetness=WeatherIndex==2?.55f:0;Snow=WeatherIndex==3?.45f:0;Apply();
         }
         public void NextTime(){
             // Select next named cinematic time; cycle through four times regardless of automatic clock.
@@ -31,11 +31,12 @@ namespace TBC.Preview
             weatherAge=0;WeatherIndex=2;Cloud=.67f;Wetness=.87f;Snow=0;SetHour(19.12f);
         }
         public void SetHour(float value){Hour=Mathf.Repeat(value,24);Apply();}
-        public void NextWeather(){WeatherIndex=(WeatherIndex+1)%4;weatherAge=0;}
-        public void ToggleAuto(){automatic=!automatic;weatherAge=0;}
+        public void NextWeather(){automatic=false;WeatherIndex=(WeatherIndex+1)%4;weatherAge=0;}
+        public void Randomize(){if(!automatic)return;WeatherIndex=Random.Range(0,Labels.Length);weatherInterval=Random.Range(95f,240f);weatherAge=0;}
+        public void ToggleAuto(){automatic=!automatic;weatherAge=0;if(automatic)Randomize();}
         public void Tick(float dt){
             Hour=Mathf.Repeat(Hour+dt/60f,24f);
-            if(automatic){weatherAge+=dt;if(weatherAge>210){NextWeather();}}
+            if(automatic){weatherAge+=dt;if(weatherAge>weatherInterval){int old=WeatherIndex;Randomize();if(WeatherIndex==old)WeatherIndex=(old+Random.Range(1,4))%4;}}
             float cloudTarget=CloudTargets[WeatherIndex];
             Cloud=Mathf.MoveTowards(Cloud,cloudTarget,dt*.12f);
             Wetness=Mathf.MoveTowards(Wetness,WeatherIndex==2?1f:Snow>.10f?.24f:0,dt*(WeatherIndex==2?.11f:.009f));

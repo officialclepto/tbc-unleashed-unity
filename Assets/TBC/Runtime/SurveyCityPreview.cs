@@ -50,7 +50,7 @@ namespace TBC.Preview
             if(hit){hitUntil=Time.time+.18f;downHit=down;headHit=gear.HeadHit;audio.Contact();}
         }
         Vector3 movement;
-        bool Paused=>frontOpen||menu||garage||loadout||rangeDone||signalDone;
+        bool Paused=>frontOpen||menu||garage||loadout||phone041||gymSelect041||gymDone041||raceDone041||rangeDone||signalDone;
         bool ArmedOutside=>mode==Mode.Foot&&inside<0&&gear.Armed&&!people.SparringActive&&!people.Restrained;
         void SyncPause(bool pause){
             if(pause==pauseApplied)return;
@@ -61,7 +61,7 @@ namespace TBC.Preview
         void Equip(int slot){
             if(signalActive&&!SignalHasKit(slot)){message="Find that kit in a gold supply case first.";return;}
             if(rangeActive&&slot==0){message="Choose a firearm for this event.";return;}
-            if(mode!=Mode.Foot||people.SparringActive||batting||hockey040){message="Finish the sparring round first.";return;}
+            if(mode!=Mode.Foot||people.SparringActive||batting||hockey040||gym041){message="Finish the sparring round first.";return;}
             if(!gear.Select(slot)){message="Unlock the expanded Volt armory for $220.";return;}
             triggerBuffer=0;focusAim=false;people.Unlock();strikeQueuedUntil=attackEnd=0;hitDone=true;
             input.Armed=gear.Armed;message=gear.Label;if(!gear.Armed){crouched=false;slideUntil=0;avatar.ReleaseCombat();}
@@ -107,8 +107,8 @@ namespace TBC.Preview
             routeArrow=stage.Group("Street route checkpoint",Vector3.zero);stage.Part("Route guide",PrimitiveType.Sphere,Vector3.up*1.6f,Vector3.one*.65f,new Color(.16f,.86f,.81f),false,routeArrow);routeArrow.gameObject.SetActive(false);
             showTouch=Application.isMobilePlatform;lastSafe=spawn;world.Tick(spawn,false,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             cam.transform.position=player.position-player.forward*5+Vector3.up*2;
-            cam.transform.LookAt(player.position+Vector3.up*1.22f);SyncPause(true);
-            Debug.Log("TBC Build 040 River City | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
+            cam.transform.LookAt(player.position+Vector3.up*1.22f);splashStart041=Time.unscaledTime;SyncPause(true);
+            Debug.Log("TBC Build 041 Overdrive | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
         }
         Vector3 FindOpen(Vector3 p,float clearance){
             for(int radius=9;radius<120;radius+=5)for(int a=0;a<20;a++){
@@ -128,10 +128,10 @@ namespace TBC.Preview
             float dt=Mathf.Min(Time.deltaTime,.06f);impactShake=Mathf.MoveTowards(impactShake,0,dt*3);damageFlash=Mathf.MoveTowards(damageFlash,0,dt*1.5f);fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.deltaTime),dt*2);
             fireTap=fireHeld=guarding=false;
             Capture(Application.isFocused&&!Application.isMobilePlatform&&ArmedOutside&&!Paused&&Mouse.current!=null&&Keyboard.current?.leftAltKey.isPressed!=true);
-            input.Practice=Competitive&&!Dropping;input.Poll(mode==Mode.Car,mode==Mode.Flight,Paused||rangeDone);
+            input.Practice=(Competitive&&!Dropping)||race041;input.NearVehicle=mode==Mode.Foot&&!Competitive&&!gym041&&inside<0&&(Vector3.Distance(player.position,car.Root.position)<3.6f||Vector3.Distance(player.position,heli.Root.position)<4.8f);input.NearDoor=mode==Mode.Foot&&!Competitive&&!gym041&&(inside>=0||Vector3.Distance(Flat(player.position),locations.Places[1].Marker)<8||Vector3.Distance(Flat(player.position),locations.Places[2].Marker)<8);input.Deploying=Dropping;input.Poll(mode==Mode.Car,mode==Mode.Flight,Paused||rangeDone);
             var keyboard=Keyboard.current;
             if(keyboard!=null){
-                if(keyboard.escapeKey.wasPressedThisFrame&&started){if(loadout||menu||garage){loadout=menu=garage=false;}
+                if(keyboard.escapeKey.wasPressedThisFrame&&started){if(loadout||menu||garage||phone041){loadout=menu=garage=phone041=false;}
                     else if(front.Settings)front.Settings=false;
                     else frontOpen=!frontOpen;}
                 if(!frontOpen&&!loadout&&!Competitive&&keyboard.tabKey.wasPressedThisFrame){menu=!menu;garage=false;}
@@ -145,6 +145,7 @@ namespace TBC.Preview
             if(Paused||rangeDone)return;
             if(input.Pressed(5)){climate.NextTime();message="Time: "+climate.Clock;}
             climate.Tick(dt);night=climate.Night;
+            if(gym041){TickGym041(dt);return;}if(race041){TickRace041(dt);return;}
             if(input.Pressed(6)){Restart();return;}
             if(batting){TickBaseball(dt);return;}
             if(hockey040){TickHockey040(dt);return;}
@@ -224,7 +225,8 @@ namespace TBC.Preview
             if(job==4&&jobStep==1&&mode==Mode.Flight&&Vector3.Distance(Flat(focus),locations.Places[3].Road)<30&&heli.Altitude>10){airLeg=true;NextJob();}
         }
         void FixedUpdate(){
-            if(signalActive||car==null||input==null||Paused)return;
+            if(signalActive||gym041||car==null||input==null||Paused)return;
+            if(race041){car.Tick(input.Move,Time.time>=raceStart041,Time.time<raceStart041||input.IsHeld(1),false,Time.fixedDeltaTime,input.IsHeld(8));TickRaceRivals041(Time.fixedDeltaTime);return;}
             car.Tick(input.Move,mode==Mode.Car&&!OnGrid,OnGrid||input.IsHeld(1),climate!=null&&climate.Slippery,Time.fixedDeltaTime,input.IsHeld(8));
             traffic?.Tick(Focus,Time.fixedDeltaTime,visuals!=null&&visuals.AllowAuxiliaryLights,people!=null?people.Wanted:0);
         }
@@ -278,7 +280,7 @@ namespace TBC.Preview
             if(!wantsStrike&&target&&input.Pressed(1)&&Time.time>=evadeReady&&Time.time>=attackEnd&&stamina>=16&&motor.isGrounded){
                 evadeDirection=direction.sqrMagnitude>.04f?direction.normalized:-player.forward;evadeUntil=Time.time+.28f;evadeReady=Time.time+.85f;stamina-=16;message="Quick step";
             }
-            if(ArmedOutside&&input.Pressed(11)&&motor.isGrounded){
+            if(mode==Mode.Foot&&inside<0&&input.Pressed(11)&&motor.isGrounded){
                 if(!crouched&&Time.time>=slideReady&&input.IsHeld(2)&&direction.sqrMagnitude>.3f){
                     crouched=true;slideDirection=direction.normalized;slideUntil=Time.time+.58f;slideReady=Time.time+1.6f;
                 }else if(!crouched)crouched=true;
@@ -471,6 +473,7 @@ namespace TBC.Preview
         }
         void LateUpdate(){
             if(!cam||player==null||Paused||rangeDone)return;
+            if(gym041)gymAvatar041?.LatePose();
             if(signalActive&&dropPhase==DropPhase.Aircraft&&transport){
                 var aircraftFocus=transport.position+Vector3.up*.5f;
                 var aircraftCamera=aircraftFocus-transport.forward*23+transport.right*10+Vector3.up*9;
@@ -506,8 +509,20 @@ namespace TBC.Preview
             // The pose, hand socket and camera now all describe the same rendered frame.
             Transform softTarget=null;
             if(ArmedOutside&&(gear.Assist||gear.FireStyle==2)){
-                if(signalActive){foreach(var rival in rivals)if(rival!=null&&rival.hp>0&&rival.motor.enabled&&gear.TargetInView(rival.root)){softTarget=rival.root;break;}}
+                if(signalActive){
+                    float bestDot=-1;foreach(var rival in rivals)if(rival!=null&&rival.hp>0&&rival.motor.enabled&&gear.TargetInView(rival.root)){
+                        float dot=Vector3.Dot(cam.transform.forward,(rival.root.position+Vector3.up*1.25f-cam.transform.position).normalized);
+                        if(dot>bestDot){softTarget=rival.root;bestDot=dot;}
+                    }
+                }
                 else if(!rangeActive)softTarget=people.AimCandidate(cam,gear);
+            }
+            if(gear.Assist&&gear.Aim>.48f&&softTarget&&input.Look.sqrMagnitude>.02f){
+                var dirTo=softTarget.position+Vector3.up*1.3f-cam.transform.position;
+                var aimRotation=Quaternion.LookRotation(dirTo);
+                float maxCorrection=Time.deltaTime*12f;
+                yaw=Mathf.MoveTowardsAngle(yaw,aimRotation.eulerAngles.y,maxCorrection);
+                pitch=Mathf.MoveTowardsAngle(pitch,Mathf.DeltaAngle(0,aimRotation.eulerAngles.x),maxCorrection*.65f);
             }
             bool assistedFire=gear.FireStyle==2&&gear.Aim>.62f&&gear.AimOnTarget(softTarget);
             if(ArmedOutside&&(!rangeActive||!rangeDone)&&gear.Fire(fireTap||assistedFire,fireHeld||assistedFire,out var contact,softTarget)){
@@ -528,7 +543,7 @@ namespace TBC.Preview
             action=front.ButtonStyle();
         }
         void DrawMap(Rect r,bool full){
-            var window=MapWindow(full);map.Radar(r,window);
+            var window=MapWindow(full);map.Radar(r,window,!full);
             Vector2 Pos(Vector3 p)=>map.OnWindow(p,r,window);
             Color cyan=new Color(.20f,.91f,.83f),gold=new Color(1,.65f,.19f);
             if(signalActive)SignalRadar(r);
@@ -599,15 +614,19 @@ namespace TBC.Preview
             float scale=Mathf.Max(.1f,Mathf.Min(actual.width/960f,actual.height/500f));
             GUI.matrix=Matrix4x4.TRS(new Vector3(actual.x,actual.y,0),Quaternion.identity,new Vector3(scale,scale,1));
             var safe=new Rect(0,0,actual.width/scale,actual.height/scale);
+            if(StudioSplash041(safe)){GUI.matrix=previous;return;}
             if(frontOpen){
                 int pick=front.Draw(safe,started,visuals.Label,climate.Label,climate.Clock,climate.Automatic,showTouch,()=>visuals.Cycle(),()=>CycleWeather(),()=>climate.NextTime(),()=>climate.ToggleAuto(),()=>showTouch=!showTouch,gear.Assist,gear.FireStyleName,()=>gear.ToggleAssist(),()=>gear.CycleFireStyle());
                 if(pick>=0){
                     frontOpen=false;front.Settings=false;
                     if(pick!=4)StartSession(pick);
-                    SyncPause(false);
+                    SyncPause(Paused);
                 }
                 GUI.matrix=previous;return;
             }
+            if(gymSelect041||gymDone041){DrawGymMenu041(safe);GUI.matrix=previous;return;}
+            if(raceDone041){DrawRaceResults041(safe);GUI.matrix=previous;return;}
+            if(phone041){DrawPhone041(safe);GUI.matrix=previous;return;}
             if(menu){DrawMenu(safe);GUI.matrix=previous;return;}
             if(garage){
                 Fill(safe,new Color(.018f,.027f,.040f,.95f));float x=safe.center.x-180,y=safe.center.y-135;
@@ -618,10 +637,10 @@ namespace TBC.Preview
             if(signalDone){SignalResults(safe);GUI.matrix=previous;return;}
             if(rangeDone){RangeResults(safe);GUI.matrix=previous;return;}
             if(loadout){DrawLoadout(safe);GUI.matrix=previous;return;}
-            DrawPortHUD(safe,actual,scale);if(batting)BaseballHUD(safe);if(hockey040)HockeyHUD040(safe);
+            if(gym041)DrawGymHUD041(safe);else if(race041)DrawRaceHUD041(safe);else DrawPortHUD(safe,actual,scale);if(batting)BaseballHUD(safe);if(hockey040)HockeyHUD040(safe);
             GUI.matrix=previous;if(showTouch)input.Draw(mode==Mode.Car,mode==Mode.Flight);
         }
         void OnDisable(){Capture(false);SyncPause(false);}
-        void OnDestroy(){Capture(false);DisposeSignal();DisposeScope();SyncPause(false);DisposeRun();meadow?.Dispose();avatar?.ReleaseCombat();gear?.Dispose();reflections?.Dispose();input?.Dispose();front?.Dispose();audio?.Dispose();car?.Dispose();weather?.Dispose();visuals?.Dispose();world?.Dispose();waterfront?.Dispose();map?.Dispose();art?.Dispose();stage?.Dispose();}
+        void OnDestroy(){gymAvatar041?.ReleaseCombat();Capture(false);DisposeSignal();DisposeScope();SyncPause(false);DisposeRun();meadow?.Dispose();avatar?.ReleaseCombat();gear?.Dispose();reflections?.Dispose();input?.Dispose();front?.Dispose();audio?.Dispose();car?.Dispose();weather?.Dispose();visuals?.Dispose();world?.Dispose();waterfront?.Dispose();map?.Dispose();art?.Dispose();stage?.Dispose();}
     }
 }

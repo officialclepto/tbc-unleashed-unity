@@ -12,7 +12,7 @@ namespace TBC.Preview
         readonly CombatMotion combat;
         public void CombatState(float dt,bool armed,int slot,Vector2 input,float speed,bool sprint,bool crouch,bool air)=>combat?.Tick(dt,armed,slot,input,speed,sprint,crouch,air);
         public void CombatShot(int slot)=>combat?.Shot(slot);
-        public void ReleaseCombat()=>combat?.Dispose();
+        public void ReleaseCombat(){combat?.Dispose();motion041?.Clear();played041=false;}
         Transform weaponHand;
         public Vector3 WeaponHandPosition=>weaponHand?weaponHand.position:Root.TransformPoint(new Vector3(.27f,1.06f,.31f));
         readonly Animation legacy;
@@ -20,6 +20,8 @@ namespace TBC.Preview
         readonly RigStrikeFallback proceduralStrike;
         readonly StreetMotion street;
         readonly BodyMotion040 bodyMotion;
+        ActorMotion041 motion041;bool gymMotion041,played041,knocked041;float motionDt041;string motionKey041;bool motionLoop041;float motionProgress041=-1;
+        public void GymMotion041(bool active){gymMotion041=active;if(!active){motion041?.Clear();played041=false;}}
         float downBlend,poseHurt,poseKick,restrain; bool restrainOfficer;
         public void React(float amount=1)=>poseHurt=Mathf.Max(poseHurt,amount);
         public void Restraint(float fraction,bool officer=false){restrain=Mathf.Clamp01(fraction);restrainOfficer=officer;}
@@ -77,7 +79,7 @@ namespace TBC.Preview
                     if(proceduralWalk.Ready)Debug.Log(resource+": using procedural rig walking (no locomotion clip).");
                     else Debug.LogWarning(resource+": no compatible legs found for procedural walk.");
                 }
-                if(resource.StartsWith("Characters/")||resource.StartsWith("Cast040/")){
+                if(resource.StartsWith("Characters/")||resource.StartsWith("Cast040/")||resource.StartsWith("Overdrive041/Fighters/")){
                     proceduralStrike=new RigStrikeFallback(model.transform,Root);
                     if(proceduralStrike.Ready)Debug.Log(resource+": procedural upper-body strike enabled; existing movement clips preserved.");
                     else Debug.LogWarning(resource+": compatible arm chains not found; using existing strike clips.");
@@ -115,7 +117,9 @@ namespace TBC.Preview
         }
         static bool IsLocomotionClip(string name){string n=name.ToLowerInvariant();return (n.Contains("walk")||n.Contains("run")||n.Contains("sprint"))&&!n.Contains("back");}
         public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false,float metersPerSecond=-1){
-            motionMove=move;motionPhase=progress;
+            motionMove=move;motionPhase=progress;motionDt041=delta;knocked041=knocked;
+            motionKey041=knocked?(gymMotion041?"Knockout":"Death"):move>=0?(move==3?"Kick":move==2?"Hook":move==1?"Cross":"Jab"):poseHurt>.4f?"Hit":guard?"Guard":speed>.14f?"Walk":"Idle";
+            motionLoop041=!knocked&&move<0&&poseHurt<=.4f;motionProgress041=move>=0?progress:-1;
             downBlend=Mathf.MoveTowards(downBlend,knocked?1:0,delta*(knocked?2.05f:5));
             poseHurt=Mathf.MoveTowards(poseHurt,0,delta*3.2f);
             poseKick=move==3&&!KickClip&&!knocked?Mathf.Sin(Mathf.Clamp01(progress)*Mathf.PI):0;
@@ -165,6 +169,13 @@ namespace TBC.Preview
         public void LatePose(){
             bodyMotion?.Restore();proceduralStrike?.RestoreGrip();
             street?.Restore();
+            if((gymMotion041||knocked041||motionMove>=0&&restrain<=0&&!(combat!=null&&combat.Active))&&animator&&!string.IsNullOrEmpty(motionKey041)){
+                if(motion041==null)motion041=new ActorMotion041(animator);
+                if(motion041.Draw(motionKey041,motionDt041,motionLoop041,motionProgress041)){
+                    visual.localPosition=Vector3.zero;visual.localRotation=Quaternion.identity;played041=true;return;
+                }
+            }
+            if(played041){motion041?.Clear();played041=false;}
             if(combat!=null&&combat.Active)return;
             proceduralWalk?.Apply();proceduralStrike?.Apply();street?.Apply(motionMove,motionPhase);bodyMotion?.Apply(downBlend,poseHurt,poseKick,restrain,restrainOfficer);
         }

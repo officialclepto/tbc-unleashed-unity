@@ -135,3 +135,9 @@
 - 022: stamina-limited lock-on quick-step, directional collision wear and feedback, wet tire traction, animated prototype equipped gear.
 - 023: clearance-checked street furniture, varied batched conifers/deciduous trees and mobile foliage shadow optimization.
 - 024: new preview scene, dedicated mobile gas/reverse and contextual evade/guard labels, URP resolution tiers, Build024 APK export and new checksum-verified two-stage iOS workflow; separate private draft delivery (the repository is public). See BUILD024_TEST.md. Static QA only until the owner tests Unity and devices.
+
+## 0.41.0 — Overdrive
+- Owner-art HUD and menu, contextual controls, phone, studio intro, randomized weather.
+- Royal shared loot and freefall, expanded starting zone; standalone DA GYM and BABY DRIVER.
+- Optional owner-supplied art/model/motion pack and Poplar lighting pass.
+- Mobile handoff bumped to 041; Unity and device validation pending.

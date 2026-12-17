@@ -15,7 +15,7 @@ namespace TBC.Preview
         readonly HashSet<string> labels=new HashSet<string>();
         Vector2 streetScroll;
         Rect MapWindow(bool full){
-            if(signalActive)return map.Window(signalCore,156);
+            if(signalActive)return map.Window(signalCore,LastSignalRules.InitialRadius+12);
             if(!full)return map.Window(Focus,mode==Mode.Car?146:102);
             if(zoomLevel==0)return new Rect(0,0,1,1);
             var center=map.Normalized(Focus);float s=zoomLevel==1?.29f:.092f;
@@ -119,7 +119,7 @@ namespace TBC.Preview
             if(Event.current.type!=EventType.Repaint)return;
             void Ring(float radius,Color color){
                 if(radius<.01f)return;
-                var origin=r.center;float size=radius*r.width/312;
+                var origin=r.center;float size=radius*r.width/(2*(LastSignalRules.InitialRadius+12));
                 var from=origin+Vector2.right*size;
                 for(int i=1;i<=40;i++){
                     float a=i*Mathf.PI/20;var to=origin+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*size;

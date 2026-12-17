@@ -5,10 +5,10 @@ namespace TBC.Preview
 {
     public sealed partial class SurveyCityPreview
     {
-        enum DropPhase{Ground,Aircraft,Glide}
+        enum DropPhase{Ground,Aircraft,Freefall,Glide}
         DropPhase dropPhase;
         Transform transport; float dropClock,glideClock,signalArmor;
-        Vector3 boardingPoint; Vector3[] dropTargets,dropOrigins; float[] botDropTimes;
+        Vector3 boardingPoint,dropVelocity; float deployedAt; Vector3[] dropTargets,dropOrigins; float[] botDropTimes;
         Transform[] botCanopies;
         readonly List<SignalSupply> supplies=new List<SignalSupply>();
         int lootMask;
@@ -35,21 +35,23 @@ namespace TBC.Preview
                 botCanopies[i]=t;t.gameObject.SetActive(false);
             }
         }
-        Vector3 TransportAt(float t)=>signalCore+new Vector3(Mathf.Lerp(-signal.Radius*.78f,signal.Radius*.78f,Mathf.Clamp01(t/11f)),43,signal.Radius*.19f);
+        Vector3 TransportAt(float t)=>signalCore+new Vector3(Mathf.Lerp(-signal.Radius*.78f,signal.Radius*.78f,Mathf.Clamp01(t/15f)),105,signal.Radius*.19f);
         void StartDeployment(List<Vector3> starts){
-            BuildTransport();dropPhase=DropPhase.Aircraft;dropClock=glideClock=signalArmor=0;lootMask=0;
+            input.Locked=false;input.SprintLock=false;BuildTransport();dropPhase=DropPhase.Aircraft;dropClock=glideClock=signalArmor=0;dropVelocity=Vector3.zero;lootMask=0;
             boardingPoint=starts[0];dropTargets=new Vector3[rivals.Length];dropOrigins=new Vector3[rivals.Length];botDropTimes=new float[rivals.Length];
             for(int i=0;i<rivals.Length;i++){
-                dropTargets[i]=starts[i+1];botDropTimes[i]=1+Dice()*9;
+                dropTargets[i]=starts[i+1];botDropTimes[i]=1+Dice()*12;
                 dropOrigins[i]=TransportAt(botDropTimes[i]);
                 rivals[i].motor.enabled=false;rivals[i].root.gameObject.SetActive(false);
-                rivals[i].weapon.gameObject.SetActive(false);botCanopies[i].gameObject.SetActive(false);
+                rivals[i].armed=false;rivals[i].lootPath=null;rivals[i].loot=null;rivals[i].weapon.gameObject.SetActive(false);botCanopies[i].gameObject.SetActive(false);
             }
             foreach(var supply in supplies)if(supply.root)Destroy(supply.root.gameObject);supplies.Clear();
             foreach(var hut in supplyHuts)if(hut)Destroy(hut.gameObject);supplyHuts.Clear();
             Physics.SyncTransforms();
             for(int i=0;i<starts.Count;i++){
                 var at=starts[i]+Vector3.up*.14f;
+                int near=roads.NearestNode(starts[i]);
+                foreach(int link in roads.Links[near]){var other=roads.Nodes[roads.Other(link,near)].Position;at=Vector3.MoveTowards(at,other,Mathf.Min(18,Vector3.Distance(at,other)*.55f))+Vector3.up*.14f;break;}
                 // Displace from the sampled junction, but keep the pickup on dry walkable ground.
                 SpawnSupply(at,1+i%(PortArsenal.Catalog.Length-1));
                 if(i%2==0)SpawnSupply(at+Vector3.right*1.1f,-1);
@@ -86,45 +88,78 @@ namespace TBC.Preview
             stage.Part("Pickup beacon",PrimitiveType.Cylinder,new Vector3(0,.7f,0),new Vector3(.065f,.6f,.065f),tint,false,r);
             supplies.Add(new SignalSupply{root=r,kit=kit});
         }
-        void BeginGlide(){
-            dropPhase=DropPhase.Glide;glideClock=0;player.gameObject.SetActive(true);motor.enabled=false;
-            player.position=transport.position+Vector3.down*1.8f;motor.enabled=true;
-            canopy.gameObject.SetActive(true);signalNotice="GLIDE   /   LAND ON THE STREETS";signalNoticeUntil=Time.time+6;
+        void BeginFreefall(){
+            dropPhase=DropPhase.Freefall;glideClock=0;player.gameObject.SetActive(true);motor.enabled=false;
+            player.position=transport.position+Vector3.down*2;motor.enabled=true;
+            dropVelocity=transport.forward*14+Vector3.down*12;pitch=20;signalNotice="FREEFALL  /  STEER • JUMP TO OPEN CHUTE";signalNoticeUntil=Time.time+6;
+        }
+        void OpenGlide(){
+            dropPhase=DropPhase.Glide;deployedAt=dropClock;canopy.gameObject.SetActive(true);
+            signalNotice="CHUTE OPEN  /  STEER TO DRY LAND";signalNoticeUntil=Time.time+4;
+        }
+        // Rivals keep descending even after the player touches down. No weapons are issued in the air.
+        void TickBotDrops(){
+            for(int i=0;i<rivals.Length;i++){
+                var r=rivals[i];float t=(dropClock-botDropTimes[i])/(8.0f+i%3);
+                if(t<0||r.motor.enabled||r.hp<=0)continue;
+                if(!r.root.gameObject.activeSelf)r.root.gameObject.SetActive(true);
+                botCanopies[i].gameObject.SetActive(t>=.38f&&t<1);
+                float descent=t<.38f?Mathf.Lerp(0,.63f,Mathf.Clamp01(t/.38f)):Mathf.Lerp(.63f,1,Mathf.Clamp01((t-.38f)/.62f));
+                var p=Vector3.Lerp(dropOrigins[i],dropTargets[i]+Vector3.up*.17f,Mathf.Clamp01(t));
+                p.y=Mathf.Lerp(dropOrigins[i].y,dropTargets[i].y+.17f,descent);r.root.position=p;
+                var steer=Flat(dropTargets[i]-dropOrigins[i]);if(steer.sqrMagnitude>.1f)r.root.rotation=Quaternion.LookRotation(steer);
+                r.skin.Pose(.1f,.02f,true);
+                if(t>=1){r.motor.enabled=true;r.cooldown=2.2f+Dice()*2;r.weapon.gameObject.SetActive(false);}
+            }
         }
         bool TickSignalDeployment(float dt){
-            if(dropPhase==DropPhase.Ground)return false;
-            dropClock+=dt;
-            if(dropClock<14)transport.position=TransportAt(dropClock)+Vector3.right*Mathf.Max(0,dropClock-11)*13;
+            dropClock+=dt;TickBotDrops();
+            if(dropClock<18)transport.position=TransportAt(dropClock)+Vector3.right*Mathf.Max(0,dropClock-15)*26;
             else transport.gameObject.SetActive(false);
-            for(int i=0;i<rivals.Length;i++){
-                var r=rivals[i];float t=(dropClock-botDropTimes[i])/5.8f;
-                if(t<0||r.motor.enabled)continue;
-                if(!r.root.gameObject.activeSelf)r.root.gameObject.SetActive(true);
-                botCanopies[i].gameObject.SetActive(t<1);
-                r.root.position=Vector3.Lerp(dropOrigins[i],dropTargets[i]+Vector3.up*.17f,Mathf.Clamp01(t));
-                if(t>=1){r.motor.enabled=true;r.cooldown=2.5f+Dice()*2;r.weapon.gameObject.SetActive(true);}
-            }
+            if(dropPhase==DropPhase.Ground)return false;
             if(dropPhase==DropPhase.Aircraft){
                 player.position=transport.position+Vector3.up*1.8f;focus=Focus;
-                if(input.Pressed(1)||input.Pressed(7)||input.Pressed(0)||dropClock>=10.8f)BeginGlide();
+                if(input.Pressed(1)||input.Pressed(7)||input.Pressed(0)||dropClock>=14.8f)BeginFreefall();
             }else{
-                glideClock+=dt;var look=input.Look;yaw+=look.x*.16f;pitch=Mathf.Clamp(pitch-look.y*.15f,-12,58);
-                Vector3 steer=Quaternion.Euler(0,yaw,0)*new Vector3(input.Move.x,0,input.Move.y);
-                Vector3 home=boardingPoint-player.position;home.y=0;
-                // Assisted glide prevents a completely passive player from landing in the river.
-                Vector3 glide=steer*9+(steer.sqrMagnitude<.05f?Vector3.ClampMagnitude(home,1)*5.5f:Vector3.zero);
-                motor.Move((glide+Vector3.down*6.6f)*dt);avatar.Pose(0,dt,true);
-                if(motor.isGrounded||player.position.y<.20f||glideClock>12){
+                glideClock+=dt;var look=input.Look;yaw+=look.x*.17f;pitch=Mathf.Clamp(pitch-look.y*.15f,-8,55);
+                var heading=Quaternion.Euler(0,yaw,0);
+                Vector3 steer=heading*new Vector3(input.Move.x,0,input.Move.y);
+                Vector3 home=Flat(boardingPoint-player.position);
+                if(steer.sqrMagnitude<.04f)steer=home.normalized*.72f;
+                bool free=dropPhase==DropPhase.Freefall;
+                if(free&&(player.position.y<36||glideClock>.55f&&input.Pressed(1))){OpenGlide();free=false;}
+                float sink=free?Mathf.Lerp(24,40,Mathf.Max(0,input.Move.y)):Mathf.Lerp(4.8f,7.4f,Mathf.Max(0,input.Move.y));
+                Vector3 desired=steer*(free?24:15)+Vector3.down*sink;
+                dropVelocity=Vector3.Lerp(dropVelocity,desired,1-Mathf.Exp(-dt*(free?2.8f:4.6f)));
+                if(Flat(dropVelocity).sqrMagnitude>.5f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(Flat(dropVelocity)),dt*5);
+                canopy.localRotation=Quaternion.Euler(Mathf.Clamp(input.Move.y*12,-12,12),0,-input.Move.x*24);
+                motor.Move(dropVelocity*dt);avatar.Pose(free?.35f:.12f,dt,true);
+                if(motor.isGrounded||player.position.y<.20f||glideClock>22){
                     var p=player.position;
-                    if(roads.Unsafe(p)||roads.InWater(p)){p=boardingPoint+Vector3.up*.15f;}
-                    ExitAt(p+Vector3.up*.05f,yaw);canopy.gameObject.SetActive(false);dropPhase=DropPhase.Ground;
-                    foreach(var r in rivals)if(!r.motor.enabled){r.root.gameObject.SetActive(true);r.root.position=roads.Nodes[r.node].Position+Vector3.up*.17f;r.motor.enabled=true;r.weapon.gameObject.SetActive(true);}
-                    foreach(var c in botCanopies)c.gameObject.SetActive(false);
-                    transport.gameObject.SetActive(false);signalNotice="SCAVENGE GOLD CASES   /   BLUE CASES = ARMOR";signalNoticeUntil=Time.time+5;
+                    if(roads.Unsafe(p)||roads.InWater(p)||p.y>10){p=roads.Nodes[roads.NearestNode(p)].Position+Vector3.up*.15f;if(roads.Unsafe(p)||roads.InWater(p))p=boardingPoint+Vector3.up*.15f;}
+                    ExitAt(p+Vector3.up*.05f,yaw);canopy.gameObject.SetActive(false);canopy.localRotation=Quaternion.identity;dropPhase=DropPhase.Ground;
+                    signalNotice="SCAVENGE GOLD CASES   /   BLUE CASES = ARMOR";signalNoticeUntil=Time.time+5;
                 }
             }
             focus=Focus;world.Tick(focus,night,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             return true;
+        }
+        // Seek a real shared case along the street graph; losing a case to another entrant triggers a reroute.
+        bool LootRival(Rival r,float dt){
+            if(r.armed)return false;
+            if(r.loot==null||r.loot.taken||!r.loot.root){
+                float distance=float.MaxValue;r.loot=null;
+                foreach(var item in supplies){if(item.kit<=0||item.taken||!item.root)continue;float d=Flat(item.root.position-r.root.position).sqrMagnitude;if(d<distance){r.loot=item;distance=d;}}
+                if(r.loot!=null){r.lootPath=roads.Route(roads.NearestNode(r.root.position),roads.NearestNode(r.loot.root.position));r.lootStep=0;}
+            }
+            if(r.loot==null)return false;
+            if(Vector3.Distance(r.root.position,r.loot.root.position)<2.1f){
+                r.loot.taken=true;r.loot.root.gameObject.SetActive(false);r.armed=true;r.weapon.gameObject.SetActive(true);r.cooldown=1.8f+Dice()*1.8f;r.loot=null;return false;
+            }
+            Vector3 target=r.loot.root.position;
+            if(r.lootPath!=null&&r.lootStep<r.lootPath.Length){target=roads.Nodes[r.lootPath[r.lootStep]].Position;if(Flat(target-r.root.position).sqrMagnitude<4)r.lootStep++;}
+            var dir=Flat(target-r.root.position);if(dir.sqrMagnitude>.03f){r.root.rotation=Quaternion.Slerp(r.root.rotation,Quaternion.LookRotation(dir),dt*9);r.motor.Move((dir.normalized*4.6f+Vector3.down*2.5f)*dt);}
+            r.skin.Pose(.9f,dt,metersPerSecond:4.6f);return true;
         }
         void CollectSignalSupplies(){
             foreach(var supply in supplies){

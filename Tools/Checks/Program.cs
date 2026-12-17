@@ -112,18 +112,18 @@ class PreviewChecks
     static void Signal(){
         foreach(int fps in new[]{30,60,90,120}){
             var rules=new LastSignalRules();var radius=rules.Radius;
-            for(int frame=0;frame<166*fps;frame++){
+            for(int frame=0;frame<270*fps;frame++){
                 rules.Tick(1f/fps);
                 Check(rules.Radius<=radius+.002f&&rules.Radius>=rules.Next,"ring grew");
-                if(frame<13*fps)Check(rules.Radius==148,"no grace period");
-                if(frame==36*fps)Check(Math.Abs(rules.Radius-108)<.1,"first ring");
-                if(frame==144*fps)Check(Math.Abs(rules.Radius-14)<.2,"final hold");
+                if(frame<25*fps)Check(rules.Radius==310,"no grace period");
+                if(frame==60*fps)Check(Math.Abs(rules.Radius-225)<.1,"first ring");
+                if(frame==240*fps)Check(Math.Abs(rules.Radius-20)<.2,"final hold");
                 radius=rules.Radius;
             }
             Check(radius==0&&rules.Exposure(0,2)>100,"no endless final stalemate");
         }
         var game=new LastSignalRules();game.Tick(-2);
-        Check(game.Alive==LastSignalRules.Entrants&&game.Elapsed==0&&game.Exposure(148,1)==0&&game.Exposure(149,1)>0,"spawn rules");
+        Check(game.Alive==LastSignalRules.Entrants&&game.Elapsed==0&&game.Exposure(310,1)==0&&game.Exposure(311,1)>0,"spawn rules");
         for(int i=0;i<LastSignalRules.Entrants-1;i++)game.Eliminate(false,i<4);
         game.Tick(5);game.Eliminate(true,false);
         Check(game.Finished&&game.Place==1&&game.Alive==1&&game.Kills==4&&game.Elapsed==0,"winner terminal state");
@@ -135,4 +135,5 @@ class PreviewChecks
     }
     static void Main(){Syntax();Arsenal();RoadRuntime.Check();Signal();Textures();}
 }
+
 

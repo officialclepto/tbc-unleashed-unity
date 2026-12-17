@@ -64,7 +64,7 @@ namespace TBC.Preview
         }
         void Restart(){
             if(people.Wanted>0){message="Break contact with the patrol first.";return;}
-            if(signalActive)StartSession(8);else if(rangeActive)StartSession(7);else if(Racing)StartSession(5);else ResetToHome();}
+            if(gym041)StartSession(6);else if(race041)StartSession(9);else if(signalActive)StartSession(8);else if(rangeActive)StartSession(7);else if(Racing)StartSession(5);else ResetToHome();}
         void TickRange(){
             if(rangeDone)return;
             if(Time.time-drillStart>=45&&drillStart>=0){

@@ -5,3 +5,7 @@
 # Private owner cast sources
 /LocalCast040/
 /LocalCast040.meta
+
+# Private owner assets and selected animation source FBXs
+/LocalOverdrive041/
+/LocalOverdrive041.meta

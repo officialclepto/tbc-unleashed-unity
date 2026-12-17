@@ -16,18 +16,15 @@ namespace TBC.Preview
         bool OnGrid=>Racing&&Time.time<startAt;
         float Elapsed=>Mathf.Max(0,Time.time-startAt)+runPenalty;
         void StartSession(int pick){
+            LeaveGym041();LeaveRace041();phone041=false;input.SprintLock=false;StopRun();
             if(signalActive)LeaveSignal();
             if(rangeActive)LeaveRange();outcomeUntil=0;
             ResetToHome();
-            started=true;pitch=12;first=false;orbit=0;
+            climate.Randomize();night=climate.Night;started=true;pitch=12;first=false;orbit=0;
             hitUntil=damageFlash=impactShake=evadeReady=evadeUntil=0;combo=-1;streetRefresh=-1;
             if(pick==8){BeginSignal();return;}
-            if(pick==9){
-                var start=new Vector3(-297,.84f,735.15f);traffic.ClearGrid(start);
-                world.Tick(start,night,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
-                motor.enabled=false;player.gameObject.SetActive(false);mode=Mode.Car;car.Reset(start,Quaternion.Euler(0,90,0));
-                yaw=90;pitch=9;climate.SetHour(17.34f);message="Blue Water crossing   /   Take the arch out and the truss back.";return;
-            }
+            if(pick==9){BeginRace041();return;}
+            if(pick==6){BeginGym041();return;}
             if(pick==5&&BeginRun())return;
             int selected=pick==1?2:pick==2?SurveyDistrictArt.SouthPark:pick==6?4:0;
             if(pick==7){BeginRange();return;}
@@ -39,9 +36,7 @@ namespace TBC.Preview
             }else car.Reset(place.Road+place.Heading*Vector3.right*1.55f,place.Heading);
             if(pick==1)climate.SetHour(PlayerPrefs.GetInt(HomeSaved040,0)==1?PlayerPrefs.GetFloat(HomeHour040,17.45f):17.45f);
             if(pick==3)climate.SetHour(20.8f);
-            if(pick==6){
-                Physics.SyncTransforms();BeginBaseball();
-            }else message=selected==0?"Huron Avenue   /   Tap the map for jobs or approach your car.":place.Name;
+            message=selected==0?"Huron Avenue   /   Tap the map for jobs or approach your car.":place.Name;
         }
         bool BeginRun(){
             // Snap to the northern end of the Parkway rather than a nearby cross street.

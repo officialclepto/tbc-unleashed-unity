@@ -34,6 +34,7 @@ namespace TBC.Preview
         static void Window(PreviewStage s,Transform r,Vector3 p,float w,float h){
             Box(s,r,"Weathered cream casing",p,new Vector3(w+.17f,h+.17f,.15f),Trim);
             Box(s,r,"Recessed glazing",p+Vector3.back*.10f,new Vector3(w,h,.045f),Glass);
+            for(int i=0;i<9;i++)Box(s,r,"Interior blind slat",p+new Vector3(0,-h*.45f+i*h*.105f,-.128f),new Vector3(w*.94f,.022f,.027f),new Color(.49f,.43f,.32f));
             Box(s,r,"Double-hung sash",p+Vector3.back*.135f,new Vector3(w,.072f,.05f),Trim);
             Box(s,r,"Window sill",p+new Vector3(0,-h*.5f-.04f,-.12f),new Vector3(w+.22f,.09f,.20f),Trim);
         }
@@ -80,6 +81,12 @@ namespace TBC.Preview
                 Box(s,house,"Front panel door",new Vector3(.75f,1.76f,-5.01f),new Vector3(1.04f,2.16f,.075f),new Color(.78f,.76f,.67f));
                 for(int y=0;y<3;y++)for(int x=0;x<2;x++)Box(s,house,"Door glass pane",new Vector3(.54f+x*.39f,1.95f+y*.28f,-5.07f),new Vector3(.31f,.22f,.045f),Glass);
             }
+            // Hero-house glazing is shared across the facade, with one nearby practical porch lamp.
+            var fixture=s.Group("Warm porch practical",new Vector3(1.78f,2.43f,-5.08f),house);
+            Box(s,fixture,"Porch lantern frame",Vector3.zero,new Vector3(.24f,.37f,.22f),Dark);
+            var pane=s.Box("Porch lantern glass",new Vector3(0,0,-.124f),new Vector3(.17f,.25f,.035f),Color.white,false,fixture);
+            var light=fixture.gameObject.AddComponent<Light>();light.type=LightType.Point;light.color=new Color(1,.64f,.29f);light.range=8;light.shadows=LightShadows.None;light.enabled=false;
+            var glow=house.gameObject.AddComponent<PoplarLighting041>();glow.Setup(s,house,pane.GetComponent<Renderer>(),light);
             // Distinct detached garage to the left, open for the vehicle gameplay.
             var garage=s.Group("Detached left garage",GarageOffset,lot);
             Surface(s,a,garage,"Garage slab",new Vector3(0,.06f,0),new Vector3(4.25f,.12f,6.5f),Concrete,"pavers");
@@ -102,3 +109,4 @@ namespace TBC.Preview
         }
     }
 }
+

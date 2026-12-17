@@ -10,7 +10,7 @@ assert all(x in game for x in ['new PreviewHelicopter(stage,PoplarDistrict.Helip
 assert 'input.Poll(driving,flying)' in game and 'input.Draw(driving,flying)' in game
 assert 'if(i==1)return "DOWN";if(i==2)return "UP";' in controls
 assert 'BoxCastNonAlloc' in game and 'ApplyImpact' in condition and 'Physics.IgnoreCollision(p.motor,carBodyCollider,true)' in game and 'Physics.IgnoreCollision(p.motor,carBodyCollider,false)' in game
-assert 'knocked:true' in game and 'knocked?Quaternion.Euler' in avatar and 'damageVisual?.Tick' in game
+assert 'knocked:true' in game and 'collapse=Quaternion.Euler' in avatar and 'damageVisual?.Tick' in game
 assert 'Max=620' in weather and 'mesh.MarkDynamic()' in weather and 'low?220:Max' in weather
 assert 'weather.Cycle();visuals.SetWeather(weather.Mode);art.SetWeather(weather.Mode)' in game
 assert 'W=79,H=69' in nav and -57+68*3==147
@@ -32,3 +32,4 @@ for name in ['PreviewHelicopter','NorthDistrict','CityWeather','VehicleDamageVis
     guid=re.search(r'^guid: ([0-9a-f]{32})$',p.read_text(),re.M).group(1)
     assert sum(guid in f.read_text(errors='ignore') for f in (root/'Assets').rglob('*.meta'))==1
 print('Build 009 static QA: flight bounds, control pathways, damage/recovery, weather budget, connected north grid, five story definitions, unique asset metadata. Unity compile/device QA pending.')
+

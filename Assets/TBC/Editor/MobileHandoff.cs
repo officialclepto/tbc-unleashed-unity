@@ -12,12 +12,12 @@ namespace TBC.Preview.Editor
     // This never uploads files, asks for a password or exposes the imported GLBs to Git.
     public static class MobileHandoff
     {
-        public const string BuildId="040",Revision="040",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
-        public const string IOSPath="Builds/Build040/iOS",AndroidPath="Builds/Build040/Build040.apk";
-        const string ZipPath="Builds/Build040/Build040-iOS-Xcode.zip";
-        const string ChecksumPath="Builds/Build040/Build040-iOS-Xcode.sha256";
+        public const string BuildId="041",Revision="041",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
+        public const string IOSPath="Builds/Build041/iOS",AndroidPath="Builds/Build041/Build041.apk";
+        const string ZipPath="Builds/Build041/Build041-iOS-Xcode.zip";
+        const string ChecksumPath="Builds/Build041/Build041-iOS-Xcode.sha256";
         const string Marker="tbc-handoff.json";
-        static readonly string[] Slots={"Characters/Clepto","Vehicles/Coupe","Characters/Civilian1","Characters/Civilian2","Characters/Civilian3","Characters/Officer","Vehicles/Traffic1","Vehicles/Traffic2","Vehicles/Traffic3","Vehicles/Helicopter","Combat035/Prefabs/Slot1","Combat035/Prefabs/Slot2","Combat035/Prefabs/Slot3","Combat035/Prefabs/Slot5","Combat035/Prefabs/Slot6","Combat035/Prefabs/Slot7","Atmosphere036/Tree036","Cast040/TP","Cast040/BigBudBilly","Cast040/MrNobodyPerfect"};
+        static readonly string[] Slots={"Characters/Clepto","Vehicles/Coupe","Characters/Civilian1","Characters/Civilian2","Characters/Civilian3","Characters/Officer","Vehicles/Traffic1","Vehicles/Traffic2","Vehicles/Traffic3","Vehicles/Helicopter","Combat035/Prefabs/Slot1","Combat035/Prefabs/Slot2","Combat035/Prefabs/Slot3","Combat035/Prefabs/Slot5","Combat035/Prefabs/Slot6","Combat035/Prefabs/Slot7","Atmosphere036/Tree036","Cast040/TP","Cast040/BigBudBilly","Cast040/MrNobodyPerfect","Overdrive041/Fighters/YoungWarrior","Overdrive041/Fighters/Warrior","Overdrive041/Fighters/Contender","Overdrive041/Fighters/Stoic","Overdrive041/Fighters/ReadyFighter","Overdrive041/Fighters/GlovedTitan","Overdrive041/Brand/Studio","Overdrive041/Brand/Menu","Overdrive041/Brand/Logo","Overdrive041/UI/attack","Overdrive041/Motion/Idle","Overdrive041/Motion/Jab","Overdrive041/Motion/Kick","Overdrive041/Motion/Death"};
         [Serializable] sealed class Manifest
         {
             public string build,revision,platform,unityVersion,bundleId,createdUtc;
@@ -26,6 +26,8 @@ namespace TBC.Preview.Editor
         static string[] Installed(){
             var found=new List<string>();
             foreach(string slot in Slots){
+                if(slot.StartsWith("Overdrive041/Brand/")||slot.StartsWith("Overdrive041/UI/")){if(Resources.Load<Texture2D>(slot))found.Add(slot);continue;}
+                if(slot.StartsWith("Overdrive041/Motion/")){if(Resources.Load<AnimationClip>(slot))found.Add(slot);continue;}
                 var model=Resources.Load<GameObject>(slot);
                 if(model&&(!slot.StartsWith("Combat035/")||model.transform.Find("Calibrated036")))found.Add(slot);
             }
@@ -34,9 +36,9 @@ namespace TBC.Preview.Editor
         public static bool Preflight(){
             var installed=Installed();var missing=new List<string>();
             foreach(string slot in Slots)if(Array.IndexOf(installed,slot)<0)missing.Add(slot);
-            Debug.Log("Build 040 asset preflight: "+installed.Length+"/"+Slots.Length+" local model slots included. Missing: "+string.Join(", ",missing));
+            Debug.Log("Build 041 asset preflight: "+installed.Length+"/"+Slots.Length+" local model / art / motion slots included. Missing: "+string.Join(", ",missing));
             if(missing.Count==0||Application.isBatchMode)return true;
-            return EditorUtility.DisplayDialog("Local model slots", "These models are absent and use fallbacks (the helicopter has a basic fallback):\n"+string.Join("\n",missing)+"\n\nBuild with the current local project?", "Build anyway", "Cancel");
+            return EditorUtility.DisplayDialog("Local model slots", "These art or model slots are absent and use fallbacks:\n"+string.Join("\n",missing)+"\n\nBuild with the current local project?", "Build anyway", "Cancel");
         }
         public static void MarkExport(){
             if(!File.Exists(Path.Combine(IOSPath,"Unity-iPhone.xcodeproj/project.pbxproj")))
@@ -54,10 +56,10 @@ namespace TBC.Preview.Editor
             string tmp=ZipPath+".tmp";
             try{
                 if(!File.Exists(Path.Combine(IOSPath,Marker))||!File.Exists(Path.Combine(IOSPath,"Unity-iPhone.xcodeproj/project.pbxproj")))
-                    throw new IOException("First export iOS using the Build 040 menu.");
+                    throw new IOException("First export iOS using the Build 041 menu.");
                 var marker=JsonUtility.FromJson<Manifest>(File.ReadAllText(Path.Combine(IOSPath,Marker)));
                 if(marker==null||marker.build!=BuildId||marker.revision!=Revision||marker.platform!="iOS"||marker.bundleId!=BundleId)
-                    throw new IOException("Wrong or stale export. Export Build 040 again.");
+                    throw new IOException("Wrong or stale export. Export Build 041 again.");
                 if(File.Exists(ZipPath)||File.Exists(ChecksumPath)){
                     if(!EditorUtility.DisplayDialog("Replace handoff archive?","The current ZIP/checksum are local build outputs. Replace them with this export?","Replace","Cancel"))return;
                 }
@@ -83,7 +85,7 @@ namespace TBC.Preview.Editor
                 File.Move(tmp,ZipPath);File.WriteAllText(ChecksumPath,hash+"\n");
                 Debug.Log("Prepared iOS handoff: "+Path.GetFullPath(ZipPath)+" and checksum. No upload performed.");
                 EditorUtility.RevealInFinder(Path.GetFullPath(ZipPath));
-                EditorUtility.DisplayDialog("Handoff prepared","Build040 ZIP and SHA256 are ready locally. Use the Build 040 Mac workflow and draft tag unity-build040-handoff. Do not publish the handoff.","OK");
+                EditorUtility.DisplayDialog("Handoff prepared","Build041 ZIP and SHA256 are ready locally. Use the Build 041 Mac workflow and draft tag unity-build041-handoff. Do not publish the handoff.","OK");
             }catch(Exception ex){Debug.LogError("iOS handoff failed: "+ex.Message);if(File.Exists(tmp))File.Delete(tmp);}
             finally{EditorUtility.ClearProgressBar();}
         }

@@ -24,14 +24,17 @@ namespace TBC.Preview
             actions=a;held=new bool[a.Length];pressed=new bool[a.Length];previous=new bool[a.Length];
             found=new bool[a.Length];edge=new bool[a.Length];actionTouches=new int[a.Length];Array.Fill(actionTouches,-1);
         }
-        bool flying;public bool Practice{get;set;}public bool Armed{get;set;}public bool Locked{get;set;}public bool SurveyTheme{get;set;}
+        bool flying;public bool Practice{get;set;}public bool NearVehicle{get;set;}public bool NearDoor{get;set;}public bool SprintLock{get;set;}public bool Deploying{get;set;}public bool Armed{get;set;}public bool Locked{get;set;}public bool SurveyTheme{get;set;}
         bool Visible(int i,bool driving){
             if(!SurveyTheme)return flying?i!=4&&i!=7&&i!=8:!driving||(i!=2&&i!=4&&i!=8);
-            if(Practice&&(i==0||i==1||i==7))return false;
+            if(Deploying)return i==0||i==1||i==7;
+            if(Practice&&(i==0||i==7))return false;
+            if(i==0&&!driving&&!flying&&!Deploying&&!NearVehicle&&!NearDoor)return false;
             if(i==5||i==6)return false; // time/recovery moved into the menu
             if(flying)return i<4;
             if(driving)return i==0||i==1||i==2||i==3||i==4||i==7||i==8;
-            if(i==10||i==11)return Armed;
+            if(i==10)return Armed;
+            if(i==9)return false; // live loadout bar replaces the old cycle button
             return true;
         }
         Rect ButtonRect(int i,bool driving){
@@ -49,16 +52,15 @@ namespace TBC.Preview
             }
             if(SurveyTheme){
                 switch(i){
-                    case 0:x=52;y=226;size=58;break;
-                    case 1:x=55;y=52;size=72;break;
-                    case 2:x=159;y=57;size=62;break;
-                    case 3:x=128;y=226;size=54;break;
-                    case 4:x=55;y=141;size=84;break;
-                    case 7:x=159;y=139;size=66;break;
-                    case 8:x=239;y=139;size=58;break;
-                    case 9:x=204;y=226;size=54;break;
-                    case 10:x=271;y=226;size=54;break;
-                    case 11:x=242;y=57;size=58;break;
+                    case 0: if(!driving&&!flying)return new Rect(Safe.x+Safe.width*.37f-38*s,Safe.yMax-216*s,76*s,76*s); x=52;y=226;size=58;break;
+                    case 1:x=175;y=148;size=65;break;
+                    case 2:x=112;y=218;size=65;break;
+                    case 3:x=257;y=234;size=50;break;
+                    case 4:x=64;y=111;size=106;break;
+                    case 7:x=246;y=75;size=64;break;
+                    case 8:x=245;y=163;size=56;break;
+                    case 10:x=317;y=163;size=54;break;
+                    case 11:x=160;y=60;size=62;break;
                 }
             }
             if(driving&&i==1){size=94;x=70;y=82;}
@@ -99,8 +101,9 @@ namespace TBC.Preview
                 if(fresh){
                     bool button=false;
                     for(int i=0;i<actions.Length;i++)if(Visible(i,driving)&&ButtonRect(i,driving).Contains(p)&&actionTouches[i]<0){actionTouches[i]=id;button=true;edge[i]=true;break;}
+                    if(SurveyTheme&&!driving&&!flight&&!Practice&&!Deploying&&new Rect(Safe.x+30*Scale,Safe.yMax-210*Scale,140*Scale,30*Scale).Contains(p))button=true;
                     if(!button&&moveId<0&&p.x<Safe.x+Safe.width*.35f&&p.y>Safe.y+Safe.height*.48f){moveId=id;moveOrigin=p;}
-                    else if(!button&&lookId<0&&p.y>Safe.y+Safe.height*.19f){lookId=id;lookPrevious=p;}
+                    else if(!button&&lookId<0&&p.y>Safe.y+Safe.height*.19f&&(!SurveyTheme||(p.x<Safe.xMax-49*Scale&&p.y<Safe.yMax-64*Scale))){lookId=id;lookPrevious=p;}
                 }
                 if(t.press.isPressed){
                     if(id==moveId){moveFound=true;var d=p-moveOrigin;Move=Vector2.ClampMagnitude(new Vector2(d.x,-d.y)/StickRadius,1);}
@@ -111,6 +114,7 @@ namespace TBC.Preview
                     }
                 }
             }
+            if(SurveyTheme&&!driving&&!flight&&!Practice&&!Deploying&&SprintLock&&Move.sqrMagnitude>.04f)held[2]=true;
             if(!moveFound)moveId=-1;if(!lookFound)lookId=-1;
             for(int i=0;i<actions.Length;i++){if(!found[i])actionTouches[i]=-1;pressed[i]=edge[i]||(held[i]&&!previous[i]);previous[i]=held[i];}
             Move=Vector2.ClampMagnitude(Move,1);
@@ -156,17 +160,18 @@ namespace TBC.Preview
         void Paint(Rect rect,Texture2D texture,Color tint){GUI.color=tint;GUI.DrawTexture(rect,texture);}
         string Label(int i,bool driving){
             if(flying){if(i==0)return "EXIT";if(i==1)return "DOWN";if(i==2)return "UP";}
+            if(Deploying){if(i==1)return "CHUTE";if(i==7)return "DEPLOY";}
             if(SurveyTheme&&driving){if(i==2)return "GAS";if(i==4)return "REVERSE";if(i==8)return "SLIDE";}
             if(SurveyTheme&&Armed&&i==8)return "AIM";
-            if(SurveyTheme&&Armed&&i==11)return "CROUCH";
-            switch(i){case 0:return driving?"EXIT":"ENTER";case 1:return driving?"BRAKE":SurveyTheme&&Locked?"EVADE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return SurveyTheme&&Armed?"FIRE":"STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return SurveyTheme&&!driving&&Locked?"GUARD":"USE";default:return actions[i].Label;}
+            if(SurveyTheme&&i==11)return "CROUCH";
+            switch(i){case 0:return driving?"EXIT":Deploying?"DROP":NearDoor&&!NearVehicle?"ENTER":"ENTER VEHICLE";case 1:return driving?"BRAKE":SurveyTheme&&Locked?"EVADE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return SurveyTheme&&Armed?"FIRE":"STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return SurveyTheme&&!driving&&Locked?"GUARD":"USE";default:return actions[i].Label;}
         }
         public void Draw(bool driving,bool flight=false){
             flying=flight;
             if(!ring){ring=Circle(true);disc=Circle(false);if(SurveyTheme)MakeGlyphs();}
             float s=Scale;var old=GUI.color;var c=moveId>=0?moveOrigin:StickCenter;
             var baseRect=new Rect(c.x-StickRadius,c.y-StickRadius,StickRadius*2,StickRadius*2);
-            Paint(baseRect,disc,new Color(.025f,.045f,.065f,.50f));Paint(baseRect,ring,new Color(.78f,.87f,.91f,.50f));
+            if(!SurveyTheme||!OverdriveArt041.Draw(baseRect,"UI/stick")){Paint(baseRect,disc,new Color(.025f,.045f,.065f,.50f));Paint(baseRect,ring,new Color(.78f,.87f,.91f,.50f));}
             var stick=c+new Vector2(Move.x,-Move.y)*StickRadius*.62f;float knob=54*s;
             var handle=new Rect(stick.x-knob*.5f,stick.y-knob*.5f,knob,knob);
             Paint(handle,disc,new Color(.12f,.17f,.21f,.91f));Paint(handle,ring,new Color(.89f,.94f,.94f,.8f));
@@ -178,8 +183,14 @@ namespace TBC.Preview
                 Color accent=SurveyTheme?(primary?new Color(.19f,.92f,.87f,.98f):new Color(.20f,.87f,.82f,.92f)):primary?new Color(1,.67f,.25f,.95f):new Color(.74f,.86f,.94f,.65f);
                 Paint(r,disc,held[i]?new Color(.63f,.35f,.12f,.94f):SurveyTheme?new Color(.015f,.037f,.060f,.82f):new Color(.035f,.055f,.08f,.68f));
                 Paint(r,ring,accent);GUI.color=Color.white;
-                if(SurveyTheme&&glyphs!=null&&i<glyphs.Length&&i!=11&&glyphs[i]&&!(driving&&(i==2||i==4))){
-                    // Visible labels remain; action-specific pictograms are sized within the same hitbox.
+                string icon=driving||flying?null:i==0?"enter":i==1?"jump":i==2?"sprint":i==3?"touch":i==4?(Armed?"aim":"attack"):i==7?"interact":i==8?(Armed?"aim":"fists"):i==10?"ammo":i==11?"crouch":null;
+                if(SurveyTheme&&!driving&&!flying&&OverdriveArt041.Draw(r,primary?"UI/primary":"UI/small")){
+                    if(held[i])Paint(r,disc,new Color(.20f,.80f,.95f,.18f));GUI.color=Color.white;
+                }
+                float iconSize=r.width*.66f;
+                if(SurveyTheme&&icon!=null&&OverdriveArt041.Icon(new Rect(r.center.x-iconSize*.5f,r.center.y-iconSize*.53f,iconSize,iconSize),icon)){
+                    GUI.Label(new Rect(r.x-18*s,r.yMax-3*s,r.width+36*s,18*s),Label(i,driving),smallStyle);
+                }else if(SurveyTheme&&glyphs!=null&&i<glyphs.Length&&glyphs[i]&&!(driving&&(i==2||i==4))){
                     float size=r.width*.41f;
                     GUI.DrawTexture(new Rect(r.center.x-size*.5f,r.y+r.height*.15f,size,size),glyphs[Armed&&i==4?11:i]);
                     GUI.Label(new Rect(r.x,r.y+r.height*.56f,r.width,r.height*.36f),Label(i,driving),smallStyle);

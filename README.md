@@ -173,3 +173,6 @@ Real asset conversion & animation Unity import, fully georeferenced downtown sou
 
 ### Latest preview — Build 024
 Use **TBC Tools > Open Build 024 - Mobile Horizon** on the preview branch. Builds 022–024 are bundled in this version. See [BUILD024_TEST.md](BUILD024_TEST.md) for APK and new iOS handoff instructions. Older scene shortcuts share current runtime scripts.
+
+## Build 041 — Overdrive
+See [BUILD041_TEST.md](BUILD041_TEST.md) for the new menu, art pack, deployment, gym, racing and mobile test instructions.

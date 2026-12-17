@@ -12,7 +12,7 @@ namespace TBC.Preview
             public CharacterController motor;
             public PreviewAvatar skin;
             public float shotAt,hp,cooldown,sight,aim,stuck,strafe,stagger;
-            public int node,target;
+            public int node,target,lootStep;public bool armed;public SignalSupply loot;public int[] lootPath;
         }
         readonly Rival[] rivals=new Rival[LastSignalRules.Entrants-1];
         readonly System.Random matchRandom=new System.Random();
@@ -127,14 +127,14 @@ namespace TBC.Preview
             gear.Practice(true);StartDeployment(starts);
             warningUntil=0;signalNoticeUntil=Time.time+4;signalNotice="AIRBORNE   /   PRESS JUMP";
             focus=Focus;Physics.SyncTransforms();UpdateBoundary();
-            message="Last Signal   /   Free-for-all";
+            message="TBC ROYAL   /   Free-for-all";
         }
         void DisposeSignal(){
             rivalTrail?.Dispose();if(veilMaterial)Destroy(veilMaterial);if(veilMesh)Destroy(veilMesh);
         }
         void LateSignal(){
             foreach(var bot in rivals){
-                if(!bot.root.gameObject.activeSelf||!bot.motor.enabled&&bot.hp>0)continue;bot.skin.LatePose();if(bot.hp<=0)continue;
+                if(!bot.root.gameObject.activeSelf||!bot.motor.enabled&&bot.hp>0)continue;bot.skin.LatePose();if(bot.hp<=0||!bot.armed)continue;
                 float kick=Mathf.Clamp01(1-(Time.time-bot.shotAt)*8);
                 bot.weapon.localRotation=Quaternion.Euler(-kick*6+(bot.target==-2?16:0),0,0);
                 bot.skin.FitWeapon(bot.weapon.rotation,3,0,0,kick);
@@ -175,7 +175,7 @@ namespace TBC.Preview
         }
         void SignalContact(RaycastHit hit,bool area,Vector3 point){
             foreach(var r in rivals){
-                if(r.hp<=0)continue;
+                if(r.hp<=0||!r.motor.enabled)continue;
                 bool direct=hit.collider&&(hit.transform==r.root||hit.transform.IsChildOf(r.root));
                 if(!area){if(direct)HurtRival(r,gear.DamageFor(hit),true);continue;}
                 float d=Vector3.Distance(r.root.position+Vector3.up,point);
@@ -186,7 +186,7 @@ namespace TBC.Preview
         int FindRival(Rival r,Vector3 eye){
             int result=-2;float best=52*52;
             for(int j=-1;j<rivals.Length;j++){
-                if(j>=0&&(rivals[j]==r||rivals[j].hp<=0))continue;
+                if(j>=0&&(rivals[j]==r||rivals[j].hp<=0||!rivals[j].motor.enabled))continue;
                 var t=j<0?player:rivals[j].root;
                 float d=(r.root.position-t.position).sqrMagnitude;
                 if(d>=best||!ClearSight(eye,t))continue;
@@ -195,9 +195,11 @@ namespace TBC.Preview
             return result;
         }
         void TickRival(Rival r,float dt){
+            if(!r.root.gameObject.activeSelf||!r.motor.enabled&&r.hp>0)return;
             if(r.hp<=0){r.skin.Pose(0,dt,knocked:true);return;}
             var pos=r.root.position;float distance=Flat(pos-signalCore).magnitude;
             HurtRival(r,signal.Exposure(distance,dt),false);if(r.hp<=0||signalDone)return;
+            if(!r.armed&&LootRival(r,dt))return;
             var eye=pos+Vector3.up*1.32f;
             r.cooldown-=dt;r.sight-=dt;r.stagger-=dt;
             if(r.sight<=0){
@@ -205,7 +207,8 @@ namespace TBC.Preview
                 if(candidate!=r.target){r.target=candidate;r.aim=0;}
                 r.sight=.19f+.13f*Dice();
             }
-            Transform foe=r.target==-1?player:r.target>=0&&rivals[r.target].hp>0?rivals[r.target].root:null;
+            Transform foe=r.target==-1?player:r.target>=0&&rivals[r.target].hp>0&&rivals[r.target].motor.enabled?rivals[r.target].root:null;
+            if(!r.armed)foe=null;
             if(Flat(roads.Nodes[r.node].Position-pos).magnitude<2)r.node=towardCore[r.node];
             var dir=Flat(roads.Nodes[r.node].Position-pos);
             bool retreat=distance>signal.Next-3;
@@ -215,7 +218,7 @@ namespace TBC.Preview
                 if(range>.05f)r.root.rotation=Quaternion.Slerp(r.root.rotation,Quaternion.LookRotation(delta),dt*10);
                 r.aim+=dt;
                 if(!retreat&&range<29)move=Vector3.Cross(Vector3.up,delta.normalized)*r.strafe*.47f;
-                if(r.cooldown<=0&&r.aim>.56f&&r.stagger<=0&&ClearSight(eye,foe)){
+                if(r.armed&&r.cooldown<=0&&r.aim>.56f&&r.stagger<=0&&ClearSight(eye,foe)){
                     bool hit=Dice()<Mathf.Lerp(.82f,.24f,range/52);
                     var aimPoint=foe.position+Vector3.up*1.14f;
                     r.shotAt=Time.time;
@@ -251,7 +254,7 @@ namespace TBC.Preview
         void SignalResults(Rect safe){
             front.Paint(safe,new Color(.01f,.03f,.05f,.82f));float x=safe.center.x-220,y=safe.center.y-132;
             front.Paint(new Rect(x,y,440,264),front.Ink,12);
-            Center(new Rect(x,y+20,440,27),"LAST SIGNAL    /    PORT HURON",15,front.Mint);
+            Center(new Rect(x,y+20,440,27),"TBC ROYAL    /    PORT HURON",15,front.Mint);
             Center(new Rect(x,y+56,440,55),signal.Place==1?"LAST SURVIVOR":"PLACED   #"+signal.Place,34,Color.white);
             Center(new Rect(x,y+119,440,25),$"{signal.Kills} ELIMINATIONS     /     {signal.Elapsed:0} SECONDS",14,front.Gold);
             if(front.Button(new Rect(x+20,y+187,192,49),"PLAY AGAIN",true)){StartSession(8);SyncPause(false);}

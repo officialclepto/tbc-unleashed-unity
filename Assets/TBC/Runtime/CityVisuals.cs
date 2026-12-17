@@ -34,7 +34,7 @@ namespace TBC.Preview
             postProfile=ScriptableObject.CreateInstance<VolumeProfile>();volume.sharedProfile=postProfile;
             if(survey)postProfile.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
             grading=postProfile.Add<ColorAdjustments>(true);bloom=postProfile.Add<Bloom>(true);vignette=postProfile.Add<Vignette>(true);
-            quality=Mathf.Clamp(PlayerPrefs.GetInt("TBC.UnityPreview.Graphics",Application.isMobilePlatform?0:1),0,2);
+            quality=Mathf.Clamp(PlayerPrefs.GetInt("TBC.UnityPreview.Graphics",1),0,2);
             Apply();
         }
         public void Cycle(){quality=(quality+1)%3;PlayerPrefs.SetInt("TBC.UnityPreview.Graphics",quality);PlayerPrefs.Save();Apply();}

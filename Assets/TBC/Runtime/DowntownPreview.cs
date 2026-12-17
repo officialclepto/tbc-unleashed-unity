@@ -9,7 +9,7 @@ namespace TBC.Preview
     {
         PreviewStage stage; PreviewControls input; Camera cam; CharacterController motor;
         PreviewAvatar avatar; Transform player; Rigidbody vehicle; Transform[] wheels;
-        Renderer[] playerRenderers; Light sun; bool driving,night,first; float yaw=0,pitch=14,vertical,fps,hitTime,dispatchAt=-1,reportedAt=-1,comboClock; int combo=-1;
+        Renderer[] playerRenderers; Light sun; PhysicsMaterial carContact; float throttleReadout, steeringReadout, wheelSpin, carLookOffset; Transform[] wheelSteering, wheelRolling; bool driving,night,first; float yaw=0,pitch=14,vertical,fps,hitTime,dispatchAt=-1,reportedAt=-1,comboClock; int combo=-1;
         string message="Walk to the crimson coupe and enter.";
         readonly List<Civilian> civilians=new List<Civilian>();
         Civilian officer; Vector3 reportPosition;
@@ -93,7 +93,9 @@ namespace TBC.Preview
         void SpawnVehicle(){
             var t=stage.Group("Crimson coupe",new Vector3(-24,.6f,-35));t.gameObject.layer=2;
             var body=t.gameObject.AddComponent<BoxCollider>();body.size=new Vector3(1.85f,1.1f,4.15f);body.center=new Vector3(0,.05f,0);
-            vehicle=t.gameObject.AddComponent<Rigidbody>();vehicle.mass=1250;vehicle.linearDamping=.65f;vehicle.angularDamping=5;vehicle.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;vehicle.interpolation=RigidbodyInterpolation.Interpolate;vehicle.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+            vehicle=t.gameObject.AddComponent<Rigidbody>();vehicle.mass=1250;vehicle.linearDamping=.04f;vehicle.angularDamping=5;vehicle.useGravity=true;vehicle.isKinematic=false;vehicle.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;vehicle.interpolation=RigidbodyInterpolation.Interpolate;vehicle.collisionDetectionMode=CollisionDetectionMode.ContinuousDynamic;
+            // A low-friction body collider plus controlled planar velocity avoids static-friction lockup.
+            carContact=new PhysicsMaterial("Arcade vehicle contact"){staticFriction=0f,dynamicFriction=0f,bounciness=0f,frictionCombine=PhysicsMaterialCombine.Minimum,bounceCombine=PhysicsMaterialCombine.Minimum};body.sharedMaterial=carContact;
             var model=Resources.Load<GameObject>("Vehicles/Coupe");
             if(model){var m=Instantiate(model,t);foreach(var c in m.GetComponentsInChildren<Collider>())c.enabled=false;}
             else{
@@ -114,11 +116,11 @@ namespace TBC.Preview
         }
         void SpawnCivilians(){
             for(int i=0;i<3;i++){float x=new[]{-32f,-16f,16f}[i];var p=Person("Resident "+i,new[]{new Vector3(x,.1f,-17),new Vector3(x,.1f,17),new Vector3(x,.1f,-17)},new Color(.2f+.16f*i,.35f,.50f-.12f*i),"Characters/Civilian"+(i+1));civilians.Add(p);}
-            officer=Person("Patrol officer",new[]{new Vector3(-24,.1f,-52),new Vector3(-24,.1f,52)},new Color(.12f,.19f,.34f),"Characters/Officer");
+            officer=Person("Patrol officer",new[]{new Vector3(-32,.1f,-50),new Vector3(-32,.1f,50)},new Color(.12f,.19f,.34f),"Characters/Officer");
         }
         void SpawnCamera(){var o=new GameObject("Preview camera");o.transform.SetParent(transform);cam=o.AddComponent<Camera>();cam.tag="MainCamera";cam.nearClipPlane=.15f;cam.farClipPlane=180;cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=RenderSettings.fogColor;o.AddComponent<AudioListener>();}
         void Update(){
-            float dt=Time.deltaTime;input.Poll();fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,dt),dt*2);yaw+=input.Look.x*.18f;pitch=Mathf.Clamp(pitch-input.Look.y*.15f,-18,58);
+            float dt=Time.deltaTime;input.Poll();fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,dt),dt*2);if(driving){carLookOffset=Mathf.Clamp(carLookOffset+input.Look.x*.18f,-120f,120f);if(Mathf.Abs(input.Look.x)<.01f)carLookOffset=Mathf.MoveTowards(carLookOffset,0,dt*38f);}else yaw+=input.Look.x*.18f;pitch=Mathf.Clamp(pitch-input.Look.y*.15f,-18,58);
             if(input.Pressed(0))ToggleVehicle();
             if(input.Pressed(3))first=!first;
             if(input.Pressed(5)){night=!night;sun.intensity=night?.38f:1.6f;sun.color=night?new Color(.35f,.5f,1):new Color(1,.87f,.72f);RenderSettings.ambientLight=night?new Color(.23f,.28f,.44f):new Color(.58f,.62f,.70f);}
@@ -161,40 +163,73 @@ namespace TBC.Preview
                 if(vehicle.linearVelocity.magnitude>2.0f){message="Stop the coupe before exiting.";return;}
                 var exit=vehicle.position+vehicle.transform.right*1.65f;exit.y=.15f;
                 if(Physics.CheckCapsule(exit+Vector3.up*.34f,exit+Vector3.up*1.45f,.30f,~(1<<2))){message="Exit blocked.";return;}
-                driving=false;player.position=exit;player.gameObject.SetActive(true);motor.enabled=true;message="On foot";
+                driving=false;yaw=vehicle.rotation.eulerAngles.y;player.position=exit;player.gameObject.SetActive(true);motor.enabled=true;message="On foot";
             }else if(Vector3.Distance(player.position,vehicle.position)<3.4f){
-                driving=true;motor.enabled=false;player.gameObject.SetActive(false);yaw=vehicle.rotation.eulerAngles.y;message="Drive the downtown loop.";
+                driving=true;motor.enabled=false;player.gameObject.SetActive(false);yaw=vehicle.rotation.eulerAngles.y;carLookOffset=0;vehicle.WakeUp();message="W / UP: accelerate  |  S / DOWN: reverse  |  SPACE: brake";
             }else message="Move closer to the coupe.";
         }
         void FixedUpdate(){
-            if(vehicle==null)return;
-            var vel=vehicle.linearVelocity;
-            if(!driving){vehicle.AddForce(new Vector3(-vel.x,0,-vel.z)*2,ForceMode.Acceleration);return;}
-            var forward=vehicle.transform.forward;float longitudinal=Vector3.Dot(vel,forward);
-            float throttle=input.Move.y;
-            if(input.IsHeld(1))vehicle.AddForce(new Vector3(-vel.x,0,-vel.z)*9,ForceMode.Acceleration);
-            else if(Mathf.Abs(longitudinal)<16||Mathf.Sign(throttle)!=Mathf.Sign(longitudinal))vehicle.AddForce(forward*throttle*7.4f,ForceMode.Acceleration);
-            var side=vehicle.transform.right;vehicle.AddForce(-side*Vector3.Dot(vel,side)*7,ForceMode.Acceleration);
-            if(Mathf.Abs(longitudinal)>.25f)vehicle.MoveRotation(vehicle.rotation*Quaternion.Euler(0,input.Move.x*Mathf.Sign(longitudinal)*Mathf.Clamp(Mathf.Abs(longitudinal)*10,22,72)*Time.fixedDeltaTime,0));
+            if(!vehicle || input==null)return;
+            var velocity=vehicle.linearVelocity;
+            var forward=vehicle.rotation*Vector3.forward;
+            var side=vehicle.rotation*Vector3.right;
+            float dt=Time.fixedDeltaTime;
+            if(!driving){
+                throttleReadout=steeringReadout=0;
+                var parked=Vector3.MoveTowards(new Vector3(velocity.x,0,velocity.z),Vector3.zero,dt*12f);
+                vehicle.linearVelocity=new Vector3(parked.x,velocity.y,parked.z);
+                return;
+            }
+            var command=input.Move;
+            // Keyboard and touch both feed the same controller; arrow keys are a second keyboard option.
+            var k=Keyboard.current;
+            if(k!=null){
+                var arrows=new Vector2((k.rightArrowKey.isPressed?1:0)-(k.leftArrowKey.isPressed?1:0),(k.upArrowKey.isPressed?1:0)-(k.downArrowKey.isPressed?1:0));
+                if(arrows.sqrMagnitude>.001f)command=Vector2.ClampMagnitude(arrows,1);
+            }
+            throttleReadout=command.y;steeringReadout=command.x;
+            float longitudinal=Vector3.Dot(velocity,forward);
+            float lateral=Vector3.Dot(velocity,side);
+            bool brake=input.IsHeld(1);
+            float target=brake?0:command.y*(command.y<0?7f:19f);
+            bool reversing=Mathf.Abs(longitudinal)>.2f&&Mathf.Abs(target)>.1f&&Mathf.Sign(longitudinal)!=Mathf.Sign(target);
+            float acceleration=brake?24f:reversing?17f:Mathf.Abs(target)<.1f?3.3f:9.5f;
+            longitudinal=Mathf.MoveTowards(longitudinal,target,acceleration*dt);
+            lateral=Mathf.MoveTowards(lateral,0,dt*16f);
+            // Directly control the planar velocity but preserve solver-driven vertical movement.
+            // Dynamic body + continuous collision detection still resolve contact with the environment.
+            if(Mathf.Abs(longitudinal)>.1f || Mathf.Abs(command.y)>.1f)vehicle.WakeUp();
+            float steerRate=Mathf.Lerp(76f,35f,Mathf.InverseLerp(1f,19f,Mathf.Abs(longitudinal)));
+            float turn=Mathf.Abs(longitudinal)>.12f?command.x*Mathf.Sign(longitudinal)*steerRate*dt:0;
+            Quaternion heading=vehicle.rotation*Quaternion.Euler(0,turn,0);
+            if(Mathf.Abs(turn)>.001f)vehicle.MoveRotation(heading);
+            Vector3 driven=heading*Vector3.forward*longitudinal + heading*Vector3.right*lateral;
+            vehicle.linearVelocity=new Vector3(driven.x,velocity.y,driven.z);
+            wheelSpin=(wheelSpin+longitudinal*dt*180f/(Mathf.PI*.32f))%360f;
+            if(wheelRolling!=null)for(int i=0;i<wheelRolling.Length;i++){
+                if(!wheelRolling[i])continue;
+                wheelRolling[i].localRotation=Quaternion.Euler(wheelSpin,0,0);
+                wheelSteering[i].localRotation=Quaternion.Euler(0,i%2==1?command.x*25f:0,0);
+            }
         }
         void LateUpdate(){
             if(!cam)return;
-            var target=driving?vehicle.transform.position+Vector3.up*.8f:player.position+Vector3.up*1.48f;
-            float angle=driving?Mathf.LerpAngle(yaw,vehicle.rotation.eulerAngles.y,Time.deltaTime*2):yaw;if(driving)yaw=angle;
+            var target=driving?vehicle.transform.position+Vector3.up*(first?1.20f:.82f)+(first?vehicle.transform.forward*.46f:Vector3.zero):player.position+Vector3.up*1.48f;
+            if(driving)yaw=Mathf.LerpAngle(yaw,vehicle.rotation.eulerAngles.y,1-Mathf.Exp(-Time.deltaTime*5f));float angle=yaw+(driving?carLookOffset:0f);
             var rot=Quaternion.Euler(pitch,angle,0);var dir=rot*Vector3.forward;float dist=first?(driving?.48f:0.08f):(driving?6.8f:4.2f);var pos=first?target+dir*.14f:target-dir*dist;
             if(!first&&Physics.SphereCast(target,.22f,-dir,out var hit,dist,~(1<<2),QueryTriggerInteraction.Ignore))pos=target-dir*Mathf.Max(.2f,hit.distance-.12f);
             cam.transform.position=first?pos:Vector3.Lerp(cam.transform.position,pos,1-Mathf.Exp(-Time.deltaTime*15));cam.transform.rotation=rot;cam.fieldOfView=driving?66:60;
             if(!driving){foreach(var rr in playerRenderers)rr.enabled=!first;}
         }
-        void ResetPreview(){driving=false;player.gameObject.SetActive(true);motor.enabled=false;player.position=new Vector3(-24,.1f,-42);motor.enabled=true;vehicle.position=new Vector3(-24,.6f,-35);vehicle.rotation=Quaternion.identity;vehicle.linearVelocity=Vector3.zero;vehicle.angularVelocity=Vector3.zero;reportedAt=dispatchAt=-1;first=false;yaw=0;pitch=14;message="Preview reset.";}
+        void ResetPreview(){driving=false;player.gameObject.SetActive(true);motor.enabled=false;player.position=new Vector3(-24,.1f,-42);motor.enabled=true;vehicle.position=new Vector3(-24,.6f,-35);vehicle.rotation=Quaternion.identity;vehicle.linearVelocity=Vector3.zero;vehicle.angularVelocity=Vector3.zero;reportedAt=dispatchAt=-1;first=false;throttleReadout=steeringReadout=carLookOffset=0;yaw=0;pitch=14;message="Preview reset.";}
         void OnGUI(){
             if(input==null)return;var safe=input.Safe;
             GUI.Box(new Rect(safe.x+12,safe.y+10,Mathf.Min(410,safe.width-24),92),"");
             var title=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold,fontSize=20};
             GUI.Label(new Rect(safe.x+24,safe.y+15,380,26),"TWIN BRIDGE CITY  /  DOWNTOWN",title);
-            GUI.Label(new Rect(safe.x+24,safe.y+42,380,24),driving?$"{vehicle.linearVelocity.magnitude*3.6f:0} km/h  |  {fps:0} FPS":$"ON FOOT  |  {fps:0} FPS  |  Build 001");
-            GUI.Label(new Rect(safe.x+24,safe.y+66,400,24),message);input.Draw();
+            GUI.Label(new Rect(safe.x+24,safe.y+42,380,24),driving?$"{new Vector2(vehicle.linearVelocity.x,vehicle.linearVelocity.z).magnitude*3.6f:0} km/h  |  THR {throttleReadout:+0.0;-0.0;0}  |  STEER {steeringReadout:+0.0;-0.0;0}":$"ON FOOT  |  {fps:0} FPS  |  Build 001");
+            GUI.Label(new Rect(safe.x+24,safe.y+66,400,24),(driving?message:Vector3.Distance(player.position,vehicle.position)<3.4f?"E / ENTER — Crimson Coupe":message));input.Draw();
         }
-        void OnDestroy(){stage?.Dispose();}
+        void OnDestroy(){stage?.Dispose();if(carContact!=null)Destroy(carContact);}
     }
 }

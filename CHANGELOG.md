@@ -1,4 +1,9 @@
 # Changes
+## Build 012 — Port Huron Rebuilt (combined 010 / 011 / 012, Unity QA pending)
+- Convert 405 pinned TIGER/Line named reference road lines and Black River outline into 2,137 roadway graph edges; routeable largest component, native mesh chunks, clearance-aware lamp bases, source-based map, nine verified concept lots.
+- New PhysX WheelCollider four-vehicle system, graph traffic, safehouse/garage and repair, native flight across city, parachute, NPC reactions and timed police response.
+- New map/job menu and HUD, street names, weather presets, trees and facade meshes, five adapted jobs with local chapters; optional local landmark slots.
+- Original Build009 and Edison scenes preserved; old road obstruction removal; default APK/Xcode now isolated Build012. Old draft Mac workflow unchanged. Static source/data checks only.
 ## Build 009 — North Shore & Skyline (Unity editor QA pending)
 - Add flyable helicopter, rotor audio/visuals, swept cabin, ascent/descent, landing-only exit and five-gate air tour. Preserve the local original model.
 - Add north road grid, lighthouse, park, concept twin bridges, health/rest marker, northern landing field and expanded police navigation.

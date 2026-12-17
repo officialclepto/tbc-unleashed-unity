@@ -36,7 +36,7 @@ namespace TBC.Preview
                 new PreviewControls.ActionKey("SPRINT",Key.LeftShift),new PreviewControls.ActionKey("VIEW",Key.V),
                 new PreviewControls.ActionKey("STRIKE",Key.F),new PreviewControls.ActionKey("LIGHT",Key.L),
                 new PreviewControls.ActionKey("RESET",Key.R),new PreviewControls.ActionKey("USE",Key.Q));
-            progress=new CityProgress();BuildWorld();
+            progress=new CityProgress();BuildWorld();if(!edisonMode)ClearRoadObstructions();
             if(!edisonMode){navigation=new CityNavigation();jobs=new HarborJobs(stage,progress);story=new CityStory(stage,progress);CreatePracticeBag();}
             SpawnPlayer();SpawnVehicle();audio=new CityAudio(transform,vehicle.transform);if(!edisonMode){SpawnCivilians();SpawnTraffic();}SpawnCamera();visuals=new CityVisuals(sun,cam,edisonMode);vehicleLights=new CityVehicleLights(stage,vehicle.transform);damageVisual=new VehicleDamageVisual(stage,vehicle.transform);weather=new CityWeather(stage);showTouch=Application.isMobilePlatform;CreateRouteMarker();
         }
@@ -123,6 +123,19 @@ namespace TBC.Preview
             stage.Box("West district edge",new Vector3(PoplarDistrict.West,.65f,0),new Vector3(.8f,1.3f,118),concrete);
             foreach(float z in new[]{-59f})stage.Box("District edge",new Vector3(-6,.65f,z),new Vector3(240,1.3f,.8f),concrete);
             
+        }
+        void ClearRoadObstructions(){
+            var surfaces=new List<Bounds>();
+            foreach(var r in GetComponentsInChildren<Renderer>()){
+                string n=r.gameObject.name.ToLowerInvariant();
+                if(n.Contains("asphalt")||n.Contains("connector")||n=="poplar neighborhood street"||n=="riverside avenue")surfaces.Add(r.bounds);
+            }
+            foreach(var t in GetComponentsInChildren<Transform>()){
+                if(t.name!="Downtown streetlight"&&t.name!="Street corner signs"&&t.name!="Traffic signal")continue;
+                Vector3 p=t.position;
+                bool blocked=false;foreach(var b in surfaces)if(p.x>b.min.x-.25f&&p.x<b.max.x+.25f&&p.z>b.min.z-.25f&&p.z<b.max.z+.25f){blocked=true;break;}
+                if(blocked)t.gameObject.SetActive(false); // Remove unsafe fixtures rather than reposition into another road.
+            }
         }
         void Mark(Vector3 p,Vector3 size,Color c)=>stage.Box("Road marking",p,size,c,false);
         void Tree(Vector3 p){
@@ -633,6 +646,7 @@ namespace TBC.Preview
             if(GUI.Button(new Rect(safe.x+12,safe.y+(edisonMode?142:166),148,30),"GRAPHICS: "+visuals.Label))CycleGraphics();
             if(GUI.Button(new Rect(safe.x+166,safe.y+(edisonMode?142:166),130,30),weather.Label))CycleWeather();
             if(!edisonMode&&!driving&&!flying&&GUI.Button(new Rect(safe.x+12,safe.y+201,146,32),"CITY / JOBS"))cityMenu=true;
+            if(Application.CanStreamedLevelBeLoaded("Build012PortHuron")&&GUI.Button(new Rect(safe.x+166,safe.y+201,146,32),"SURVEY CITY"))SceneManager.LoadScene("Build012PortHuron");
             if(first&&!driving&&!flying){MapRect(new Rect(safe.center.x-9,safe.center.y-1,18,2),new Color(1,1,1,.72f));MapRect(new Rect(safe.center.x-1,safe.center.y-9,2,18),new Color(1,1,1,.72f));}
             if(!showTouch)GUI.Label(new Rect(safe.x+15,safe.yMax-30,Mathf.Min(680,safe.width-28),24),flying?"W/S fly • A/D turn • SHIFT climb • SPACE descend • E exit landed • B weather":"WASD • SHIFT run • E enter • Q use • F strike • L lights • B weather • P graphics • K touch • R reset");
             GUI.matrix=previous;if(showTouch)input.Draw(driving,flying);

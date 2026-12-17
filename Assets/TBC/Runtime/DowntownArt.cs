@@ -77,6 +77,7 @@ namespace TBC.Preview
             tex.SetPixels32(p);tex.Apply(true,true);normal.SetPixels32(np);normal.Apply(true,true);
             patterns[kind]=tex;normals[kind]=normal;textures.Add(tex);textures.Add(normal);return tex;
         }
+        public Material SurveyMaterial(string kind,Color tint,float smooth=.25f)=>MaterialFor(kind,tint,Vector2.one,smooth);
         public GameObject Surface(string name,Vector3 p,Vector3 size,Color color,string kind,bool collision,Transform parent=null,Vector2? repeat=null,float smooth=.25f){
             GameObject o=s.Box(name,p,size,color,collision,parent);
             o.GetComponent<Renderer>().sharedMaterial=MaterialFor(kind,color,repeat??new Vector2(Mathf.Max(1,size.x/2),Mathf.Max(1,size.z/2)),smooth);

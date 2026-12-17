@@ -10,10 +10,13 @@ namespace TBC.Preview.Editor
     public static class Build001Tools
     {
         const string ScenePath="Assets/Scenes/Build001.unity";
+        const string SurveyScenePath="Assets/Scenes/Build012PortHuron.unity";
         const string EdisonScenePath="Assets/Scenes/Build003Edison.unity";
-        [MenuItem("TBC Tools/Open Build 009 - North Shore & Skyline",priority=0)]
+        [MenuItem("TBC Tools/Open Build 012 - Port Huron Rebuilt",priority=0)]
+        public static void OpenSurvey(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(SurveyScenePath);}
+        [MenuItem("TBC Tools/Open Build 009 - North Shore & Skyline",priority=3)]
         public static void OpenDowntown()=>Open();
-        [MenuItem("TBC Tools/Open Build 003 - Edison survey drive",priority=3)]
+        [MenuItem("TBC Tools/Open Build 003 - Edison survey drive",priority=4)]
         public static void OpenEdison(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(EdisonScenePath);}
         [MenuItem("TBC Tools/Open Build 001",priority=1)]
         public static void Open(){
@@ -25,7 +28,8 @@ namespace TBC.Preview.Editor
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath)==null)throw new System.Exception("Missing Build 001 scene.");
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(EdisonScenePath)==null||Resources.Load<TextAsset>("Geography/EdisonCenterline")==null)throw new System.Exception("Missing Build 003 Edison scene or source data.");
             if(Resources.Load<Material>("PreviewSurface")==null)throw new System.Exception("Missing preview material.");
-            Debug.Log("Build 009 scenes, survey data and material are present. Open the scene and press Play to test runtime.");
+            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(SurveyScenePath)==null||Resources.Load<TextAsset>("Geography/PortHuronRoads")==null)throw new System.Exception("Missing Build 012 survey scene or road graph.");
+            Debug.Log("Build 012 scenes, GIS road graph, Edison source data and material are present. Unity Play test required.");
         }
         [MenuItem("TBC Tools/Build Android test APK",priority=20)]
         public static void Android(){Build(BuildTarget.Android,MobileHandoff.AndroidPath);}
@@ -42,7 +46,7 @@ namespace TBC.Preview.Editor
             if(!MobileHandoff.Preflight())return false;
             if(target==BuildTarget.iOS&&Directory.Exists(output)&&Directory.GetFileSystemEntries(output).Length>0){
                 if(Application.isBatchMode)throw new IOException("Move prior iOS export directory before building: "+output);
-                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build009/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
+                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build012/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
             }
             // Keep preview identity separate without committing the entire PlayerSettings template.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);
@@ -50,7 +54,7 @@ namespace TBC.Preview.Editor
             if(target==BuildTarget.Android)EditorUserBuildSettings.buildAppBundle=false;
             AssetDatabase.SaveAssets();
             Debug.Log("Native preview target: "+target+" | "+Application.unityVersion+" | "+MobileHandoff.BundleId);
-            var opts=new BuildPlayerOptions{scenes=new[]{ScenePath,EdisonScenePath},target=target,locationPathName=output,options=BuildOptions.Development};
+            var opts=new BuildPlayerOptions{scenes=new[]{SurveyScenePath,ScenePath,EdisonScenePath},target=target,locationPathName=output,options=BuildOptions.Development};
             var report=BuildPipeline.BuildPlayer(opts);
             if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception("Build failed: "+report.summary.result);
             Debug.Log("Build succeeded: "+Path.GetFullPath(output)+" ("+report.summary.totalSize+" bytes)");

@@ -9,6 +9,7 @@ namespace TBC.Preview
         readonly Transform visual,main,tail;
         readonly Quaternion mainBase,tailBase;
         readonly Vector3 initial;
+        readonly Vector2 lower,upper;readonly float ceiling,cruise;readonly System.Func<Vector3,bool> unsafeLanding;
         readonly BoxCollider body;
         readonly Rigidbody rigid;
         readonly RaycastHit[] hits=new RaycastHit[24];
@@ -18,7 +19,8 @@ namespace TBC.Preview
         public float Altitude=>Mathf.Max(0,Root.position.y-initial.y);
         public float Speed=>new Vector2(velocity.x,velocity.z).magnitude;
         public bool Landed=>Altitude<.35f&&Speed<1.2f;
-        public PreviewHelicopter(PreviewStage s,Vector3 position){
+        public PreviewHelicopter(PreviewStage s,Vector3 position,Vector2? lower=null,Vector2? upper=null,float ceiling=52f,float cruise=18f,System.Func<Vector3,bool> unsafeLanding=null){
+            this.lower=lower??new Vector2(-121,-54);this.upper=upper??new Vector2(106,NorthDistrict.North-5);this.ceiling=ceiling;this.cruise=cruise;this.unsafeLanding=unsafeLanding;
             initial=position+Vector3.up*.16f;
             Root=s.Group("Flyable helicopter",initial);Root.gameObject.layer=2;
             visual=s.Group("Flight visual",Vector3.zero,Root);
@@ -51,7 +53,7 @@ namespace TBC.Preview
         }
         public bool ExitPoint(out Vector3 point){
             point=Root.position+Root.right*2.15f;point.y=.16f;
-            if(!Landed)return false;
+            if(!Landed||unsafeLanding!=null&&unsafeLanding(Root.position))return false;
             return !Physics.CheckCapsule(point+Vector3.up*.34f,point+Vector3.up*1.45f,.31f,~(1<<2),QueryTriggerInteraction.Ignore);
         }
         public void Reset(){Root.SetPositionAndRotation(initial,Quaternion.identity);velocity=Vector3.zero;heading=0;visual.localRotation=Quaternion.identity;}
@@ -59,13 +61,14 @@ namespace TBC.Preview
             if(!active){velocity=Vector3.zero;visual.localRotation=Quaternion.Slerp(visual.localRotation,Quaternion.identity,dt*5);return;}
             heading+=move.x*75f*dt;
             var rot=Quaternion.Euler(0,heading,0);
-            var nextVelocity=rot*Vector3.forward*(move.y*18f)+Vector3.up*((climb?1:0)-(descend?1:0))*6f;
+            var nextVelocity=rot*Vector3.forward*(move.y*cruise)+Vector3.up*((climb?1:0)-(descend?1:0))*6f;
             if(Altitude<.35f&&!climb){nextVelocity.x=nextVelocity.z=0;}
             velocity=Vector3.MoveTowards(velocity,nextVelocity,dt*12);
             var p=Root.position;
             var target=p+velocity*dt;
-            target.x=Mathf.Clamp(target.x,-121,106);target.z=Mathf.Clamp(target.z,-54,NorthDistrict.North-5);
-            target.y=Mathf.Clamp(target.y,initial.y,52f);
+            target.x=Mathf.Clamp(target.x,lower.x,upper.x);target.z=Mathf.Clamp(target.z,lower.y,upper.y);
+            target.y=Mathf.Clamp(target.y,initial.y,ceiling);
+            if(unsafeLanding!=null&&unsafeLanding(target))target.y=Mathf.Max(target.y,4f);
             Vector3 displacement=target-p;
             // Sweep the cabin against world geometry, and reject a blocked rotation/landing.
             int count=displacement.sqrMagnitude>.000001f?Physics.BoxCastNonAlloc(p+Root.rotation*body.center,body.size*.48f,displacement.normalized,hits,Root.rotation,displacement.magnitude,~(1<<2),QueryTriggerInteraction.Ignore):0;

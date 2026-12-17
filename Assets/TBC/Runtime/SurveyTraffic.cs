@@ -1,0 +1,92 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TBC.Preview
+{
+    // A small pooled, graph-following traffic population. No long-distance simulated cars.
+    public sealed class SurveyTraffic
+    {
+        sealed class Agent {public Transform root;public Rigidbody body;public Transform[] wheels;public int from,to,edge;public float progress,speed,spin;public bool spawned;}
+        readonly Agent[] cars=new Agent[6];readonly SurveyRoadNetwork net;readonly PreviewStage stage;
+        readonly RaycastHit[] hits=new RaycastHit[12];readonly System.Random random=new System.Random(1216);
+        float lastSpawn;
+        public SurveyTraffic(SurveyRoadNetwork net,PreviewStage stage){
+            this.net=net;this.stage=stage;
+            for(int i=0;i<cars.Length;i++){
+                int variant=1+i%3;
+                var root=stage.Group("Pooled native city traffic "+i,Vector3.zero);var col=root.gameObject.AddComponent<BoxCollider>();col.size=new Vector3(1.8f,1.12f,4.1f);col.center=new Vector3(0,.08f,0);
+                var rb=root.gameObject.AddComponent<Rigidbody>();rb.isKinematic=true;rb.useGravity=false;rb.interpolation=RigidbodyInterpolation.Interpolate;
+                var m=stage.Group("Traffic visual",Vector3.zero,root);m.localRotation=Quaternion.Euler(0,180,0);
+                var asset=Resources.Load<GameObject>("Vehicles/Traffic"+variant);Transform[] wheels=null;
+                if(asset){
+                    if(!LegacyVehicleVisual.TryBuild(asset,m,variant,stage,out _,out wheels,out _,out _)){
+                        var go=Object.Instantiate(asset,m,false);foreach(var c in go.GetComponentsInChildren<Collider>(true))c.enabled=false;
+                    }
+                }else{
+                    var color=Color.HSVToRGB(.13f+i*.15f,.4f,.62f);
+                    stage.Box("Compact shell",new Vector3(0,.15f,0),new Vector3(1.8f,.64f,4.05f),color,false,m);
+                    stage.Part("Passenger cabin",PrimitiveType.Sphere,new Vector3(0,.66f,-.1f),new Vector3(1.5f,.75f,2),new Color(.12f,.2f,.27f),false,m);
+                    foreach(float x in new[]{-.8f,.8f})foreach(float z in new[]{-1.25f,1.25f})
+                        stage.Part("Traffic tire",PrimitiveType.Cylinder,new Vector3(x,-.17f,z),new Vector3(.66f,.15f,.66f),new Color(.04f,.045f,.05f),false,m).transform.localRotation=Quaternion.Euler(0,0,90);
+                }
+                root.gameObject.SetActive(false);cars[i]=new Agent{root=root,body=rb,wheels=wheels};
+            }
+        }
+        Vector3 Lane(int from,int to,float t){
+            var a=net.Nodes[from].Position;var b=net.Nodes[to].Position;var dir=(b-a).normalized;
+            return Vector3.Lerp(a,b,t)+Vector3.Cross(Vector3.up,dir)*1.55f+Vector3.up*.58f;
+        }
+        bool Spawn(Agent car,Vector3 focus,int index){
+            for(int attempt=0;attempt<70;attempt++){
+                int ei=random.Next(net.Edges.Length);var e=net.Edges[ei];if(!net.Main[e.a]||Vector3.Distance(net.Nodes[e.a].Position,net.Nodes[e.b].Position)<9)continue;
+                int from=random.Next(2)==0?e.a:e.b,to=net.Other(ei,from);
+                var p=Lane(from,to,.5f);float d=Vector2.Distance(new Vector2(p.x,p.z),new Vector2(focus.x,focus.z));
+                if(d<42||d>170||net.Unsafe(p)||Physics.CheckBox(p,new Vector3(.92f,.5f,2.05f),Quaternion.LookRotation(net.Nodes[to].Position-net.Nodes[from].Position),~0,QueryTriggerInteraction.Ignore))continue;
+                car.edge=ei;car.from=from;car.to=to;car.progress=.5f;car.speed=0;car.spawned=true;
+                car.root.SetPositionAndRotation(p,Quaternion.LookRotation(net.Nodes[to].Position-net.Nodes[from].Position));car.root.gameObject.SetActive(true);return true;
+            }
+            return false;
+        }
+        void Next(Agent c){
+            int old=c.from;int current=c.to;int choice=c.edge;float score=-100;
+            var d=(net.Nodes[current].Position-net.Nodes[old].Position).normalized;
+            foreach(int ei in net.Links[current]){
+                int dest=net.Other(ei,current);if(dest==old&&net.Links[current].Count>1)continue;
+                var dir=(net.Nodes[dest].Position-net.Nodes[current].Position).normalized;
+                float s=Vector3.Dot(d,dir)*1.25f+(float)random.NextDouble()*.7f;
+                if(s>score){score=s;choice=ei;}
+            }
+            c.edge=choice;c.from=current;c.to=net.Other(choice,current);c.progress=0;
+        }
+        public void Tick(Vector3 focus,float dt,bool quality){
+            // Activation happens slowly, only at unoccupied locations.
+            if(Time.time>lastSpawn+.45f){
+                lastSpawn=Time.time;
+                for(int i=0;i<cars.Length;i++){
+                    var c=cars[i];if(c.spawned&&((c.root.position-focus).sqrMagnitude>250*250||i>=4&&!quality)){c.spawned=false;c.root.gameObject.SetActive(false);}
+                    if(!c.spawned&&(i<4||quality)){Spawn(c,focus,i);break;}
+                }
+            }
+            foreach(var c in cars){
+                if(!c.spawned)continue;
+                float length=Vector3.Distance(net.Nodes[c.from].Position,net.Nodes[c.to].Position);
+                var goal=Lane(c.from,c.to,Mathf.Min(1,c.progress+.12f));
+                var d=goal-c.root.position;d.y=0;if(d.sqrMagnitude<.07f){if(c.progress>=.98f){Next(c);continue;}c.progress=Mathf.Min(1,c.progress+.08f);continue;}
+                var dir=d.normalized;var rot=Quaternion.RotateTowards(c.body.rotation,Quaternion.LookRotation(dir),dt*160);
+                bool blocked=false;
+                int count=Physics.BoxCastNonAlloc(c.body.position,new Vector3(.82f,.32f,1.9f),dir,hits,rot,Mathf.Max(.8f,c.speed*.55f),~0,QueryTriggerInteraction.Ignore);
+                for(int i=0;i<count;i++)if(hits[i].collider&&hits[i].collider.attachedRigidbody!=c.body){blocked=true;break;}
+                c.speed=Mathf.MoveTowards(c.speed,blocked?0:Mathf.Min(9f,3f+length*.15f),dt*(blocked?15:4));
+                if(blocked)continue;
+                float traveled=Mathf.Min(d.magnitude,c.speed*dt);var pos=c.body.position+dir*traveled;
+                c.body.MovePosition(pos);c.body.MoveRotation(rot);
+                // Project onto new lane segment to prevent floating progress through turns.
+                var a=Lane(c.from,c.to,0);var b=Lane(c.from,c.to,1);var segment=b-a;
+                c.progress=Mathf.Clamp01(Vector3.Dot(pos-a,segment)/Mathf.Max(.01f,segment.sqrMagnitude));
+                if(c.progress>.99f||Vector3.Distance(pos,b)<.35f)Next(c);
+                c.spin-=traveled*Mathf.Rad2Deg/.34f;
+                if(c.wheels!=null)foreach(var wheel in c.wheels)if(wheel)wheel.localRotation=Quaternion.Euler(c.spin,0,0);
+            }
+        }
+    }
+}

@@ -41,6 +41,7 @@ namespace TBC.Preview
         public void Contact()=>fx.PlayOneShot(contact,.65f);
         public void Crash()=>fx.PlayOneShot(impact,.7f);
         public void Reward()=>fx.PlayOneShot(chime,.45f);
-        public void Dispose(){foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip})if(clip)UnityEngine.Object.Destroy(clip);}
+        public void Dispose(){foreach(var source in new[]{engine,fx,rotor})if(source){source.Stop();UnityEngine.Object.Destroy(source);}
+            foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip})if(clip)UnityEngine.Object.Destroy(clip);}
     }
 }

@@ -1,0 +1,347 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace TBC.Preview
+{
+    [DisallowMultipleComponent]
+    public sealed class SurveyCityPreview : MonoBehaviour
+    {
+        enum Mode{Foot,Car,Flight,Parachute}
+        Mode mode;
+        PreviewStage stage;DowntownArt art;SurveyRoadNetwork roads;SurveyLocations locations;SurveyCityWorld world;SurveyMap map;
+        SurveyNativeCar car;SurveyTraffic traffic;PreviewHelicopter heli;PreviewAvatar avatar;
+        PreviewControls input;CityVisuals visuals;CityWeather weather;CityAudio audio;CityProgress progress;
+        Transform player,canopy;CharacterController motor;Renderer[] playerRenderers;Camera cam;Light sun;
+        Vector3 spawn,focus,lastSafe,lookVelocity;Quaternion spawnHeading;float yaw,pitch=14,orbit,vertical,stamina=100,health=100,fps,comboTime,attackEnd,hitAt,lastCrash=-10,bailConfirm,routeRefresh,stepVolume;
+        int combo=-1,carVariant;bool hitDone,first,night,showTouch,menu,garage;
+        int destination=-1;int[] route=Array.Empty<int>();Vector3 routeOrigin,waypoint;bool hasWaypoint;
+        string streetName="Huron Ave";float streetRefresh;
+        string message="Explore Huron Avenue. Tap MAP for the real street network.";
+        string[] jobNames={"Dead Air","The Missing Verse","Own the Night","Harbor Courier","Air Mail"};
+        readonly int[][] jobStops={new[]{0,5,3},new[]{3,6,2},new[]{2,4,1},new[]{5,6,4},new[]{8,3,7}};
+        readonly int[] rewards={350,550,950,420,600};int job=-1,jobStep,chapters;bool airLeg;
+        Transform beacon,routeArrow;float nextRoutePoint;
+        Crowd people;
+        Vector3 Focus=>mode==Mode.Car?car.Root.position:mode==Mode.Flight?heli.Root.position:player.position;
+        bool InVehicle=>mode==Mode.Car||mode==Mode.Flight;
+        void Awake(){
+            Application.targetFrameRate=60;Screen.orientation=ScreenOrientation.LandscapeLeft;
+            stage=new PreviewStage(transform);art=new DowntownArt(stage);roads=new SurveyRoadNetwork();locations=new SurveyLocations(roads);
+            input=new PreviewControls(new PreviewControls.ActionKey("ENTER",Key.E),new PreviewControls.ActionKey("JUMP",Key.Space),new PreviewControls.ActionKey("RUN",Key.LeftShift),
+                new PreviewControls.ActionKey("VIEW",Key.V),new PreviewControls.ActionKey("STRIKE",Key.F),new PreviewControls.ActionKey("LIGHT",Key.L),new PreviewControls.ActionKey("RESET",Key.R),new PreviewControls.ActionKey("USE",Key.Q));
+            input.SurveyTheme=true;
+            progress=new CityProgress();chapters=Mathf.Clamp(PlayerPrefs.GetInt("TBC.Survey.Story",0),0,3);
+            world=new SurveyCityWorld(roads,stage,art,locations.Reservations);locations.Build(stage,art,roads);map=new SurveyMap(roads);
+            var start=locations.Places[0];world.Tick(start.Road,false,true);Physics.SyncTransforms();spawn=SafeRoadside(start.Road,start.Heading,8);spawnHeading=start.Heading;yaw=spawnHeading.eulerAngles.y;
+            player=stage.Group("Clepto native player",spawn+Vector3.up*.15f);player.rotation=spawnHeading;player.gameObject.layer=2;
+            motor=player.gameObject.AddComponent<CharacterController>();motor.height=1.8f;motor.radius=.32f;motor.center=Vector3.up*.9f;motor.skinWidth=.035f;motor.stepOffset=.22f;
+            avatar=new PreviewAvatar(stage,player,new Color(.14f,.15f,.18f),"Characters/Clepto");playerRenderers=player.GetComponentsInChildren<Renderer>();
+            Vector3 carStart=start.Road+start.Heading*Vector3.right*1.6f;car=new SurveyNativeCar(stage,carStart,spawnHeading,0);
+            // Safe landing site is the separate concept airfield. An open lot fallback is checked for road clearance.
+            var air=locations.Places[8];Vector3 heliStart=air.Lot;
+            if(roads.Clearance(heliStart)<7||roads.InWater(heliStart))heliStart=FindOpen(air.Road,8);
+            heli=new PreviewHelicopter(stage,heliStart,roads.Min+Vector2.one*3,roads.Max-Vector2.one*3,105,36,roads.Unsafe);
+            traffic=new SurveyTraffic(roads,stage);
+            var cameraObj=new GameObject("Survey gameplay camera");cameraObj.transform.SetParent(transform,false);cam=cameraObj.AddComponent<Camera>();cam.tag="MainCamera";cam.nearClipPlane=.13f;cam.fieldOfView=62;cameraObj.AddComponent<AudioListener>();
+            var light=new GameObject("Port Huron sun");light.transform.SetParent(transform,false);sun=light.AddComponent<Light>();sun.type=LightType.Directional;RenderSettings.sun=sun;RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;
+            visuals=new CityVisuals(sun,cam,true);weather=new CityWeather(stage);audio=new CityAudio(transform,car.Root);
+            people=new Crowd(stage,roads,progress);
+            canopy=stage.Group("Parachute visual",Vector3.up*2.85f,player);stage.Part("Canopy",PrimitiveType.Sphere,new Vector3(0,.45f,0),new Vector3(3.7f,.78f,2.2f),new Color(.94f,.52f,.14f),false,canopy);
+            foreach(float x in new[]{-1.25f,1.25f})foreach(float z in new[]{-.55f,.55f}){
+                var a=new Vector3(x,.28f,z);var b=new Vector3(x*.2f,-1.7f,z*.2f);
+                var rope=stage.Box("Parachute line",(a+b)*.5f,new Vector3(.025f,.025f,Vector3.Distance(a,b)),new Color(.12f,.13f,.15f),false,canopy);rope.transform.localRotation=Quaternion.LookRotation(a-b);
+            }
+            canopy.gameObject.SetActive(false);
+            beacon=stage.Group("Destination beacon",Vector3.zero);stage.Part("Destination light",PrimitiveType.Cylinder,Vector3.up*2.7f,new Vector3(.16f,2.7f,.16f),new Color(1,.67f,.12f),false,beacon);
+            stage.Part("Destination ring",PrimitiveType.Cylinder,Vector3.up*.075f,new Vector3(3.5f,.025f,3.5f),new Color(1,.67f,.12f),false,beacon);beacon.gameObject.SetActive(false);
+            routeArrow=stage.Group("Street route checkpoint",Vector3.zero);stage.Part("Route guide",PrimitiveType.Sphere,Vector3.up*1.6f,Vector3.one*.65f,new Color(.16f,.86f,.81f),false,routeArrow);routeArrow.gameObject.SetActive(false);
+            showTouch=Application.isMobilePlatform;lastSafe=spawn;world.Tick(spawn,false,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
+            cam.transform.position=player.position-player.forward*5+Vector3.up*2;
+            Debug.Log("TBC Build 012 | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
+        }
+        Vector3 FindOpen(Vector3 p,float clearance){
+            for(int radius=9;radius<120;radius+=5)for(int a=0;a<20;a++){
+                float angle=a*Mathf.PI/10;var q=p+new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*radius;
+                if(roads.InBounds(q)&&!roads.InWater(q)&&roads.Clearance(q)>clearance)return q;
+            }
+            return p;
+        }
+        Vector3 SafeRoadside(Vector3 p,Quaternion rot,float offset){
+            foreach(float sign in new[]{1f,-1f})for(float d=offset;d<offset+14;d+=2){
+                var q=p+rot*Vector3.right*sign*d;
+                if(!roads.Unsafe(q)&&!roads.InWater(q)&&!Physics.CheckCapsule(q+Vector3.up*.45f,q+Vector3.up*1.45f,.36f,~(1<<2),QueryTriggerInteraction.Ignore))return q;
+            }
+            return p;
+        }
+        void Update(){
+            float dt=Mathf.Min(Time.deltaTime,.06f);fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.deltaTime),dt*2);
+            input.Poll(mode==Mode.Car,mode==Mode.Flight);
+            var keyboard=Keyboard.current;
+            if(keyboard!=null){
+                if(keyboard.tabKey.wasPressedThisFrame){menu=!menu;garage=false;}
+                if(keyboard.bKey.wasPressedThisFrame)CycleWeather();
+                if(keyboard.pKey.wasPressedThisFrame)visuals.Cycle();
+                if(keyboard.kKey.wasPressedThisFrame)showTouch=!showTouch;
+                if(keyboard.mKey.wasPressedThisFrame){menu=!menu;garage=false;}
+            }
+            if(menu||garage){world.Tick(Focus,night,visuals.AllowAuxiliaryLights);return;}
+            if(input.Pressed(5)){night=!night;visuals.SetNight(night);}
+            if(input.Pressed(6)){ResetToHome();return;}
+            if(input.Pressed(3))first=!first;
+            if(input.Pressed(0))EnterExit();
+            if(input.Pressed(7))Use();
+            var look=input.Look;if(InVehicle){orbit=Mathf.Clamp(orbit+look.x*.16f,-125,125);if(Mathf.Abs(look.x)<.01f)orbit=Mathf.MoveTowards(orbit,0,dt*25);}else yaw+=look.x*.17f;
+            pitch=Mathf.Clamp(pitch-look.y*.16f,-12,65);
+            if(mode==Mode.Foot||mode==Mode.Parachute)Walk(dt);
+            else if(mode==Mode.Flight){heli.Tick(true,input.Move,input.IsHeld(2),input.IsHeld(1),dt);stamina=Mathf.Min(100,stamina+dt*12);}
+            else {stamina=Mathf.Min(100,stamina+dt*12);stepVolume=0;}
+            if(mode!=Mode.Flight)heli.Tick(false,Vector2.zero,false,false,dt);
+            focus=Focus;
+            if(Time.time>streetRefresh){streetRefresh=Time.time+.7f;int nearby=roads.NearestEdge(focus);streetName=nearby<0?"Free roam":roads.Edges[nearby].name;}
+            if(mode!=Mode.Flight&&mode!=Mode.Parachute&&(roads.Unsafe(focus)||focus.y<-4)){Recover("Recovered from water or map boundary.");return;}
+            if(mode==Mode.Foot&&motor.isGrounded&&!roads.Unsafe(focus)&&!roads.InWater(focus))lastSafe=player.position;
+            if(car.Condition.LastImpactTime>lastCrash){lastCrash=car.Condition.LastImpactTime;if(mode==Mode.Car){audio.Crash();message="Vehicle impact — condition reduced.";}}
+            if(mode==Mode.Car&&Vector3.Dot(car.Root.up,Vector3.up)<.15f&&car.Speed<.7f)message="Vehicle overturned. R to recover.";
+            people.Tick(focus,player,mode==Mode.Foot,car,mode==Mode.Car,dt,ref health,input.IsHeld(7)&&mode==Mode.Foot);
+            if(health<=0){progress.Spend(Mathf.Min(50,progress.Credits));Recover("Returned to medical care. Health restored.",true);}
+            world.Tick(focus,night,visuals.AllowAuxiliaryLights);weather.Tick(focus,cam.transform.right,dt,!visuals.AllowAuxiliaryLights);
+            car.VisualTick(night,visuals.AllowAuxiliaryLights);audio.Tick(mode==Mode.Car,car.Speed,mode==Mode.Foot?stepVolume:0,car.Throttle,dt);audio.Flight(mode==Mode.Flight,dt);
+            UpdateNavigation();
+            if(job==4&&jobStep==1&&mode==Mode.Flight&&Vector3.Distance(Flat(focus),locations.Places[3].Road)<30&&heli.Altitude>10){airLeg=true;NextJob();}
+        }
+        void FixedUpdate(){
+            if(car==null||input==null)return;
+            car.Tick(input.Move,mode==Mode.Car&&!menu&&!garage,input.IsHeld(1)||menu||garage,weather!=null&&weather.Mode!=0,Time.fixedDeltaTime);
+            traffic?.Tick(Focus,Time.fixedDeltaTime,visuals!=null&&visuals.AllowAuxiliaryLights);
+        }
+        static Vector3 Flat(Vector3 p)=>new Vector3(p.x,0,p.z);
+        void Walk(float dt){
+            Vector3 direction=Quaternion.Euler(0,yaw,0)*new Vector3(input.Move.x,0,input.Move.y);
+            if(direction.sqrMagnitude>.015f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-dt*13));
+            if(mode==Mode.Parachute){
+                vertical=-4.6f;motor.Move((direction*6+Vector3.up*vertical)*dt);avatar.Pose(0,dt,true);stepVolume=0;
+                if(motor.isGrounded||player.position.y<.24f){canopy.gameObject.SetActive(false);mode=Mode.Foot;vertical=0;if(roads.Unsafe(player.position))Recover("Parachute recovery from water.");else message="Parachute landing complete.";}
+                return;
+            }
+            bool sprint=input.IsHeld(2)&&stamina>3&&direction.sqrMagnitude>.02f;bool guard=input.IsHeld(7)&&Time.time>attackEnd;
+            if(sprint)stamina=Mathf.Max(0,stamina-dt*13);else stamina=Mathf.Min(100,stamina+dt*10);
+            if(motor.isGrounded){vertical=-2;if(input.Pressed(1)&&stamina>6){vertical=5.3f;stamina-=6;}}
+            else vertical-=18*dt;
+            bool punching=Time.time<attackEnd;float speed=punching?1.25f:guard?1.75f:sprint?5.8f:2.85f;
+            var before=player.position;motor.Move((direction*speed+Vector3.up*vertical)*dt);
+            float traveled=Flat(player.position-before).magnitude/Mathf.Max(.001f,dt);
+            stepVolume=motor.isGrounded?Mathf.Clamp01(traveled/5.8f):0;
+            if(input.Pressed(4)&&Time.time>=attackEnd&&stamina>=7){
+                combo=Time.time-comboTime<1.05f?(combo+1)%4:0;comboTime=Time.time;attackEnd=Time.time+(combo==3?.64f:.43f);hitAt=Time.time+(combo==3?.28f:.19f);hitDone=false;stamina-=combo==3?13:7;
+                if(direction.sqrMagnitude<.02f)player.rotation=Quaternion.Euler(0,yaw,0);
+                audio.Strike();message=new[]{"Jab","Cross","Hook","Uppercut"}[combo];
+            }
+            if(!hitDone&&attackEnd>0&&Time.time>=hitAt){hitDone=true;if(people.Strike(player,combo)){audio.Contact();message=combo==3?"Combo finisher.":"Contact.";}}
+            float phase=Mathf.Clamp01((Time.time-comboTime)/Mathf.Max(.01f,attackEnd-comboTime));
+            avatar.Pose(Mathf.Clamp01(traveled/5.8f),dt,guard||Time.time<attackEnd,Time.time<attackEnd?combo:-1,phase,metersPerSecond:traveled);
+        }
+        void EnterExit(){
+            if(mode==Mode.Car){
+                if(car.Speed>1.7f){message="Stop before leaving the car.";return;}
+                var side=car.Root.position+car.Root.right*1.95f;side.y=.17f;
+                if(Physics.CheckCapsule(side+Vector3.up*.34f,side+Vector3.up*1.45f,.31f,~(1<<2),QueryTriggerInteraction.Ignore)||roads.Unsafe(side)){message="Exit blocked.";return;}
+                ExitAt(side,car.Root.eulerAngles.y);return;
+            }
+            if(mode==Mode.Flight){
+                if(heli.ExitPoint(out var p)){ExitAt(p,heli.Root.eulerAngles.y);return;}
+                if(heli.Altitude<12){message="Land on clear ground before exiting.";return;}
+                if(Time.time>bailConfirm){bailConfirm=Time.time+2.5f;message="Press ENTER/EXIT again to deploy parachute.";return;}
+                var drop=heli.Root.position+heli.Root.right*2.5f+Vector3.up*.8f;ExitAt(drop,heli.Root.eulerAngles.y);mode=Mode.Parachute;canopy.gameObject.SetActive(true);first=false;heli.Reset();message="Parachute deployed. Steer to dry land. Helicopter returned to airfield.";return;
+            }
+            if(mode==Mode.Parachute)return;
+            float dCar=Vector3.Distance(player.position,car.Root.position),dHeli=Vector3.Distance(player.position,heli.Root.position);
+            if(dHeli<4.8f&&dHeli<dCar){mode=Mode.Flight;player.gameObject.SetActive(false);motor.enabled=false;orbit=0;first=false;message="SHIFT/UP climb • SPACE/DOWN descend • ENTER twice to parachute above 12m.";if(job==4&&jobStep==0&&Vector3.Distance(Flat(heli.Root.position),locations.Places[8].Lot)<120)NextJob();return;}
+            if(dCar<3.6f){mode=Mode.Car;player.gameObject.SetActive(false);motor.enabled=false;orbit=0;first=false;message="Native suspension: W accelerate, S brake/reverse, Space brake.";return;}
+            message="Approach the coupe or helicopter to enter.";
+        }
+        void ExitAt(Vector3 p,float angle){
+            mode=Mode.Foot;player.gameObject.SetActive(true);motor.enabled=false;player.SetPositionAndRotation(p,Quaternion.Euler(0,angle,0));motor.enabled=true;yaw=angle;vertical=0;first=false;stepVolume=0;attackEnd=0;hitDone=true;message="On foot.";
+        }
+        void Use(){
+            if(mode==Mode.Parachute)return;
+            if(job>=0&&jobStep<jobStops[job].Length){
+                int place=jobStops[job][jobStep];
+                if(Vector3.Distance(Flat(Focus),locations.Places[place].Marker)<8){
+                    if(job==4&&jobStep==0){if(mode!=Mode.Flight){message="Board helicopter and press USE / Q to collect air mail.";return;}}
+                    else if(mode!=Mode.Foot){message="Land / park and exit to interact.";return;}
+                    NextJob();return;
+                }
+                if(job==4&&jobStep==0&&mode==Mode.Flight&&Vector3.Distance(Flat(Focus),Flat(heli.Root.position))<1&&heli.Altitude<4){NextJob();return;}
+            }
+            if(Vector3.Distance(Flat(Focus),locations.Places[2].Marker)<8){
+                if(mode==Mode.Car&&car.Speed<1.2f){car.Condition.Repair();message="Garage repaired vehicle.";return;}
+                if(mode==Mode.Foot){health=stamina=100;garage=true;message="Safehouse rested. Choose your vehicle.";return;}
+            }
+            if(mode==Mode.Foot&&Vector3.Distance(Flat(Focus),locations.Places[6].Marker)<8){health=100;message="Medical care restored health.";return;}
+            message=mode==Mode.Foot?"Hold USE / Q to guard; interact near a marker.":"Visit a marked destination.";
+        }
+        void ChangeCar(int variant){
+            if(mode!=Mode.Foot)return;var h=locations.Places[2];var toward=(h.Road-h.Lot).normalized;Vector3 spot=h.Lot+toward*11f;Quaternion parkedHeading=toward.sqrMagnitude>.01f?Quaternion.LookRotation(toward):h.Heading;
+            if(Vector3.Distance(Flat(player.position),spot)<3){message="Move away from the road before changing car.";return;}
+            audio?.Dispose();car.Dispose();car.Root.gameObject.SetActive(false);Destroy(car.Root.gameObject);
+            carVariant=variant;car=new SurveyNativeCar(stage,spot,parkedHeading,variant);audio=new CityAudio(transform,car.Root);lastCrash=-10;garage=false;message=car.Name+" is parked outside the Poplar garage.";
+        }
+        void ResetToHome(){job=-1;jobStep=0;ClearWaypoint();airLeg=false;heli.Reset();var h=locations.Places[0];car.Reset(h.Road+h.Heading*Vector3.right*1.6f,h.Heading);ExitAt(spawn+Vector3.up*.16f,spawnHeading.eulerAngles.y);health=stamina=100;people.Clear();canopy.gameObject.SetActive(false);message="City reset; saved cash and story progress preserved.";}
+        void Recover(string reason,bool medical=false){
+            var p=medical?locations.Places[6].Marker:roads.Unsafe(lastSafe)?spawn:lastSafe;
+            world.Tick(p,night,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
+            if(mode==Mode.Car){int e=roads.NearestEdge(Flat(car.Root.position),true);var edge=roads.Edges[e];var a=roads.Nodes[edge.a].Position;var b=roads.Nodes[edge.b].Position;var q=Quaternion.LookRotation(b-a);car.Reset(Vector3.Lerp(a,b,.5f)+q*Vector3.right*1.5f,q);}
+            if(Physics.CheckCapsule(p+Vector3.up*.34f,p+Vector3.up*1.45f,.31f,~(1<<2),QueryTriggerInteraction.Ignore))p=SafeRoadside(p,Quaternion.Euler(0,yaw,0),5);
+            ExitAt(p+Vector3.up*.15f,yaw);canopy.gameObject.SetActive(false);health=stamina=100;people.Clear();message=reason;
+        }
+        void CycleWeather(){weather.Cycle();visuals.SetWeather(weather.Mode);art.SetWeather(weather.Mode);message="Weather: "+weather.Label;}
+        void StartJob(int index){
+            if(index<3&&index>chapters){message="Complete the previous story chapter.";return;}
+            job=index;jobStep=0;airLeg=false;SetDestination(jobStops[job][0]);menu=false;message=index==4?"Board the helicopter at the north airfield.":"Story: "+jobNames[job]+". Follow the amber waypoint.";
+        }
+        void NextJob(){
+            jobStep++;
+            if(jobStep>=jobStops[job].Length){
+                if(job==4&&!airLeg){jobStep=1;SetDestination(jobStops[job][1]);message="Complete the airborne leg before landing.";return;}
+                int reward=rewards[job];progress.Earn(reward,true);if(job<3&&job==chapters){chapters++;PlayerPrefs.SetInt("TBC.Survey.Story",chapters);PlayerPrefs.Save();}
+                message=jobNames[job]+" completed! +$"+reward;audio.Reward();job=-1;ClearWaypoint();return;
+            }
+            SetDestination(jobStops[job][jobStep]);message=job==4&&jobStep==1?"Fly over Edison waterfront above 10m.":job==4&&jobStep==2?"Land near the lighthouse and deliver on foot.":"Next stop: "+locations.Places[jobStops[job][jobStep]].Name;
+        }
+        void QuickTravel(int index){
+            if(mode!=Mode.Foot){message="Exit vehicle before travelling.";return;}
+            var place=locations.Places[index];var p=place.Marker+Vector3.up*.18f;
+            world.Tick(p,night,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
+            if(roads.Unsafe(p)||Physics.CheckCapsule(p+Vector3.up*.34f,p+Vector3.up*1.45f,.32f,~(1<<2),QueryTriggerInteraction.Ignore))p=SafeRoadside(place.Road,place.Heading,5)+Vector3.up*.18f;
+            job=-1;airLeg=false;ClearWaypoint();ExitAt(p,place.Heading.eulerAngles.y);menu=false;message="Arrived at "+place.Name+". Vehicle remains parked.";
+        }
+        void SetDestination(int index){destination=index;SetWaypoint(locations.Places[index].Marker);}
+        void SetWaypoint(Vector3 point){
+            waypoint=point;hasWaypoint=true;beacon.position=waypoint;beacon.gameObject.SetActive(true);
+            RecalculateRoute();
+        }
+        void ClearWaypoint(){hasWaypoint=false;destination=-1;route=Array.Empty<int>();beacon.gameObject.SetActive(false);routeArrow.gameObject.SetActive(false);}
+        void RecalculateRoute(){
+            routeOrigin=Flat(Focus);route=roads.Route(roads.NearestNode(Focus),roads.NearestNode(waypoint));routeRefresh=Time.time+3;nextRoutePoint=0;
+        }
+        void UpdateNavigation(){
+            if(!hasWaypoint)return;
+            if(Time.time>routeRefresh&&Vector3.Distance(Flat(focus),routeOrigin)>35)RecalculateRoute();
+            int next=Mathf.Clamp((int)nextRoutePoint,0,Mathf.Max(0,route.Length-1));
+            while(next<route.Length-1&&Vector3.Distance(Flat(focus),roads.Nodes[route[next]].Position)<12)next++;
+            nextRoutePoint=next;if(route.Length>0){routeArrow.position=roads.Nodes[route[next]].Position;routeArrow.gameObject.SetActive(true);}
+            if(job<0&&Vector3.Distance(Flat(focus),waypoint)<6){ClearWaypoint();message="Waypoint reached.";}
+        }
+        void LateUpdate(){
+            if(!cam||player==null)return;
+            avatar.LatePose();people?.LatePose();
+            if(mode==Mode.Car)yaw=Mathf.LerpAngle(yaw,car.Root.eulerAngles.y,1-Mathf.Exp(-Time.deltaTime*5));
+            if(mode==Mode.Flight)yaw=Mathf.LerpAngle(yaw,heli.Root.eulerAngles.y,1-Mathf.Exp(-Time.deltaTime*4));
+            float angle=yaw+(InVehicle?orbit:0);var rotation=Quaternion.Euler(pitch,angle,0);var dir=rotation*Vector3.forward;
+            var target=Focus+Vector3.up*(mode==Mode.Car?.9f:mode==Mode.Flight?1.8f:1.48f);
+            float distance=mode==Mode.Car?6.8f+Mathf.Min(2,car.Speed*.05f):mode==Mode.Flight?13f:mode==Mode.Parachute?7.5f:4.8f;
+            if(!InVehicle&&!first)target+=rotation*Vector3.right*.48f;
+            Vector3 desired=first?target+dir*(mode==Mode.Car?.8f:.10f):target-dir*distance;
+            if(!first&&Physics.SphereCast(target,.22f,-dir,out var hit,distance,~(1<<2),QueryTriggerInteraction.Ignore))desired=target-dir*Mathf.Max(.3f,hit.distance-.12f);
+            cam.transform.position=first?desired:Vector3.SmoothDamp(cam.transform.position,desired,ref lookVelocity,.095f);cam.transform.rotation=rotation;
+            cam.fieldOfView=Mathf.Lerp(cam.fieldOfView,mode==Mode.Car?62+Mathf.Clamp(car.Speed*.52f,0,13):mode==Mode.Flight?72:64,Time.deltaTime*4);
+            if(mode==Mode.Foot||mode==Mode.Parachute)foreach(var r in playerRenderers)r.enabled=!first||mode==Mode.Parachute;
+        }
+        static void Fill(Rect r,Color c){var old=GUI.color;GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;}
+        static void Line(Vector2 a,Vector2 b,float width,Color c){var old=GUI.matrix;GUIUtility.RotateAroundPivot(Mathf.Atan2(b.y-a.y,b.x-a.x)*Mathf.Rad2Deg,a);Fill(new Rect(a.x,a.y-width*.5f,Vector2.Distance(a,b),width),c);GUI.matrix=old;}
+        static void Marker(Vector2 p,float size,Color c)=>Fill(new Rect(p.x-size*.5f,p.y-size*.5f,size,size),c);
+        GUIStyle heading,caption,large,action;
+        void SetupUI(){
+            if(heading!=null)return;
+            heading=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold,fontSize=15};heading.normal.textColor=new Color(.92f,.95f,.96f);
+            caption=new GUIStyle(GUI.skin.label){fontSize=11,wordWrap=true};caption.normal.textColor=new Color(.78f,.86f,.90f);
+            large=new GUIStyle(heading){fontSize=24};
+            action=new GUIStyle(GUI.skin.button){fontSize=12,fontStyle=FontStyle.Bold};action.normal.textColor=Color.white;
+        }
+        void DrawMap(Rect r,bool full){
+            var window=map.Window(Focus,125);
+            if(full)map.Full(r);else map.Radar(r,window);
+            Vector2 Pos(Vector3 p)=>full?map.OnMap(p,r):map.OnWindow(p,r,window);
+            Color cyan=new Color(.20f,.91f,.83f),gold=new Color(1,.65f,.19f);
+            for(int i=1;i<route.Length;i++){
+                var a=Pos(roads.Nodes[route[i-1]].Position);var b=Pos(roads.Nodes[route[i]].Position);
+                if(r.Contains(a)&&r.Contains(b))Line(a,b,2.3f,cyan);
+            }
+            if(hasWaypoint&&r.Contains(Pos(waypoint)))Marker(Pos(waypoint),7,gold);
+            if(r.Contains(Pos(car.Root.position)))Marker(Pos(car.Root.position),5,new Color(.91f,.16f,.24f));
+            if(r.Contains(Pos(heli.Root.position)))Marker(Pos(heli.Root.position),5,cyan);
+            if(full)foreach(var place in locations.Places)Marker(Pos(place.Marker),4,new Color(.88f,.90f,.94f));
+            Marker(Pos(Focus),7,Color.white);
+            GUI.Label(new Rect(r.x+5,r.y+2,40,22),"N  ↑",caption);
+        }
+        void DrawMenu(Rect safe){
+            Fill(safe,new Color(.015f,.025f,.035f,.98f));float y=safe.y+12;
+            GUI.Label(new Rect(safe.x+15,y,310,30),"PORT HURON  /  CITY MAP",heading);
+            if(GUI.Button(new Rect(safe.xMax-100,y,85,31),"CLOSE",action)){menu=false;return;}
+            float h=safe.height-74,width=Mathf.Min(300,h*.503f);var r=new Rect(safe.x+16,y+38,width,h);
+            DrawMap(r,true);
+            // Click/tap anywhere on the full survey map to place a waypoint at the nearest connected street.
+            if(Event.current.type==EventType.MouseUp&&Event.current.button==0&&r.Contains(Event.current.mousePosition)){
+                int n=roads.NearestNode(map.FromMap(Event.current.mousePosition,r));SetWaypoint(roads.Nodes[n].Position);destination=-1;job=-1;message="Custom street waypoint set.";Event.current.Use();
+            }
+            float x=r.xMax+14,col=(safe.xMax-x-20)*.50f;
+            GUI.Label(new Rect(x,y+40,col,22),"DESTINATIONS",heading);
+            float row=Mathf.Min(39,(safe.height-105)/locations.Places.Length);
+            for(int i=0;i<locations.Places.Length;i++){
+                float yy=y+67+i*row;float buttonWidth=col-56;
+                if(GUI.Button(new Rect(x,yy,buttonWidth,row-4),locations.Places[i].Name,action)){if(job>=0)job=-1;SetDestination(i);menu=false;}
+                GUI.enabled=mode==Mode.Foot;
+                if(GUI.Button(new Rect(x+buttonWidth+3,yy,47,row-4),"GO",action))QuickTravel(i);
+                GUI.enabled=true;
+            }
+            float jx=x+col+8,jw=safe.xMax-jx-12;
+            GUI.Label(new Rect(jx,y+40,jw,24),"STORY & JOBS",heading);
+            for(int i=0;i<jobNames.Length;i++){
+                GUI.enabled=i>=3||i<=chapters;
+                if(GUI.Button(new Rect(jx,y+67+i*46,jw,39),jobNames[i]+"   $"+rewards[i],action))StartJob(i);
+                GUI.enabled=true;
+            }
+            if(GUI.Button(new Rect(jx,y+303,jw,33),"CLEAR ROUTE",action)){job=-1;ClearWaypoint();}
+            GUI.Label(new Rect(jx,y+343,jw,60),"Tap a named destination to route there. GO travels on foot and cancels a job. Select a job to start.",caption);
+            if(Application.CanStreamedLevelBeLoaded("Build001")&&GUI.Button(new Rect(jx,safe.yMax-40,jw,30),"BUILD 009 CLASSIC",action))SceneManager.LoadScene("Build001");
+        }
+        void OnGUI(){
+            if(input==null||map==null||visuals==null)return;SetupUI();var actual=input.Safe;var previous=GUI.matrix;
+            float scale=Mathf.Clamp(Mathf.Min(actual.width/960f,actual.height/500f),.63f,2.5f);
+            GUI.matrix=Matrix4x4.TRS(new Vector3(actual.x,actual.y,0),Quaternion.identity,new Vector3(scale,scale,1));
+            var safe=new Rect(0,0,actual.width/scale,actual.height/scale);
+            if(menu){DrawMenu(safe);GUI.matrix=previous;return;}
+            if(garage){
+                Fill(safe,new Color(.018f,.027f,.040f,.95f));float x=safe.center.x-180,y=safe.center.y-135;
+                GUI.Label(new Rect(x,y,360,30),"POPLAR GARAGE  /  SELECT RIDE",large);
+                for(int i=0;i<4;i++)if(GUI.Button(new Rect(x,y+44+i*43,360,36),new[]{"CRIMSON COUPE   /   RWD","URBAN SUV   /   AWD","PICKUP   /   AWD","SEDAN   /   RWD"}[i],action))ChangeCar(i);
+                if(GUI.Button(new Rect(x,y+222,360,34),"BACK",action))garage=false;GUI.matrix=previous;return;
+            }
+            Color panel=new Color(.025f,.043f,.065f,.84f),cyan=new Color(.16f,.82f,.77f);
+            var hud=new Rect(12,12,Mathf.Min(320,safe.width*.37f),127);Fill(hud,panel);Fill(new Rect(hud.x,hud.y,3,hud.height),cyan);
+            GUI.Label(new Rect(hud.x+11,hud.y+3,hud.width-20,23),"TWIN BRIDGE CITY  /  012",heading);
+            GUI.Label(new Rect(hud.x+11,hud.y+25,hud.width-20,32),mode==Mode.Car?$"{car.Speed*3.6f:0} km/h   "+(car.ForwardSpeed<-.8f?"R":"D"):mode==Mode.Flight?$"{heli.Speed*3.6f:0} km/h  ALT {heli.Altitude:0} m":mode==Mode.Parachute?"PARACHUTE":$"${progress.Credits:N0}",large);
+            float value=mode==Mode.Car?car.Condition.Health:health;
+            Fill(new Rect(hud.x+12,hud.y+61,hud.width-24,6),new Color(.17f,.22f,.26f));Fill(new Rect(hud.x+12,hud.y+61,(hud.width-24)*value/100,6),value>35?cyan:Color.red);
+            GUI.Label(new Rect(hud.x+11,hud.y+70,hud.width-22,19),mode==Mode.Car?$"VEHICLE {value:0}%  •  {car.Name}":$"HP {health:0}%  •  STAMINA {stamina:0}%  •  ${progress.Credits:N0}",caption);
+            GUI.Label(new Rect(hud.x+11,hud.y+90,hud.width-22,36),message,caption);
+            var radar=new Rect(safe.xMax-154,12,142,142);Fill(new Rect(radar.x-2,radar.y-2,146,146),panel);DrawMap(radar,false);
+            if(GUI.Button(new Rect(radar.x,radar.yMax+4,142,29),"MAP / JOBS",action)){menu=true;garage=false;}
+            GUI.Label(new Rect(13,144,250,21),$"{streetName}  •  {fps:0} FPS",caption);
+            if(GUI.Button(new Rect(13,165,114,28),visuals.Label.ToUpperInvariant(),action))visuals.Cycle();
+            if(GUI.Button(new Rect(131,165,110,28),weather.Label,action))CycleWeather();
+            if(job>=0||hasWaypoint){
+                var info=new Rect(safe.center.x-155,12,310,54);Fill(info,panel);
+                GUI.Label(new Rect(info.x+8,info.y+4,info.width-16,20),job>=0?jobNames[job]+"  "+(jobStep+1)+"/"+jobStops[job].Length:"WAYPOINT",heading);
+                string goal=destination>=0?locations.Places[destination].Name:"Custom street pin";
+                GUI.Label(new Rect(info.x+8,info.y+25,info.width-16,25),goal+"   "+Vector3.Distance(Flat(Focus),waypoint).ToString("0")+" m",caption);
+            }
+            if(people!=null&&people.Wanted>0)GUI.Label(new Rect(safe.center.x-110,72,220,24),people.Status,heading);
+            if(!showTouch)GUI.Label(new Rect(15,safe.yMax-24,safe.width-30,20),"WASD • E enter/exit • SHIFT run/climb • SPACE jump/brake/descend • F fight • Q interact/guard • TAB map • B weather • R recover",caption);
+            GUI.matrix=previous;if(showTouch)input.Draw(mode==Mode.Car,mode==Mode.Flight);
+        }
+        void OnDestroy(){audio?.Dispose();car?.Dispose();weather?.Dispose();visuals?.Dispose();world?.Dispose();map?.Dispose();art?.Dispose();stage?.Dispose();}
+    }
+}

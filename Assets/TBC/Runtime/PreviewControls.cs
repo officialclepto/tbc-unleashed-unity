@@ -24,7 +24,7 @@ namespace TBC.Preview
             actions=a;held=new bool[a.Length];pressed=new bool[a.Length];previous=new bool[a.Length];
             found=new bool[a.Length];edge=new bool[a.Length];actionTouches=new int[a.Length];Array.Fill(actionTouches,-1);
         }
-        bool flying;
+        bool flying;public bool SurveyTheme{get;set;}
         bool Visible(int i,bool driving)=>flying?i!=4&&i!=7:!driving||(i!=2&&i!=4);
         Rect ButtonRect(int i,bool driving){
             float s=Scale;Vector2 anchor=new Vector2(Safe.xMax,Safe.yMax);float x=0,y=0,size=62;
@@ -85,7 +85,7 @@ namespace TBC.Preview
         void Paint(Rect rect,Texture2D texture,Color tint){GUI.color=tint;GUI.DrawTexture(rect,texture);}
         string Label(int i,bool driving){
             if(flying){if(i==0)return "EXIT";if(i==1)return "DOWN";if(i==2)return "UP";}
-            switch(i){case 0:return driving?"EXIT":"ENTER";case 1:return driving?"BRAKE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return "STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return "USE";default:return actions[i].Label;}
+            switch(i){case 0:return driving?"EXIT":"ENTER";case 1:return driving?"BRAKE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return "STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return SurveyTheme&&!driving?"USE":"USE";default:return actions[i].Label;}
         }
         public void Draw(bool driving,bool flight=false){
             flying=flight;
@@ -101,8 +101,8 @@ namespace TBC.Preview
             textStyle.normal.textColor=Color.white;smallStyle.normal.textColor=new Color(.85f,.92f,.96f);
             for(int i=0;i<actions.Length;i++){
                 if(!Visible(i,driving))continue;var r=ButtonRect(i,driving);bool primary=i==4||driving&&i==1;
-                Color accent=primary?new Color(1,.67f,.25f,.95f):new Color(.74f,.86f,.94f,.65f);
-                Paint(r,disc,held[i]?new Color(.63f,.35f,.12f,.94f):new Color(.035f,.055f,.08f,.68f));
+                Color accent=SurveyTheme?(primary?new Color(1,.66f,.24f,.98f):new Color(.20f,.87f,.82f,.92f)):primary?new Color(1,.67f,.25f,.95f):new Color(.74f,.86f,.94f,.65f);
+                Paint(r,disc,held[i]?new Color(.63f,.35f,.12f,.94f):SurveyTheme?new Color(.015f,.037f,.060f,.82f):new Color(.035f,.055f,.08f,.68f));
                 Paint(r,ring,accent);GUI.color=Color.white;GUI.Label(r,Label(i,driving),r.width<65*s?smallStyle:textStyle);
             }
             GUI.color=Color.white;

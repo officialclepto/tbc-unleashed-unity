@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 subprocess.run([sys.executable,str(root/'Tools/validate_build008.py')],cwd=root,check=True)
 read=lambda n:(root/'Assets/TBC/Runtime'/f'{n}.cs').read_text()
 game,flight,north,weather,story,condition,avatar,controls,nav=map(read,['DowntownPreview','PreviewHelicopter','NorthDistrict','CityWeather','CityStory','VehicleCondition','PreviewAvatar','PreviewControls','CityNavigation'])
-assert all(x in flight for x in ['Resources.Load<GameObject>("Vehicles/Helicopter")','BoxCastNonAlloc','OverlapBoxNonAlloc','ExitPoint','if(!Landed)return false','Quaternion.AngleAxis(spin,Vector3.up)'])
+assert all(x in flight for x in ['Resources.Load<GameObject>("Vehicles/Helicopter")','BoxCastNonAlloc','OverlapBoxNonAlloc','ExitPoint','if(!Landed||unsafeLanding!=null&&unsafeLanding(Root.position))return false','Quaternion.AngleAxis(spin,Vector3.up)'])
 assert all(x in game for x in ['new PreviewHelicopter(stage,PoplarDistrict.Helipad)','helicopter?.Tick(flying','flightGate>=flightRoute.Length','progress.Earn(350,true)','if(!driving&&!flying)','UpdateRouteMarker()','helicopter?.Reset()'])
 assert 'input.Poll(driving,flying)' in game and 'input.Draw(driving,flying)' in game
 assert 'if(i==1)return "DOWN";if(i==2)return "UP";' in controls

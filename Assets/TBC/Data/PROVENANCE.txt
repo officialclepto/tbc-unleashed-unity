@@ -1,0 +1,1 @@
+U.S. Census Bureau 2024 TIGER/Line, St. Clair County Michigan. Existing Unleashed Edison-source.txt and ASSETS.md document reprojection, bounds and limitations. CSV metric columns EPSG:32617; normalized reference coordinates in survey_reference.json are NOT UTM coordinates; south compressed separately. No building footprint or elevation data. 

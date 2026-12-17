@@ -10,11 +10,16 @@ namespace TBC.Preview
         sealed class Resident {
             public Transform root;public CharacterController motor;public PreviewAvatar avatar;
             public bool active,officer,hostile,guarding;public Vector3 target,recoil;public float until,knock,attackTime,flee,blocked;public bool attackHit;
-            public Vector3 detour;public float viaUntil;public Collider ignored;public int hits,style,attackMove;public float health=100,readyAt,guardUntil;
+            public Vector3 detour;public float viaUntil;public Collider ignored;public int hits,style,attackMove;public float health=100,readyAt,guardUntil,nextShot,tracerUntil;public Transform sidearm;public LineRenderer tracer;
         }
         readonly Resident[] residents=new Resident[Application.isMobilePlatform?15:22];readonly SurveyRoadNetwork net;readonly CityProgress progress;
         readonly System.Random random=new System.Random(128);
-        float nextSpawn,reportAt,searchUntil,lastSeen,contact;
+        float nextSpawn,reportAt,searchUntil,lastSeen,contact,escape,escapeGrace;bool armedIncident;float shotSoundAt;
+        public bool Restrained=>contact>.22f;
+        public float EscapeProgress=>Mathf.Clamp01(escape);
+        public bool ConsumeOfficerShot(){if(shotSoundAt<=0)return false;shotSoundAt=0;return true;}
+        public bool Resist(bool press,float dt){if(!Restrained)return false;escape=Mathf.Max(0,escape-dt*.05f);if(press)escape+=.27f;
+            if(escape<1)return false;escape=contact=0;escapeGrace=Time.time+3.5f;return true;}
         Vector3 report;int officerIndex=13;Resident locked;Resident sparring;bool sparringWon,arrested;float sparringCleanup;public bool SparringActive=>sparring!=null;
         public int Wanted{get;private set;}
         public Transform Target=>locked!=null&&locked.active?locked.root:null;
@@ -23,15 +28,25 @@ namespace TBC.Preview
         public float TargetHealth=>locked!=null?locked.health:0;
         public string TargetState=>locked==null?"":locked==sparring?"SPARRING":locked.officer?"OFFICER":locked.hostile?locked.guarding?"GUARDING":Time.time<locked.until?"STAGGERED":"FIGHTING BACK":"CIVILIAN";
         public void Unlock(){locked=null;CounterWindow=0;}
-        public float ArrestProgress=>Mathf.Clamp01(contact/2.4f);
-        public string Status=>contact>0?"UNDER ARREST   "+Mathf.CeilToInt(100*ArrestProgress)+"%":Wanted==1?"INCIDENT REPORTED":Wanted==2?"POLICE RESPONDING":"CONTACT / SEARCH";
+        public float ArrestProgress=>Mathf.Clamp01(contact/3.4f);
+        public string Status=>contact>0?(contact<.65f?"TACKLED":contact<1.9f?"HELD":"CUFFING")+" / JUMP "+Mathf.RoundToInt(escape*100)+"%":Wanted==1?"INCIDENT REPORTED":Wanted==2?"POLICE RESPONDING":"CONTACT / SEARCH";
         public Crowd(PreviewStage s,SurveyRoadNetwork net,CityProgress progress){
             this.net=net;this.progress=progress;
             for(int i=0;i<residents.Length;i++){
                 bool officer=i==officerIndex||i==officerIndex-1;var t=s.Group(officer?"Survey patrol officer":"Survey resident "+i,Vector3.zero);
                 var motor=t.gameObject.AddComponent<CharacterController>();motor.height=1.8f;motor.radius=.32f;motor.center=Vector3.up*.9f;motor.skinWidth=.035f;
                 var avatar=new PreviewAvatar(s,t,officer?new Color(.10f,.14f,.23f):Color.HSVToRGB(i*.115f,.42f,.65f),officer?"Characters/Officer":"Characters/Civilian"+(i%3+1));
-                residents[i]=new Resident{root=t,motor=motor,avatar=avatar,officer=officer,style=i%3};t.gameObject.SetActive(false);
+                var actor=new Resident{root=t,motor=motor,avatar=avatar,officer=officer,style=i%3};
+                if(officer){
+                    actor.sidearm=s.Group("Officer game sidearm",Vector3.zero,t);
+                    s.Box("Slide",new Vector3(0,.035f,.12f),new Vector3(.06f,.07f,.24f),new Color(.12f,.15f,.18f),false,actor.sidearm);
+                    s.Box("Grip",new Vector3(0,-.045f,.01f),new Vector3(.05f,.12f,.07f),new Color(.075f,.08f,.09f),false,actor.sidearm);
+                    actor.sidearm.gameObject.SetActive(false);
+                    actor.tracer=s.Group("Officer return-fire feedback",Vector3.zero,t).gameObject.AddComponent<LineRenderer>();
+                    actor.tracer.useWorldSpace=true;actor.tracer.positionCount=2;actor.tracer.startWidth=.022f;actor.tracer.endWidth=.008f;
+                    actor.tracer.sharedMaterial=s.Paint(new Color(1,.71f,.24f));actor.tracer.enabled=false;
+                }
+                residents[i]=actor;t.gameObject.SetActive(false);
             }
         }
         static Vector3 Flat(Vector3 p)=>new Vector3(p.x,0,p.z);
@@ -44,7 +59,7 @@ namespace TBC.Preview
                 float range=Vector3.Distance(Flat(focus),p);
                 if(range<(r.officer?31:16)||range>96||!Safe(p))continue;
                 r.root.position=p+Vector3.up*.12f;r.target=(Vector3.Distance(p,a)>Vector3.Distance(p,b)?a:b)+side;
-                r.motor.enabled=true;r.viaUntil=0;r.active=true;r.hostile=false;r.until=r.knock=r.flee=r.attackTime=r.blocked=0;r.hits=0;r.health=100;r.guarding=false;r.readyAt=r.guardUntil=0;r.root.gameObject.SetActive(true);return true;
+                r.motor.enabled=true;r.viaUntil=0;r.active=true;r.hostile=false;r.until=r.knock=r.flee=r.attackTime=r.blocked=0;r.hits=0;r.health=100;r.guarding=false;r.readyAt=r.guardUntil=r.nextShot=0;r.avatar.Restraint(0);r.root.gameObject.SetActive(true);return true;
             }
             return false;
         }
@@ -101,7 +116,7 @@ namespace TBC.Preview
             if(counter)blocked=false;
             float damage=blocked?4:counter?36:combo==3?30:combo==2?22:17;
             victim.health=Mathf.Max(0,victim.health-damage);victim.hits++;
-            victim.recoil=Flat(victim.root.position-player.position).normalized*(kick?1.85f:1);
+            victim.avatar.React(blocked?.3f:1);victim.recoil=Flat(victim.root.position-player.position).normalized*(kick?1.85f:1);
             victim.until=now+(blocked?.12f:combo==3?.62f:.35f);victim.attackTime=0;victim.attackHit=true;
             victim.hostile=true;victim.flee=0;victim.guarding=false;victim.readyAt=now+(blocked?.25f:.65f);
             if(victim==sparring){
@@ -123,7 +138,7 @@ namespace TBC.Preview
                 bool struck=hit.collider&&(hit.collider.transform==r.root||hit.collider.transform.IsChildOf(r.root));
                 if(struck){
                     r.health=Mathf.Max(0,r.health-damage);r.until=Time.time+.28f;
-                    r.recoil=Flat(r.root.position-player.position).normalized;r.hostile=false;r.attackTime=0;
+                    r.avatar.React();r.recoil=Flat(r.root.position-player.position).normalized;r.hostile=r.officer;r.attackTime=0;
                     r.guarding=false;connected=true;down=r.health<=0;
                     if(down){r.knock=Time.time+4.5f;if(locked==r)Unlock();}
                 }
@@ -132,7 +147,7 @@ namespace TBC.Preview
                     if(struck||Visible(r.root,player))heard=true;
                 }
             }
-            if(heard)Report(player.position);return connected;
+            if(heard){armedIncident=true;Report(player.position);}return connected;
         }
         public bool Pulse(Vector3 center,Transform actor,out bool dropped){
             bool hit=false;dropped=false;
@@ -148,10 +163,10 @@ namespace TBC.Preview
                 if(r.health<=0){r.knock=Time.time+5;dropped=true;if(locked==r)Unlock();}
                 else r.flee=Time.time+5;
             }
-            if(hit)Report(actor.position);return hit;
+            if(hit){armedIncident=true;Report(actor.position);}return hit;
         }
         public Transform AimCandidate(Camera cam,SurveyGear gear){
-            Transform best=null;float bestDot=.9978f;
+            Transform best=null;float bestDot=.9915f;
             foreach(var r in residents){
                 if(!r.active||r.health<=0||r==sparring)continue;
                 var toward=r.root.position+Vector3.up*1.28f-cam.transform.position;
@@ -166,9 +181,9 @@ namespace TBC.Preview
             foreach(var r in residents){
                 if(!r.active||r.health<=0||r==sparring)continue;
                 var v=r.root.position+Vector3.up*1.3f-t.position;
-                if(v.sqrMagnitude>38*38||Vector3.Dot(v.normalized,t.forward)<.9965f)continue;
+                if(v.sqrMagnitude>38*38||Vector3.Dot(v.normalized,t.forward)<.9915f)continue;
                 if(Physics.Raycast(t.position,v.normalized,out var h,v.magnitude+.3f,~0,QueryTriggerInteraction.Ignore)
-                    &&(h.transform==r.root||h.transform.IsChildOf(r.root)))return .56f;
+                    &&(h.transform==r.root||h.transform.IsChildOf(r.root)))return .42f;
             }
             return 1;
         }
@@ -217,6 +232,8 @@ namespace TBC.Preview
             bool apprehending=false;
             foreach(var r in residents){
                 if(!r.active)continue;
+                r.avatar.Restraint(0);if(r.sidearm)r.sidearm.gameObject.SetActive(false);
+                if(r.tracer&&Time.time>r.tracerUntil)r.tracer.enabled=false;
                 // A defeated identity never recovers. Only a distant, culled slot can be assigned a new pedestrian.
                 if(r.health<=0&&r!=practice){
                     if(r.motor.enabled){
@@ -242,13 +259,32 @@ namespace TBC.Preview
                 if(Time.time<r.until){r.motor.Move((r.recoil*1.4f+Vector3.down*2)*dt);r.avatar.Pose(0,dt,true);continue;}
                 if(r.officer&&Wanted>=2){
                     r.hostile=false;r.attackTime=0;
+                    float range=Vector3.Distance(r.root.position,focus);
+                    if(armedIncident&&Wanted==3&&onFoot&&range>=3.5f&&range<25&&Visible(r.root,player)){
+                        var v=Flat(player.position-r.root.position);
+                        if(v.sqrMagnitude>.01f)r.root.rotation=Quaternion.Slerp(r.root.rotation,Quaternion.LookRotation(v),dt*12);
+                        r.avatar.Pose(0,dt,true);
+                        r.sidearm.gameObject.SetActive(true);
+                        var eye=r.root.position+Vector3.up*1.27f;
+                        var target=player.position+Vector3.up*1.15f;
+                        if(Time.time>=r.nextShot){
+                            r.nextShot=Time.time+1.05f+(float)random.NextDouble()*.65f;
+                            if(Visible(r.root,player)){
+                                bool lands=random.NextDouble()<.63;
+                                var end=lands?target:target+r.root.right*(random.Next(2)==0?-1.1f:1.1f);
+                                r.tracer.SetPosition(0,eye);r.tracer.SetPosition(1,end);r.tracer.enabled=true;r.tracerUntil=Time.time+.075f;shotSoundAt=Time.time;
+                                if(lands)health=Mathf.Max(0,health-(guard?4:9));
+                            }
+                        }
+                        continue;
+                    }
                     float reach=driving?2.95f:1.85f;
-                    bool inReach=(onFoot||driving&&car.Speed<1.4f)&&Wanted==3&&
+                    bool inReach=(onFoot||driving&&car.Speed<1.4f)&&Wanted==3&&Time.time>=escapeGrace&&
                         Vector3.Distance(r.root.position,focus)<reach&&Visible(r.root,suspect);
                     if(inReach){
                         var look=Flat(focus-r.root.position);
                         if(look.sqrMagnitude>.01f)r.root.rotation=Quaternion.LookRotation(look);
-                        r.avatar.Pose(0,dt,true);apprehending=true;
+                        r.avatar.Restraint(Mathf.Clamp01((contact+.15f)/.62f),true);r.avatar.Pose(0,dt,true);apprehending=true;
                     }else{
                         if(r.blocked>.65f){
                             var path=net.Route(net.NearestNode(r.root.position),net.NearestNode(report));
@@ -295,8 +331,8 @@ namespace TBC.Preview
                 if(!net.Unsafe(r.target))Move(r,r.target,r.officer?1.4f:1.3f,dt);else r.avatar.Pose(0,dt);
             }
             // Count once even with several officers in reach. Breaking contact cancels the arrest.
-            contact=apprehending?contact+dt:0;
-            if(contact>=2.4f&&health>0){progress.Spend(Mathf.Min(50,progress.Credits));Clear();arrested=true;}
+            contact=apprehending?contact+dt:0;if(!apprehending)escape=0;
+            if(contact>=3.4f&&health>0){progress.Spend(Mathf.Min(50,progress.Credits));Clear();arrested=true;}
         }
         public void Suspend(){
             Clear();
@@ -305,9 +341,15 @@ namespace TBC.Preview
                 r.ignored=null;r.active=false;r.root.gameObject.SetActive(false);
             }
         }
-        public void LatePose(){foreach(var r in residents)if(r.active)r.avatar.LatePose();}
+        public void LatePose(){foreach(var r in residents)if(r.active){
+            r.avatar.LatePose();if(r.sidearm&&r.sidearm.gameObject.activeSelf){
+                var direction=report-r.root.position+Vector3.up*.10f;
+                var view=direction.sqrMagnitude>.01f?Quaternion.LookRotation(direction):r.root.rotation;
+                r.avatar.FitWeapon(view,1,0,0,0);r.sidearm.SetPositionAndRotation(r.avatar.WeaponHandPosition,view);
+            }
+        }}
         public void Clear(){EndSparring(false);
             if(sparringCleanup>0){var rival=residents[residents.Length-1];rival.active=false;rival.root.gameObject.SetActive(false);sparringCleanup=0;}
-            sparringWon=false;Unlock();Wanted=0;contact=0;foreach(var r in residents){r.hostile=false;r.flee=0;r.attackTime=0;r.guarding=false;}}
+            sparringWon=false;Unlock();Wanted=0;contact=escape=0;armedIncident=false;escapeGrace=0;foreach(var r in residents){r.hostile=false;r.flee=0;r.attackTime=0;r.guarding=false;r.avatar.Restraint(0);if(r.sidearm)r.sidearm.gameObject.SetActive(false);if(r.tracer)r.tracer.enabled=false;}}
     }
 }

@@ -37,7 +37,7 @@ namespace TBC.Preview
                 var toward=(place.Road-place.Lot).normalized;
                 if(toward.sqrMagnitude>.001f)car.Reset(place.Lot+Quaternion.LookRotation(-toward)*SurveyPoplarHouse.DrivewayPark,Quaternion.LookRotation(toward));
             }else car.Reset(place.Road+place.Heading*Vector3.right*1.55f,place.Heading);
-            if(pick==1)climate.SetHour(17.45f);
+            if(pick==1)climate.SetHour(PlayerPrefs.GetInt(HomeSaved040,0)==1?PlayerPrefs.GetFloat(HomeHour040,17.45f):17.45f);
             if(pick==3)climate.SetHour(20.8f);
             if(pick==6){
                 Physics.SyncTransforms();BeginBaseball();

@@ -1,3 +1,11 @@
+## 040 · River City (036–040 consolidated source preview)
+
+- Added joint-overlay collapse, flinch, kick, restraint and escape game state; fictional police return fire; existing hospital/jail flow preserved.
+- Soft aim assist adjusted; high-damage headshots, separate glass hit volumes, fragment particles and traffic occupant proxies; player car fuel/refill.
+- Three independent source-water/road bascule spans, gated cycles and ambient passing boats; Sperry's, McMorran clock/plaza, fictional River National Bank facade, Delhut townhouse variants and three fuel sites.
+- Poplar interior checkpoint, McMorran timed hockey shootout, optional cast importer and three friendly delivery contacts. Existing baseball, sparring, weather and Last Signal kept.
+- Uses shared 033 scene and 036 engine/art foundation; isolated Build040 output and manual native workflow. Full engine compile, authored animation QA, collision and iPhone FPS still pending.
+
 ## 036 · Riverlight (source preview)
 
 - Custom URP volumetric cloud approximation with 3D texture sampling and 10/18-step raymarch presets, sky-photo blend, fallback on lower quality.

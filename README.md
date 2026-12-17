@@ -1,13 +1,14 @@
-# Twin Bridge City Unleashed · Riverlight 036
+# Twin Bridge City Unleashed · River City 040
 
-Unity 6000.7.0f1, branch **build-001/foundation**. Open **TBC Tools > Open Build 036 - Riverlight**. Desktop visual/combat checkpoint; preserve the tested 033 IPA. Do not export another mobile build until satisfied.
+Unity 6000.7.0f1, branch **build-001/foundation**. Open **TBC Tools > Open Build 040 - River City**. Source preview: test on Windows before a new iPhone export; preserve the previous IPA and all local models.
 
-- Custom URP volumetric density sky, optional owner HDRIs, quality-scaled cloud steps and dynamic day/night.
-- Owner-supplied tree reduced to two model LODs, textured canopy, leaf litter, nearby tree trunk collisions.
-- Residential facade trim, steps and weathering. Brighter mixed occupied window emission and bounded nearby porch/store lights.
-- Source-silhouette weapon calibration, safer fallback for old uncorrected local prefabs, improved ADS/muzzle mount and stable animation default.
+- Keep the 036 volumetric cloud approximation, optional HDRIs, optimized tree assets, warm house lighting, PBR textures and calibrated weapon mounts.
+- Staged combat collapse, hit reactions, procedural kick, police response and break-free restraint; fictional traffic glass and occupant reactions, refillable player fuel.
+- Three animated source-graph drawbridges, reference-style downtown facades, McMorran plaza, Delhut apartments and fuel stops.
+- Furnished Poplar interior with bed checkpoint; original McMorran shootout, existing baseball and sparring. Optional three locally installed friendly contacts with imported rigs.
+- Separate 0.40.0 Xcode/APK export paths; manual native iOS workflow. No IPA produced yet.
 
-[Build 036 installation and visual/combat QA](BUILD036_TEST.md).
+[Build 040 install, QA and iOS handoff](BUILD040_TEST.md) • [Build 036 graphics/import reference](BUILD036_TEST.md).
 
 ## Previous development notes
 ## Build 021 — City Alive (combined 019–021)

@@ -118,7 +118,7 @@ namespace TBC.Preview
                 front.Text(new Rect(right-80,15,68,26),mode==Mode.Car?"CHASSIS":$"{health:0} HP",11,front.Fog,TextAnchor.MiddleRight);
                 float healthValue=mode==Mode.Car?car.Condition.Health:health;
                 Meter(new Rect(right-181,46,167,7),healthValue/100,healthValue>30?mint:red);
-                Meter(new Rect(right-181,61,167,5),signalActive?signalArmor/100:mode==Mode.Car?1-car.Slip:stamina/100,signalActive?new Color(.30f,.68f,.97f):amber);
+                Meter(new Rect(right-181,61,167,5),signalActive?signalArmor/100:mode==Mode.Car?car.Fuel/100:stamina/100,signalActive?new Color(.30f,.68f,.97f):amber);
             }
             if(mode==Mode.Foot){
                 var panel=new Rect(right-195,rangeActive?12:93,195,61);
@@ -134,7 +134,7 @@ namespace TBC.Preview
                 float mph=(mode==Mode.Car?car.Speed:heli.Speed)*2.23694f;
                 front.Text(new Rect(right-183,93,70,43),mph.ToString("000"),30,white);
                 front.Text(new Rect(right-115,97,102,32),mode==Mode.Car?(car.ForwardSpeed<-.8f?"R   /   MPH":"D   /   MPH"):$"{heli.Altitude:0} m ALT",13,mint,TextAnchor.MiddleRight);
-                front.Text(new Rect(right-182,130,172,21),mode==Mode.Flight?"FLIGHT    /    MPH":car.Slip>.45f&&car.Speed>5?"LOW TRACTION":car.Name,11,amber);
+                front.Text(new Rect(right-182,130,172,21),mode==Mode.Flight?"FLIGHT    /    MPH":car.Fuel<.01f?"EMPTY TANK":$"FUEL  {car.Fuel:0}%",11,amber);
             }
             if(Competitive||hasWaypoint||job>=0||inside>=0){
                 var task=new Rect(mid-160,12,320,60);front.Paint(task,ink,8);
@@ -186,7 +186,7 @@ namespace TBC.Preview
             }
             if(people.Wanted>0){
                 var alert=new Rect(mid-101,Racing?125:77,202,28);front.Paint(alert,ink,6);Center(alert,people.Status,12,red);
-                if(people.ArrestProgress>0)Meter(new Rect(alert.x,alert.yMax-3,alert.width,4),people.ArrestProgress,red);
+                if(people.ArrestProgress>0){Meter(new Rect(alert.x,alert.yMax-3,alert.width,4),people.ArrestProgress,red);Meter(new Rect(alert.x,alert.yMax+4,alert.width,5),people.EscapeProgress,mint);}
             }
             if(mode==Mode.Foot&&people.Target){
                 float y=people.Wanted>0?110:hasWaypoint?79:14;

@@ -137,9 +137,17 @@ namespace TBC.Preview
             var k=new Vector2Int(Mathf.FloorToInt(p.x/Tile),Mathf.FloorToInt(p.z/Tile));
             if(!chunks.TryGetValue(k,out var c)){c=new Chunk(k);chunks[k]=c;}return c;
         }
+        readonly List<RiverBridge040> riverBridges=new List<RiverBridge040>();
         void BuildEdge(SurveyRoadNetwork.Edge e,int index){
             Vector3 a=net.Nodes[e.a].Position,b=net.Nodes[e.b].Position,d=b-a;float length=d.magnitude;
             if(length<.1f)return;var f=d/length;var side=Vector3.Cross(Vector3.up,f);
+            if(RiverBridge040.TrySpan(net,e,out float lo,out float hi)){
+                var left=Vector3.Lerp(a,b,lo);var right=Vector3.Lerp(a,b,hi);
+                if(lo>.001f)Get((a+left)*.5f).b[0].Strip(a,left,e.width,.055f,true);
+                if(hi<.999f)Get((right+b)*.5f).b[0].Strip(right,b,e.width,.055f,true);
+                riverBridges.Add(new RiverBridge040(stage,art,net,e.name,left,right,e.width,root));
+                return;
+            }
             int pieces=Mathf.Max(1,Mathf.CeilToInt(length/40));
             for(int i=0;i<pieces;i++){
                 var p=Vector3.Lerp(a,b,(float)i/pieces);var q=Vector3.Lerp(a,b,(float)(i+1)/pieces);var mid=(p+q)*.5f;var batch=Get(mid).b;
@@ -521,7 +529,9 @@ namespace TBC.Preview
             }
             c.realTrees.Clear();c.root.gameObject.SetActive(false);all.Add(c);
         }
+        public bool CrossingUnsafe(Vector3 p){foreach(var bridge in riverBridges)if(bridge.Unsafe(p))return true;return false;}
         public void Tick(Vector3 focus,bool night,bool quality){
+            foreach(var bridge in riverBridges)bridge.Tick(focus,Mathf.Min(Time.deltaTime,.06f));
             var flat=new Vector3(focus.x,0,focus.z);float radius=quality?470:310;
             if((flat-lastStream).sqrMagnitude>25*25||quality!=lastQuality){lastQuality=quality;
                 lastStream=flat;

@@ -19,6 +19,11 @@ namespace TBC.Preview
         readonly RigWalkFallback proceduralWalk;
         readonly RigStrikeFallback proceduralStrike;
         readonly StreetMotion street;
+        readonly BodyMotion040 bodyMotion;
+        float downBlend,poseHurt,poseKick,restrain; bool restrainOfficer;
+        public void React(float amount=1)=>poseHurt=Mathf.Max(poseHurt,amount);
+        public void Restraint(float fraction,bool officer=false){restrain=Mathf.Clamp01(fraction);restrainOfficer=officer;}
+        public bool ProceduralKick=>true;
         int motionMove=-1;float motionPhase;
         public bool KickClip=>street!=null&&street.Has("spartankick");
         public void StreetState(float dt,float speed,bool sprint,bool armed,bool guarding,bool airborne,float reload,float pitch,float side,float hurt,float recoil){
@@ -72,12 +77,12 @@ namespace TBC.Preview
                     if(proceduralWalk.Ready)Debug.Log(resource+": using procedural rig walking (no locomotion clip).");
                     else Debug.LogWarning(resource+": no compatible legs found for procedural walk.");
                 }
-                if(resource.StartsWith("Characters/")){
+                if(resource.StartsWith("Characters/")||resource.StartsWith("Cast040/")){
                     proceduralStrike=new RigStrikeFallback(model.transform,Root);
                     if(proceduralStrike.Ready)Debug.Log(resource+": procedural upper-body strike enabled; existing movement clips preserved.");
                     else Debug.LogWarning(resource+": compatible arm chains not found; using existing strike clips.");
                 }
-                return;
+                bodyMotion=new BodyMotion040(visual,Root);return;
             }
             Color skin=new Color(.67f,.46f,.35f),pants=new Color(.06f,.075f,.10f);
             torso=stage.Group("Chest",new Vector3(0,1.04f,0),visual);
@@ -110,17 +115,25 @@ namespace TBC.Preview
         }
         static bool IsLocomotionClip(string name){string n=name.ToLowerInvariant();return (n.Contains("walk")||n.Contains("run")||n.Contains("sprint"))&&!n.Contains("back");}
         public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false,float metersPerSecond=-1){
-            motionMove=move;motionPhase=progress;gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*5);
+            motionMove=move;motionPhase=progress;
+            downBlend=Mathf.MoveTowards(downBlend,knocked?1:0,delta*(knocked?2.05f:5));
+            poseHurt=Mathf.MoveTowards(poseHurt,0,delta*3.2f);
+            poseKick=move==3&&!KickClip&&!knocked?Mathf.Sin(Mathf.Clamp01(progress)*Mathf.PI):0;
+            float fall=Mathf.SmoothStep(0,1,downBlend);
+            var collapse=Quaternion.Euler(0,0,88*fall);
+            Vector3 fallOffset=Vector3.up*Mathf.Lerp(.88f,.24f,fall)-collapse*(Vector3.up*.88f);
+            gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*5);
             if(imported){
-                visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,83):Quaternion.identity,delta*8);
-                visual.localPosition=Vector3.Lerp(visual.localPosition,knocked?new Vector3(0,.24f,0):Vector3.zero,delta*8);
+                visual.localRotation=Quaternion.Slerp(visual.localRotation,collapse*Quaternion.Euler(10*poseHurt+restrain*18,0,0),delta*12);
+                visual.localPosition=Vector3.Lerp(visual.localPosition,fallOffset+Vector3.down*(restrain*.28f),delta*12);
                 proceduralWalk?.Motion(metersPerSecond>=0?metersPerSecond:speed*3.5f,delta);
-                proceduralStrike?.Set(move==3&&KickClip?-1:move,progress,guard&&!knocked);
+                proceduralStrike?.Set(move==3?-1:move,progress,guard&&!knocked);
                 int clipMove=proceduralStrike!=null&&proceduralStrike.Ready?-1:move;
-                if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",gait);SetBool("Guard",guard);SetFloat("Attack",clipMove);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
+                if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",knocked?0:gait);SetBool("Guard",guard);SetFloat("Attack",clipMove);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
                 else if(legacy){
                     string clip=clipMove>=0&&legacyStrike!=null?legacyStrike:gait>.72f?legacyRun??legacyWalk??legacyIdle:gait>.12f?legacyWalk??legacyRun??legacyIdle:legacyIdle??legacyWalk??legacyRun;
                     if(clip!=null&&clip!=playingLegacy){legacy[clip].wrapMode=clip==legacyStrike?WrapMode.Once:WrapMode.Loop;legacy.CrossFade(clip,.12f);playingLegacy=clip;}
+                    if(clip!=null)legacy[clip].speed=knocked?0:1;
                 }
                 return;
             }
@@ -140,17 +153,20 @@ namespace TBC.Preview
             leftElbow.localRotation=Quaternion.Euler(Mathf.Lerp(guard?-90:-12,-4,left?snap:0),0,0);
             rightElbow.localRotation=Quaternion.Euler(Mathf.Lerp(guard?-90:-12,-4,!left?snap:0),0,0);
             torso.localRotation=Quaternion.Euler(gait*7,(left?-1:1)*snap*23+gaitWave*gait*5,opposite*gait*1.6f);
-            visual.localPosition=new Vector3(0,bob,0);
-            visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,84):Quaternion.identity,delta*7);
+            if(poseKick>0){rightLeg.localRotation=Quaternion.Euler(-88*poseKick,0,4);rightKnee.localRotation=Quaternion.Euler(32*poseKick,0,0);}
+            if(knocked){leftLeg.localRotation=Quaternion.Euler(-20*fall,0,-8);rightLeg.localRotation=Quaternion.Euler(-42*fall,0,12);leftKnee.localRotation=Quaternion.Euler(35*fall,0,0);rightKnee.localRotation=Quaternion.Euler(65*fall,0,0);}
+            if(restrain>0){leftLeg.localRotation=Quaternion.Euler(-57*restrain,0,0);rightLeg.localRotation=Quaternion.Euler(-70*restrain,0,0);leftKnee.localRotation=Quaternion.Euler(82*restrain,0,0);rightKnee.localRotation=Quaternion.Euler(92*restrain,0,0);}
+            visual.localPosition=fallOffset+Vector3.up*(bob-restrain*.30f);
+            visual.localRotation=Quaternion.Slerp(visual.localRotation,collapse*Quaternion.Euler(10*poseHurt+restrain*18,0,0),delta*12);
         }
         public void FitWeapon(Quaternion view,int slot,float reload,float raise,float kick){
             if(combat==null||!combat.Active)proceduralStrike?.FitGrip(view,slot,reload,raise,kick);
         }
         public void LatePose(){
-            proceduralStrike?.RestoreGrip();
+            bodyMotion?.Restore();proceduralStrike?.RestoreGrip();
             street?.Restore();
             if(combat!=null&&combat.Active)return;
-            proceduralWalk?.Apply();proceduralStrike?.Apply();street?.Apply(motionMove,motionPhase);
+            proceduralWalk?.Apply();proceduralStrike?.Apply();street?.Apply(motionMove,motionPhase);bodyMotion?.Apply(downBlend,poseHurt,poseKick,restrain,restrainOfficer);
         }
         void SetFloat(string name,float value){if(floats.TryGetValue(name,out int id))animator.SetFloat(id,value);}
         void SetBool(string name,bool value){if(bools.TryGetValue(name,out int id))animator.SetBool(id,value);}

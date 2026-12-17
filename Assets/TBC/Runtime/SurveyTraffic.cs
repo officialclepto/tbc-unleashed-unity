@@ -6,7 +6,7 @@ namespace TBC.Preview
     // A small pooled, graph-following traffic population. No long-distance simulated cars.
     public sealed class SurveyTraffic
     {
-        sealed class Agent {public Transform root;public Rigidbody body;public Transform[] wheels;public int from,to,edge;public float progress,speed,spin;public bool spawned,parked,patrol;public Transform lightBar;}
+        sealed class Agent {public Transform root;public Rigidbody body;public Transform[] wheels;public int from,to,edge;public float progress,speed,spin;public bool spawned,parked,patrol;public Transform lightBar,driver;public Collider driverHead,driverBody;public VehicleGlass040[] windows;public float driverHealth=100;}
         readonly Agent[] cars=new Agent[12];readonly SurveyRoadNetwork net;readonly PreviewStage stage;
         readonly RaycastHit[] hits=new RaycastHit[12];readonly System.Random random=new System.Random(1216);
         float lastSpawn;
@@ -36,7 +36,14 @@ namespace TBC.Preview
                     stage.Box("Blue lamp",new Vector3(-.35f,.09f,0),new Vector3(.50f,.12f,.25f),new Color(.13f,.45f,1),false,lightBar);
                     stage.Box("Red lamp",new Vector3(.35f,.09f,0),new Vector3(.50f,.12f,.25f),new Color(1,.12f,.14f),false,lightBar);
                 }
-                root.gameObject.SetActive(false);cars[i]=new Agent{root=root,body=rb,wheels=wheels,parked=i>=8&&!patrol,patrol=patrol,lightBar=lightBar};
+                var windows=VehicleGlass040.Build(stage,root,m);
+                Transform driver=null;Collider driverHead=null,driverBody=null;
+                if(i<8||patrol){
+                    driver=stage.Group("Traffic passenger rig",new Vector3(-.32f,.47f,-.1f),root);
+                    driverBody=stage.Part("Driver torso",PrimitiveType.Capsule,new Vector3(0,.14f,0),new Vector3(.35f,.26f,.29f),new Color(.19f,.23f,.27f),true,driver).GetComponent<Collider>();
+                    driverHead=stage.Part("Driver head",PrimitiveType.Sphere,new Vector3(0,.49f,0),new Vector3(.24f,.28f,.24f),new Color(.67f,.51f,.38f),true,driver).GetComponent<Collider>();
+                }
+                root.gameObject.SetActive(false);cars[i]=new Agent{windows=windows,driver=driver,driverHead=driverHead,driverBody=driverBody,root=root,body=rb,wheels=wheels,parked=i>=8&&!patrol,patrol=patrol,lightBar=lightBar};
             }
         }
         public void Suspend(){
@@ -67,6 +74,8 @@ namespace TBC.Preview
                 }
                 float d=Vector2.Distance(new Vector2(p.x,p.z),new Vector2(focus.x,focus.z));
                 if(d<42||d>170||net.Unsafe(p)||Physics.CheckBox(p,new Vector3(.92f,.5f,2.05f),Quaternion.LookRotation(net.Nodes[to].Position-net.Nodes[from].Position),~0,QueryTriggerInteraction.Ignore))continue;
+                car.driverHealth=100;if(car.driver){car.driver.localRotation=Quaternion.identity;car.driverHead.enabled=car.driverBody.enabled=true;}
+                foreach(var pane in car.windows)pane.Restore();
                 car.edge=ei;car.from=from;car.to=to;car.progress=.5f;car.speed=0;car.spawned=true;
                 car.root.SetPositionAndRotation(p,Quaternion.LookRotation(net.Nodes[to].Position-net.Nodes[from].Position));car.root.gameObject.SetActive(true);return true;
             }
@@ -86,6 +95,18 @@ namespace TBC.Preview
                 if(path.Length>1)foreach(int e in net.Links[current])if(net.Other(e,current)==path[1]){choice=e;break;}
             }
             c.edge=choice;c.from=current;c.to=net.Other(choice,current);c.progress=0;
+        }
+        public bool ShotContact(RaycastHit hit,int damage,out bool down){
+            down=false;if(!hit.collider)return false;
+            foreach(var c in cars){
+                if(!c.spawned||c.driverHealth<=0||!c.driver)continue;
+                if(hit.collider!=c.driverHead&&hit.collider!=c.driverBody)continue;
+                c.driverHealth=Mathf.Max(0,c.driverHealth-(hit.collider==c.driverHead?Mathf.Max(92,damage):damage));
+                down=c.driverHealth<=0;
+                if(down){c.driverHead.enabled=c.driverBody.enabled=false;}
+                else c.driver.localRotation=Quaternion.Euler(-15,0,-12);
+                return true;
+            }return false;
         }
         public bool PatrolContact(Vector3 focus){
             var c=cars[cars.Length-1];
@@ -109,6 +130,7 @@ namespace TBC.Preview
             }
             foreach(var c in cars){
                 if(!c.spawned||c.parked)continue;
+                if(c.driverHealth<=0){c.speed=Mathf.MoveTowards(c.speed,0,dt*10);if(c.driver)c.driver.localRotation=Quaternion.Slerp(c.driver.localRotation,Quaternion.Euler(22,0,58),dt*4);continue;}
                 float length=Vector3.Distance(net.Nodes[c.from].Position,net.Nodes[c.to].Position);
                 var goal=Lane(c.from,c.to,Mathf.Min(1,c.progress+.12f));
                 var d=goal-c.root.position;d.y=0;if(d.sqrMagnitude<.07f){if(c.progress>=.98f){Next(c,focus);continue;}c.progress=Mathf.Min(1,c.progress+.08f);continue;}

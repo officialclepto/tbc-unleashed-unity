@@ -66,7 +66,7 @@ namespace TBC.Preview
             Add("Blue Water Bridge walk","Thomas Edison Pkwy",new Vector3(-20,0,781),12,true);
             // Existing source covers the requested south-end streets; reserve connected, fictionalized sites.
             Add("South Park / Lincoln Park","Electric Ave",new Vector3(-420,0,-1370),16);
-            Add("Southside housing courtyard","Grant Pl",new Vector3(-710,0,-1560),17);
+            Add("Delhut housing courtyard","Grant Pl",new Vector3(-710,0,-1560),17);
             Add("River Medical Center","Pine Grove Ave",new Vector3(-103.7f,0,188.3f),19,false,false,true);
             Add("County detention / booking","24th St",new Vector3(-900,0,-1150),19);
             Add("River District Market","Military St",new Vector3(-230,0,-1500),13);
@@ -78,6 +78,12 @@ namespace TBC.Preview
             Add("Blue Water Bridge ramp","10th Ave",new Vector3(-326,0,742),10);
             Add("Quay Street Diner","Quay St",new Vector3(-26,0,-180),13);
             Add("Harbor Corner Shop","Huron Ave",new Vector3(-18,0,110),13);
+            Add("River National Bank","Military St",new Vector3(10,0,-275),12);
+            Add("Twin Bridge Fuel — north","Pine Grove Ave",new Vector3(-135,0,470),13);
+            Add("Twin Bridge Fuel — west","24th St",new Vector3(-900,0,-680),13);
+            Add("Twin Bridge Fuel — south","Electric Ave",new Vector3(-480,0,-1420),13);
+            Add("Delhut east apartments","Grant Pl",new Vector3(-620,0,-1500),14);
+            Add("Delhut west apartments","Lincoln Ave",new Vector3(-810,0,-1490),14);
             Places=list.ToArray();
         }
         public void Build(PreviewStage s,DowntownArt art,SurveyRoadNetwork net){
@@ -87,7 +93,10 @@ namespace TBC.Preview
                 var direction=p.Road-p.Lot;direction.y=0;r.rotation=direction.sqrMagnitude>.1f?Quaternion.LookRotation(-direction.normalized):p.Heading;
                 bool valid=p.HasLot&&net.Clearance(p.Lot)>9f&&!net.InWater(p.Lot);
                 if(valid){
-                    if(i>=19&&i<=21){
+                    if(i==LandmarkArt040.Bank){LandmarkArt040.BankFacade(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7;}
+                    else if(LandmarkArt040.Gas(i)){LandmarkArt040.GasStation(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7;}
+                    else if(LandmarkArt040.Housing(i)){LandmarkArt040.Townhomes(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7.5f;}
+                    else if(i>=19&&i<=21){
                         SurveyDistrictArt.Perimeter(s,art,r,i);
                         p.Marker=p.Lot+r.rotation*Vector3.back*8.5f;
                     }
@@ -103,8 +112,8 @@ namespace TBC.Preview
                         var model=Object.Instantiate(original,r,false);foreach(var col in model.GetComponentsInChildren<Collider>(true))col.enabled=false;
                         // Conservative collision for owner-provided visual assets, pending measured colliders.
                         if(i!=3&&i!=4&&i!=8){var col=r.gameObject.AddComponent<BoxCollider>();col.center=Vector3.up*1.4f;col.size=new Vector3(9,2.8f,7);}
-                    }else if(i==0)art.Sperry(p.Lot);
-                    else if(i==1)art.McMorran(p.Lot);
+                    }else if(i==0){LandmarkArt040.Sperry(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*9.2f;}
+                    else if(i==1){LandmarkArt040.Arena(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*11.3f;}
                     else if(i==2){
                         SurveyPoplarHouse.Build(s,art,r,original,p.Road);
                     }else if(i==3){SurveyWaterfront.Edison(s,art,r);}

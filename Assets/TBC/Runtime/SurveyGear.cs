@@ -19,7 +19,7 @@ namespace TBC.Preview
         public void ToggleAssist(){PlayerPrefs.SetInt("TBC.Combat.Assist",Assist?0:1);PlayerPrefs.Save();}
         public void CycleFireStyle(){PlayerPrefs.SetInt("TBC.Combat.FireStyle",(FireStyle+1)%3);PlayerPrefs.Save();}
         public bool HeadHit{get;private set;}
-        public int DamageFor(RaycastHit hit){return hit.collider?state.DamageAt(Vector3.Distance(player.position,hit.point),HeadHit):state.Current.Damage;}
+        public int DamageFor(RaycastHit hit){int damage=hit.collider?state.DamageAt(Vector3.Distance(player.position,hit.point),HeadHit):state.Current.Damage;return HeadHit?Mathf.Max(92,damage):damage;}
         public float MoveScalar=>Mathf.Lerp(1,.56f,aim)*(crouch?.65f:1);
         public void Stance(bool crouched,bool sliding){crouch=crouched;slide=sliding;}
         public bool AimOnTarget(Transform target){
@@ -29,7 +29,7 @@ namespace TBC.Preview
         public bool TargetInView(Transform candidate){
             if(!candidate)return false;
             var delta=candidate.position+Vector3.up*1.28f-camera.transform.position;
-            if(delta.sqrMagnitude>state.Current.Range*state.Current.Range||Vector3.Dot(delta.normalized,camera.transform.forward)<.9978f)return false;
+            if(delta.sqrMagnitude>state.Current.Range*state.Current.Range||Vector3.Dot(delta.normalized,camera.transform.forward)<.9915f)return false;
             return Trace(camera.transform.position,candidate.position+Vector3.up*1.28f,out var h)&&(h.transform==candidate||h.transform.IsChildOf(candidate));
         }
         public int Selected=>state.Slot;
@@ -154,7 +154,7 @@ namespace TBC.Preview
             aim=Mathf.MoveTowards(aim,Armed&&focus&&!Reloading?1:0,dt/Mathf.Max(.05f,state.FocusTime));
         }
         // Exclude only the firing actor and its equipped model, so the player's parked coupe also stops shots.
-        bool Trace(Vector3 from,Vector3 to,out RaycastHit hit){
+        bool Trace(Vector3 from,Vector3 to,out RaycastHit hit,bool throughGlass=false,bool shatter=false){
             Vector3 delta=to-from;float length=delta.magnitude;hit=default;
             if(length<.001f)return false;
             float nearest=float.MaxValue;
@@ -162,7 +162,14 @@ namespace TBC.Preview
             for(int j=0;j<count;j++){
                 var candidate=intersections[j];var t=candidate.collider.transform;
                 if(candidate.distance>=nearest||t==player||t.IsChildOf(player)||t.IsChildOf(model))continue;
+                if(throughGlass&&candidate.collider.GetComponent<VehicleGlass040>())continue;
                 nearest=candidate.distance;hit=candidate;
+            }
+            if(shatter){
+                for(int j=0;j<count;j++){
+                    var candidate=intersections[j];if(candidate.distance>nearest+.005f)continue;
+                    var pane=candidate.collider.GetComponent<VehicleGlass040>();if(pane)pane.Shatter(candidate.point);
+                }
             }
             return nearest<float.MaxValue;
         }
@@ -177,19 +184,19 @@ namespace TBC.Preview
             // Optional soft game assist pulls only toward a visible actor near the camera center.
             if(Assist&&aim>.45f&&TargetInView(softTarget)){
                 var assist=(softTarget.position+Vector3.up*1.30f-view.position).normalized;
-                dir=Vector3.Slerp(dir,assist,.12f*aim).normalized;
+                dir=Vector3.Slerp(dir,assist,.66f*aim).normalized;
             }
             var goal=view.position+dir*state.Current.Range;
-            if(Trace(view.position,goal,out var center))goal=center.point;
+            if(Trace(view.position,goal,out var center,Selected!=4))goal=center.point;
             var chest=player.position+Vector3.up*(crouch?.94f:1.32f);
             Vector3 muzzle=flash.position;
             if(Trace(chest,muzzle,out var obstruction)){contact=obstruction;muzzle=chest;}
-            else if(Trace(muzzle,goal+(goal-muzzle).normalized*.045f,out var actual))contact=actual;
+            else if(Trace(muzzle,goal+(goal-muzzle).normalized*.045f,out var actual,Selected!=4,Selected!=4))contact=actual;
             Vector3 end=contact.collider?contact.point:goal;
             if(contact.collider is CharacterController body){
                 float normalized=(body.transform.InverseTransformPoint(contact.point).y-(body.center.y-body.height*.5f))/Mathf.Max(.1f,body.height);
                 HeadHit=normalized>.81f;
-            }
+            }else if(contact.collider&&contact.collider.name=="Driver head")HeadHit=true;
             if(Selected==4)Launch(muzzle,end);
             else {effects.Draw(muzzle,end,contact.collider!=null);if(!Scoped)Eject();}
             lift=Mathf.Min(6,lift+state.Impulse*(1-.25f*aim));

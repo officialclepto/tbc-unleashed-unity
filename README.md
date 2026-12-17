@@ -1,14 +1,32 @@
-# Twin Bridge City: Unleashed — Unity Build 003
+# Twin Bridge City: Unleashed — Unity Build 004
 **Development preview, not a release.** Unity 6000.7.0f1, URP 17.7.0. Original web game is untouched.
 
 ## Play locally
 1. In GitHub Desktop choose this repository, Fetch origin, switch to `build-001/foundation` (or use the corresponding PR branch), Pull origin.
-2. Open the existing Unity project, wait for package and asset imports. In the Project panel double-click `Assets/Scenes/Build001.unity` or use **TBC Tools > Open Build 003 - Downtown**.
+2. Open the existing Unity project, wait for package and asset imports. In the Project panel double-click `Assets/Scenes/Build001.unity` or use **TBC Tools > Open Build 004 - Downtown & Waterfront**.
 3. Press Play. This new scene intentionally starts with only a bootstrap object; the runtime builds the prototype district when Play begins. On stopping Play it returns to the bootstrap scene.
-4. WASD / left touch pad move; right mouse drag / touch look; E enter/exit the coupe; Space jump/brake; Shift sprint; V toggle camera; F training strike; L change lighting; R reset. Exit only while stopped. For the separate survey scene, stop Play and choose **TBC Tools > Open Build 003 - Edison survey drive**. In an APK built with the editor tools, use the district button or M (keyboard) to switch maps. The witness timer is a deliberately simplified test triggered by a close-range strike near a resident: report delay then officer travels towards reported location. No full pursuit/arrest or citywide pathfinding yet.
+4. WASD / left touch pad move; right mouse drag / touch look; E enter/exit the coupe; Space jump/brake; Shift sprint; V toggle camera; F training strike; L change lighting; R reset, Q / USE interact. Exit only while stopped. For the separate survey scene, stop Play and choose **TBC Tools > Open Build 003 - Edison survey drive**. In an APK built with the editor tools, use the district button or M (keyboard) to switch maps. The incident system begins only on confirmed close-range contact with a resident and a witness, uses the officer already patrolling the district, then resolves after a delayed response and limited search. It remains a game prototype, not full citywide police AI.
+
+## Build 004 — First Shift
+Both Build 003 scenes were confirmed working by the project owner. Build 004 changes are source-checked only until local Unity testing.
+
+- Expand the original downtown eastward from a roughly 118 m wide block to approximately 170 m of playable width, keeping the existing intersection layout and coupe controls. New connecting roads, Harbor Supply, Riverside Market, Marine Works, riverfront park, waterfront promenade, static lightship-inspired scenery and open service garage are fictionalized originals. The existing Edison survey drive and its source CSV are unchanged.
+- Follow the **green marker** to Harbor Delivery near the garage. Leave the vehicle and press Q / USE, take cargo to the riverwalk drop, return paperwork to the next green marker, and earn $250–350 in fictional credits. Repeat. Credits and completed deliveries persist locally between Play sessions and maps through PlayerPrefs. Amber circuit and Edison rewards continue to accrue. No cloud save, server, or real money.
+- Vehicle condition decreases on substantial horizontal collisions, affecting top speed but not immobilizing the car. Stop inside the blue service bay marker and press Q / USE to repair (normally $50; complimentary preview recovery if funds are insufficient). R cancels current jobs and resets the vehicle and player while preserving earned credits.
+- At the waterfront park, face the heavy bag and press F within range. Hits resolve during the animated attack, move the bag, and award $60 per six-hit set. Sprint/strike stamina, resident recoil and delayed officer response are prototypes. The officer uses a precomputed static occupancy grid and unobstructed links; no dynamic navigation mesh or full arrest/vehicle chase yet. A resolved contact can produce a small fictional fee.
+- Added original synthesized preview engine loop, footstep, impact and reward effects. These are not production-recorded vehicle or Foley sounds. HUD is now scaled against the safe area for mobile and desktop; touch/device rendering still needs testing.
+- After running Legacy Models menu steps 1–3, use **5 - Activate imported original models**. It creates missing player, civilian, officer and four vehicle slots in one batch, preserving pre-existing calibrated prefabs. Three moving traffic cars use their own resource slots. Use step 4 to correct the visual facing/size, select exact-rig non-legacy clips, or inspect original legacy Animation fallback. The helper can infer vehicle long axis, not front direction. Source model binaries are not bundled and no animation retargeting is claimed.
+
+### Build 004 test pass
+1. Open Downtown & Waterfront, Play. Confirm existing driving loop and controls. Drive east on the upper/lower cross street past the old edge and along the new Riverside Avenue to the riverwalk. Look for green job and blue service markers on the minimap.
+2. Park near each green marker, exit, press Q / USE. Complete all three job stages; verify reward and count. Stop/re-enter Play to verify local credit persistence.
+3. Drive into the open repair bay, brake, press Q / USE. Check the car condition readout, repair, and reset. Test sound at low volume.
+4. Test the red training bag and normal NPC interaction; confirm delayed report/dispatch and that the officer never teleports into view. Report blocked officer paths.
+5. Open Edison survey drive and retest it. Build 004 retains both scenes in the native test build tool.
+6. Optionally activate the original models after import. Inspect every model, especially orientation, rig animation and textures. No actual Unity compilation, build, or mobile hardware test was performed here.
 
 ## Build 003 — Downtown Comes Alive / Edison Survey Drive
-- Keeps the Build 002 dynamic coupe drivetrain, which the project owner confirmed drives in the Unity editor. Build 003 still requires new local tests.
+- Keeps the Build 002 dynamic coupe drivetrain, which the project owner confirmed drives in the Unity editor. Both Build 003 maps were subsequently reported working by the project owner.
 - Downtown now has three yielding traffic vehicles, eight pedestrians with individual walking speeds, improved turn/obstruction behavior, new buildings filling empty north/south blocks, side elevation detailing, segmented sidewalks, edge markings and updated day/night fog. Driving controls are unchanged.
 - New mission timing and session-only credits: $100 per downtown circuit; $250 for completing the Edison survey route. No persistent economy yet. Route timer starts when entering the car.
 - **TBC Tools > Open Build 003 - Edison survey drive** opens a separate scene. It loads all 47 original Edison Parkway CSV vertices in EPSG:32617 local meters, checks both endpoints, and creates a stitched flat road ribbon over collision terrain. Drive approximately 1.276 km with eight checkpoints and a north-up route map. The CSV is bundled unchanged (same Git blob as the source). Width, terrain heights, vegetation, road furniture and appearance are illustrative, not survey data. This scene is separate from the fictionalized downtown; not a seamless connected open world yet.
@@ -31,7 +49,7 @@
 ## Included
 - New native C# CharacterController, Rigidbody arcade coupe, camera sphere cast, input and multi-touch, mobile debug HUD, day/night switch.
 - Provisional modular downtown block with McMorran/Sperry's-inspired proxies, shop windows, sidewalks, signs, lane markings, lamps, trees and collision. This is NOT a surveyed or accurate full city.
-- Eight residents using simple waypoint walking and a testing officer with delayed incident response. These are not complete NPC AI.
+- Twelve residents using simple waypoint walking and a testing officer with delayed incident response. These are not complete NPC AI.
 - A separate QGIS/Edison reference preview tool using the original 47 UTM-coordinate CSV points; **TBC Tools > Geography > Preview Edison surveyed centerline** creates an unsaved reference scene. Width/elevation are arbitrary. The original survey.js road/water reference data is included in normalized JSON as data for future district mapping, not drawn in Build 001.
 - Lightweight primitive stand-ins for all models until calibrated assets are imported. Placeholder posing is NOT production animation.
 
@@ -43,7 +61,7 @@ python Tools/extract_legacy_glb.py "E:\Original Games\tbc-unleashed" "E:\Unity A
 Replace example paths with your actual old repo checkout. The script extracts valid GLBs from model.js, cast.js, and flight.js without evaluating JS; it checks headers, chunks, checksums and writes manifest.json. Inspect every asset/license. Convert GLB to FBX with Blender or test a compatible GLB importer; do not rely on Unity's base importer automatically supporting GLB. Preserve scale (1 unit=1m), +Z forward, feet/root at ground and texture color space. Add model to the scene, configure Avatar/Animator, then **TBC Tools > Assets > Save selected prefab as Clepto/Coupe/Civilian 1**. Resource slots also exist for Characters/Civilian2, Characters/Civilian3 and Characters/Officer. Prefabs must be calibrated and contain correctly sized visuals; runtime supplies collision. Controller parameters (Float Speed, Float Attack, Float AttackPhase, Bool Guard, Bool Down) are optional; implement an Animator Controller to use them. No automatic retargeting claimed. Do not commit unlicensed content, recognizable third-party likenesses without rights, or private source assets.
 
 ## Test build
-Use Unity Build Profiles and switch to Android. **TBC Tools > Build Android test APK** makes `Builds/Build003/Build003.apk` when the active target and module are ready. The build menu sets a separate preview application ID before building. For iOS select iOS and **TBC Tools > Export iOS Xcode project**; a macOS/Xcode build/signing step is required to install an IPA. No Unity license CI or iOS build has been tested here; do not upload passwords. Local APK builds are the first milestone.
+Use Unity Build Profiles and switch to Android. **TBC Tools > Build Android test APK** makes `Builds/Build004/Build004.apk` when the active target and module are ready. The build menu sets a separate preview application ID before building. For iOS select iOS and **TBC Tools > Export iOS Xcode project**; a macOS/Xcode build/signing step is required to install an IPA. No Unity license CI or iOS build has been tested here; do not upload passwords. Local APK builds are the first milestone.
 
 ## Acceptance checklist
 - Scene opens and scripts compile in installed Unity version. No pink objects or red errors.
@@ -52,7 +70,7 @@ Use Unity Build Profiles and switch to Android. **TBC Tools > Build Android test
 - Two simultaneous touches work, HUD visible around safe area. Test camera look/collision.
 - Test witness report near a resident and check delayed officer movement. Report any obstruction or path issues.
 - Test graphics on iPhone 14 Pro Max and Android for 15 minutes; report FPS, heat, dropped frames, crashes.
-- Local Build 001 compiled and ran; Build 002 driving was confirmed. Build 003 has passed static source/data checks only. Local compile/play and APK validation are required before merging.
+- Local Build 001 compiled and ran; Build 002 driving was confirmed. Both Build 003 maps were confirmed working; Build 004 has passed static source/data checks only. Local compile/play and APK validation are required before merging.
 
 ## Next
 Real asset conversion & animation Unity import, fully georeferenced downtown source data and footprints, improved road geometry, NPC navigation and true traffic, weather, police search states, build CI after license/runtime verification. Keep main stable.

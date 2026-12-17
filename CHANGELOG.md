@@ -1,5 +1,12 @@
 # Changes
-## Build 003 — Downtown Comes Alive / Edison Survey Drive (awaiting local test)
+## Build 004 — First Shift (awaiting local test)
+- Connect fictional waterfront district to old downtown roads; add riverwalk, park, open garage and lightship-inspired scenery. Edison geographic source remains untouched.
+- Add three-stage harbor delivery quest, persistent local credits/jobs, training bag, stamina, vehicle condition and repair.
+- Add resident recoil and patrol/report/dispatch/respond/search/warning states using a static grid route; no instant spawning.
+- Add procedural preview sound effects and scaled HUD.
+- Add batch activation of nine existing model slots, alternate traffic model support and legacy Animation fallback; no original binaries committed.
+- Static checks of source delimiters, geometry, source CSV and metadata passed; Unity compile, gameplay and APK/iOS tests still required.
+## Build 003 — Downtown Comes Alive / Edison Survey Drive (both maps confirmed working by owner)
 - Preserve confirmed Build 002 driving controller; add yielding downtown traffic, eight residents with variable pace, more storefronts, side walls, intersection/curb detail and day/night fog.
 - Add session route credits, timer and best times; revise placeholder gait with elbow and knee joints and per-frame animator parameter caching.
 - Add separate playable 1.276 km Edison Parkway centerline using the existing 47 metric source points and eight checkpoints; terrain and road widths remain illustrative. Add build-scene selection and include both scenes in local APK/Xcode exports.

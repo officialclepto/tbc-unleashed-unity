@@ -9,6 +9,8 @@ namespace TBC.Preview
         public readonly Transform Root;
         readonly Transform visual,leftArm,rightArm,leftElbow,rightElbow,leftLeg,rightLeg,leftKnee,rightKnee,torso;
         readonly Animator animator;
+        readonly Animation legacy;
+        string legacyIdle,legacyWalk,legacyRun,legacyStrike,playingLegacy;
         readonly Dictionary<string,int> floats=new Dictionary<string,int>();
         readonly Dictionary<string,int> bools=new Dictionary<string,int>();
         readonly bool imported;
@@ -27,6 +29,16 @@ namespace TBC.Preview
                     foreach(var p in animator.parameters){
                         if(p.type==AnimatorControllerParameterType.Float)floats[p.name]=p.nameHash;
                         if(p.type==AnimatorControllerParameterType.Bool)bools[p.name]=p.nameHash;
+                    }
+                }
+                legacy=model.GetComponentInChildren<Animation>();
+                if(legacy&&(!animator||!animator.runtimeAnimatorController)){
+                    foreach(AnimationState state in legacy){
+                        string n=state.name.ToLowerInvariant();
+                        if(legacyIdle==null&&n.Contains("idle"))legacyIdle=state.name;
+                        else if(legacyWalk==null&&n.Contains("walk")&&!n.Contains("back"))legacyWalk=state.name;
+                        else if(legacyRun==null&&(n.Contains("run")||n.Contains("sprint"))&&!n.Contains("back"))legacyRun=state.name;
+                        else if(legacyStrike==null&&(n.Contains("punch")||n.Contains("jab")||n.Contains("attack")))legacyStrike=state.name;
                     }
                 }
                 return;
@@ -64,6 +76,10 @@ namespace TBC.Preview
             gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*4);
             if(imported){
                 if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",gait);SetBool("Guard",guard);SetFloat("Attack",move);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
+                else if(legacy){
+                    string clip=move>=0&&legacyStrike!=null?legacyStrike:gait>.72f?legacyRun??legacyWalk??legacyIdle:gait>.12f?legacyWalk??legacyRun??legacyIdle:legacyIdle??legacyWalk??legacyRun;
+                    if(clip!=null&&clip!=playingLegacy){legacy[clip].wrapMode=clip==legacyStrike?WrapMode.Once:WrapMode.Loop;legacy.CrossFade(clip,.12f);playingLegacy=clip;}
+                }
                 return;
             }
             if(!torso)return;

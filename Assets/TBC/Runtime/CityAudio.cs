@@ -1,0 +1,39 @@
+using System;
+using UnityEngine;
+namespace TBC.Preview
+{
+    // Original generated preview audio, no licensed sound pack or external dependencies.
+    public sealed class CityAudio : IDisposable
+    {
+        readonly AudioSource engine,fx;
+        readonly AudioClip motor,step,impact,chime;
+        float footTime;
+        public CityAudio(Transform root,Transform car){
+            engine=car.gameObject.AddComponent<AudioSource>();engine.playOnAwake=false;engine.loop=true;engine.spatialBlend=.65f;engine.minDistance=2;engine.maxDistance=20;engine.volume=0;
+            fx=root.gameObject.AddComponent<AudioSource>();fx.playOnAwake=false;fx.spatialBlend=0;fx.volume=.6f;
+            motor=Make("Preview engine",1f,(t,i)=>.32f*Mathf.Sin(2*Mathf.PI*42*t)+.18f*Mathf.Sin(2*Mathf.PI*84*t)+.07f*Mathf.Sin(2*Mathf.PI*126*t));
+            step=Noise("Footstep",.12f,138,.34f);impact=Noise("Vehicle impact",.19f,251,.65f);
+            chime=Make("Reward",.28f,(t,i)=>.28f*(1-t/.28f)*Mathf.Sin(2*Mathf.PI*(t<.12f?620:830)*t));
+            engine.clip=motor;engine.Play();
+        }
+        static AudioClip Make(string name,float duration,Func<float,int,float> sample){
+            const int rate=22050;int count=Mathf.RoundToInt(duration*rate);var data=new float[count];
+            for(int i=0;i<count;i++)data[i]=sample((float)i/rate,i);
+            var clip=AudioClip.Create(name,count,1,rate,false);clip.SetData(data,0);return clip;
+        }
+        static AudioClip Noise(string name,float duration,int seed,float volume){
+            var random=new System.Random(seed);float low=0;
+            return Make(name,duration,(t,i)=>{low=low*.77f+((float)random.NextDouble()*2-1)*.23f;return low*volume*Mathf.Pow(Mathf.Clamp01(1-t/duration),2);});
+        }
+        public void Tick(bool driving,float speed,float walk,float throttle,float dt){
+            float target=driving?.18f+Mathf.Abs(throttle)*.08f:0;
+            engine.volume=Mathf.MoveTowards(engine.volume,target,dt*1.1f);
+            engine.pitch=Mathf.MoveTowards(engine.pitch,.72f+Mathf.Clamp01(speed/19f)*1.42f+Mathf.Abs(throttle)*.12f,dt*2.5f);
+            if(!driving&&walk>.12f){footTime+=dt;if(footTime>=Mathf.Lerp(.62f,.29f,walk)){footTime=0;fx.PlayOneShot(step,.35f);}}
+            else footTime=0;
+        }
+        public void Crash()=>fx.PlayOneShot(impact,.7f);
+        public void Reward()=>fx.PlayOneShot(chime,.45f);
+        public void Dispose(){foreach(var clip in new[]{motor,step,impact,chime})if(clip)UnityEngine.Object.Destroy(clip);}
+    }
+}

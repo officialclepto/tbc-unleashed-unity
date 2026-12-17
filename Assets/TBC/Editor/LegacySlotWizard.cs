@@ -12,10 +12,11 @@ namespace TBC.Preview.Editor
     // A generic rig plays clips authored for that exact hierarchy, not arbitrary Mixamo rigs.
     public sealed class LegacySlotWizard : EditorWindow
     {
-        static readonly string[] Labels={"Clepto (player)","Coupe (player vehicle)","Civilian 1","Civilian 2","Civilian 3","Officer"};
-        static readonly string[] Slots={"Characters/Clepto","Vehicles/Coupe","Characters/Civilian1","Characters/Civilian2","Characters/Civilian3","Characters/Officer"};
-        static readonly string[] Files={"model-0","model-1","cast-0","cast-1","cast-2","flight-0"};
+        static readonly string[] Labels={"Clepto (player)","Coupe (player vehicle)","Civilian 1","Civilian 2","Civilian 3","Officer","Traffic vehicle 1","Traffic vehicle 2","Traffic vehicle 3"};
+        static readonly string[] Slots={"Characters/Clepto","Vehicles/Coupe","Characters/Civilian1","Characters/Civilian2","Characters/Civilian3","Characters/Officer","Vehicles/Traffic1","Vehicles/Traffic2","Vehicles/Traffic3"};
+        static readonly string[] Files={"model-0","model-1","cast-0","cast-1","cast-2","flight-0","model-2","model-3","model-4"};
         int slot;GameObject source;
+        bool IsCar=>slot==1||slot>=6;
         float yaw, targetHeight=1.8f;
         AnimationClip idle,walk,run,punch;
         Vector2 scroll;
@@ -36,7 +37,7 @@ namespace TBC.Preview.Editor
             source=(GameObject)EditorGUILayout.ObjectField("Imported model",source,typeof(GameObject),false);
             if(EditorGUI.EndChangeCheck())GuessClips();
             yaw=EditorGUILayout.Slider("Model yaw correction",yaw,-180,180);
-            bool car=slot==1;
+            bool car=IsCar;
             if(!car){
                 targetHeight=EditorGUILayout.Slider("Height (meters)",targetHeight,1.45f,2.15f);
                 EditorGUILayout.LabelField("Animation clips (optional)",EditorStyles.boldLabel);
@@ -52,6 +53,29 @@ namespace TBC.Preview.Editor
             }
             EditorGUI.EndDisabledGroup();
             EditorGUILayout.EndScrollView();
+        }
+        [MenuItem("TBC Tools/Legacy Models/5 - Activate imported original models")]
+        public static void Activate(){
+            if(EditorApplication.isPlayingOrWillChangePlaymode)return;
+            if(!EditorUtility.DisplayDialog("Activate imported originals?","This prepares missing character and vehicle slots from GLBs already imported into this project. Existing calibrated prefabs will be preserved. Model fronts, clips and textures must still be verified. Confirm you have reuse rights.","Activate","Cancel"))return;
+            GetWindow<LegacySlotWizard>("Legacy model setup").Batch();
+        }
+        void Batch(){
+            int created=0,skipped=0,missing=0;
+            try{
+                for(int i=0;i<Slots.Length;i++){
+                    if(EditorUtility.DisplayCancelableProgressBar("Activate original models",Labels[i],(float)i/Slots.Length))break;
+                    slot=i;yaw=0;targetHeight=1.8f;source=null;idle=walk=run=punch=null;
+                    string prefabPath="Assets/TBC/Resources/"+Slots[i]+".prefab";
+                    if(File.Exists(prefabPath)){skipped++;continue;}
+                    source=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/TBC/LegacyImported/"+Files[i]+".glb");
+                    if(!source){missing++;continue;}
+                    GuessClips();
+                    try{Create(false,true);created++;}
+                    catch(Exception ex){missing++;Debug.LogWarning(Labels[i]+" not activated: "+ex.Message);}
+                }
+            }finally{EditorUtility.ClearProgressBar();}
+            EditorUtility.DisplayDialog("Activation result",$"Created {created} missing model slots. Preserved {skipped} existing slots. Missing or failed: {missing}. Play to inspect facing and animations; use step 4 to correct any model.","OK");
         }
         void GuessClips(){
             idle=walk=run=punch=null;if(!source)return;
@@ -74,11 +98,11 @@ namespace TBC.Preview.Editor
             if(!any||b.size.y<.001f)throw new InvalidOperationException("No measurable mesh in selected asset. Check GLB import.");
             return b;
         }
-        void Create(){
+        void Create(bool confirm=true,bool autoAxis=false){
             if(!source||!EditorUtility.IsPersistent(source))throw new InvalidOperationException("Choose an imported Project asset, not a scene object.");
-            bool car=slot==1;
+            bool car=IsCar;
             string prefabPath="Assets/TBC/Resources/"+Slots[slot]+".prefab";
-            if(!EditorUtility.DisplayDialog("Save model slot?",prefabPath+"\nThis replaces the previous slot if it exists. Your source asset is preserved. Verify permissions and calibration.","Save","Cancel"))return;
+            if(confirm&&!EditorUtility.DisplayDialog("Save model slot?",prefabPath+"\nThis replaces the previous slot if it exists. Your source asset is preserved. Verify permissions and calibration.","Save","Cancel"))return;
             Directory.CreateDirectory(Path.GetDirectoryName(prefabPath));
             Directory.CreateDirectory("Assets/TBC/GeneratedControllers");AssetDatabase.Refresh();
             Scene scene=EditorSceneManager.NewPreviewScene();
@@ -90,6 +114,9 @@ namespace TBC.Preview.Editor
                 model.transform.localPosition=Vector3.zero;
                 // Preserve model's imported rotation/scale; fit the wrapper rather than modifying skeleton transforms.
                 var b=Measure(root);
+                // A width-long asset needs its long axis aligned with the vehicle collider.
+                // Front vs rear still requires visual inspection; never guess an exact facing.
+                if(car&&autoAxis&&b.size.x>b.size.z*1.15f){pivot.localRotation=Quaternion.Euler(0,90,0);b=Measure(root);}
                 float factor=car?Mathf.Min(1.85f/Mathf.Max(.01f,b.size.x),4.15f/Mathf.Max(.01f,b.size.z)):targetHeight/b.size.y;
                 if(float.IsNaN(factor)||float.IsInfinity(factor)||factor<=0)throw new InvalidOperationException("Invalid model scale.");
                 pivot.localScale=Vector3.one*factor;b=Measure(root);

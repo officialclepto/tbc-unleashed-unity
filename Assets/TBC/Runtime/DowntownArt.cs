@@ -96,6 +96,18 @@ namespace TBC.Preview
                 for(int i=0;i<(int)width;i+=2)Part("Awning seam",root,-width/2+.5f+i,2.55f,front-1.06f,.10f,.10f,.22f,cream);
             }
             for(int side=-1;side<=1;side+=2)Part("Corner pilaster",root,side*(width*.5f-.13f),height*.5f,front-.14f,.23f,height,.24f,cream);
+            // Side elevations: selected windows, stone banding and service entrances.
+            // Local +/−X walls used to be featureless boxes when viewed from the street.
+            for(int side=-1;side<=1;side+=2){
+                var wall=s.Group("Side elevation",new Vector3(side*width*.5f,0,0),root);
+                wall.localEulerAngles=new Vector3(0,-side*90,0);
+                for(float y=4.25f;y<height-.75f;y+=2.8f)
+                    for(float x=-depth*.5f+1.75f;x<depth*.5f-1.1f;x+=3.2f)
+                        Glass(wall,x,y,-.075f,1.3f,1.55f,(variant+(int)(y+x*2))%4==0);
+                Part("Side stone belt",wall,0,3.08f,-.075f,depth,.16f,.16f,cream);
+                Part("Service door",wall,depth*.27f,1.15f,-.11f,1.26f,2.3f,.16f,metal);
+                Part("Service door inset",wall,depth*.27f,1.14f,-.21f,1.08f,2.1f,.10f,new Color(.27f,.29f,.30f));
+            }
             // Rooftop service boxes help the aerial silhouette without extra real-time lights.
             Part("Roof HVAC",root,width*.25f,height+.42f,depth*.2f,1.45f,.64f,1.0f,metal);
         }

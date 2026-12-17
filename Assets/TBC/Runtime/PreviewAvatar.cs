@@ -1,66 +1,91 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TBC.Preview
 {
-    // Temporary articulated mannequin. Drop a validated prefab in Resources to replace it.
-    // Authored AnimationClips can drive imported models; the mannequin is not final mocap.
+    // Imported, calibrated prefabs take priority. Articulated placeholder only when none is installed.
     public sealed class PreviewAvatar
     {
         public readonly Transform Root;
-        readonly Transform visual, leftArm,rightArm,leftLeg,rightLeg;
+        readonly Transform visual,leftArm,rightArm,leftElbow,rightElbow,leftLeg,rightLeg,leftKnee,rightKnee,torso;
         readonly Animator animator;
-        readonly Transform torso;
-        float phase;
-        public bool HasImportedModel => animator!=null;
+        readonly Dictionary<string,int> floats=new Dictionary<string,int>();
+        readonly Dictionary<string,int> bools=new Dictionary<string,int>();
+        readonly bool imported;
+        float phase,gait;
+        public bool HasImportedModel=>imported;
         public PreviewAvatar(PreviewStage stage,Transform parent,Color shirt,string resource,bool mma=false){
             Root=parent;visual=stage.Group("Visual",Vector3.zero,parent);
             var prefab=Resources.Load<GameObject>(resource);
             if(prefab!=null){
+                imported=true;
                 var model=Object.Instantiate(prefab,visual);model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;
                 foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;
                 animator=model.GetComponentInChildren<Animator>();
-                if(animator){animator.applyRootMotion=false; animator.updateMode=AnimatorUpdateMode.Normal;}
+                if(animator&&animator.runtimeAnimatorController){
+                    animator.applyRootMotion=false;animator.updateMode=AnimatorUpdateMode.Normal;
+                    foreach(var p in animator.parameters){
+                        if(p.type==AnimatorControllerParameterType.Float)floats[p.name]=p.nameHash;
+                        if(p.type==AnimatorControllerParameterType.Bool)bools[p.name]=p.nameHash;
+                    }
+                }
                 return;
             }
-            Color skin=new Color(.67f,.46f,.35f), pants=mma?new Color(.11f,.15f,.19f):new Color(.05f,.07f,.10f);
-            torso=stage.Group("Chest",new Vector3(0,1.14f,0),visual);
-            stage.Part("Torso",PrimitiveType.Capsule,new Vector3(0,.13f,0),new Vector3(.49f,.40f,.27f),mma?skin:shirt,false,torso);
-            stage.Part("Head",PrimitiveType.Sphere,new Vector3(0,.57f,0),new Vector3(.23f,.27f,.23f),skin,false,torso);
-            stage.Part("Hair",PrimitiveType.Sphere,new Vector3(0,.67f,-.015f),new Vector3(.235f,.14f,.23f),new Color(.08f,.06f,.05f),false,torso);
-            leftArm=Limb(stage,torso,-.28f,.30f,skin,mma,shirt);
-            rightArm=Limb(stage,torso,.28f,.30f,skin,mma,shirt);
-            leftLeg=Leg(stage,visual,-.13f,pants);rightLeg=Leg(stage,visual,.13f,pants);
+            Color skin=new Color(.67f,.46f,.35f),pants=new Color(.06f,.075f,.10f);
+            torso=stage.Group("Chest",new Vector3(0,1.04f,0),visual);
+            stage.Part("Torso",PrimitiveType.Capsule,new Vector3(0,.25f,0),new Vector3(.44f,.35f,.28f),mma?skin:shirt,false,torso);
+            stage.Part("Shoulders",PrimitiveType.Sphere,new Vector3(0,.44f,0),new Vector3(.51f,.23f,.27f),mma?skin:shirt,false,torso);
+            stage.Part("Neck",PrimitiveType.Cylinder,new Vector3(0,.53f,0),new Vector3(.11f,.065f,.11f),skin,false,torso);
+            stage.Part("Head",PrimitiveType.Sphere,new Vector3(0,.67f,0),new Vector3(.225f,.267f,.22f),skin,false,torso);
+            stage.Part("Hair",PrimitiveType.Sphere,new Vector3(0,.76f,-.016f),new Vector3(.233f,.12f,.226f),new Color(.075f,.06f,.045f),false,torso);
+            stage.Part("Nose",PrimitiveType.Sphere,new Vector3(0,.66f,.108f),new Vector3(.044f,.065f,.047f),skin,false,torso);
+            leftArm=Arm(stage,torso,-.27f,skin,shirt,out var le);leftElbow=le;
+            rightArm=Arm(stage,torso,.27f,skin,shirt,out var re);rightElbow=re;
+            leftLeg=Leg(stage,visual,-.12f,pants,out var lk);leftKnee=lk;
+            rightLeg=Leg(stage,visual,.12f,pants,out var rk);rightKnee=rk;
         }
-        static Transform Limb(PreviewStage s,Transform parent,float x,float y,Color skin,bool mma,Color c){
-            var a=s.Group("Shoulder",new Vector3(x,y,0),parent);
-            s.Part("Upper arm",PrimitiveType.Capsule,new Vector3(0,-.14f,0),new Vector3(.14f,.16f,.14f),mma?skin:c,false,a);
-            s.Part("Forearm",PrimitiveType.Capsule,new Vector3(0,-.30f,.09f),new Vector3(.12f,.16f,.12f),skin,false,a);
-            s.Part("Glove",PrimitiveType.Sphere,new Vector3(0,-.42f,.14f),new Vector3(.15f,.15f,.16f),mma?c:skin,false,a);
+        static Transform Arm(PreviewStage s,Transform parent,float x,Color skin,Color c,out Transform elbow){
+            var a=s.Group("Shoulder",new Vector3(x,.43f,0),parent);
+            s.Part("Upper arm sleeve",PrimitiveType.Capsule,new Vector3(0,-.105f,0),new Vector3(.155f,.15f,.15f),c,false,a);
+            elbow=s.Group("Elbow",new Vector3(0,-.25f,0),a);
+            s.Part("Forearm",PrimitiveType.Capsule,new Vector3(0,-.115f,0),new Vector3(.112f,.13f,.115f),skin,false,elbow);
+            s.Part("Hand",PrimitiveType.Sphere,new Vector3(0,-.255f,.012f),new Vector3(.115f,.14f,.10f),skin,false,elbow);
             return a;
         }
-        static Transform Leg(PreviewStage s,Transform parent,float x,Color c){
-            var l=s.Group("Hip",new Vector3(x,.91f,0),parent);
-            s.Part("Leg",PrimitiveType.Capsule,new Vector3(0,-.39f,0),new Vector3(.20f,.43f,.20f),c,false,l);
-            s.Box("Shoe",new Vector3(0,-.83f,.065f),new Vector3(.20f,.13f,.33f),new Color(.8f,.81f,.83f),false,l);return l;
+        static Transform Leg(PreviewStage s,Transform parent,float x,Color c,out Transform knee){
+            var l=s.Group("Hip",new Vector3(x,.94f,0),parent);
+            s.Part("Thigh",PrimitiveType.Capsule,new Vector3(0,-.20f,0),new Vector3(.208f,.245f,.212f),c,false,l);
+            knee=s.Group("Knee",new Vector3(0,-.43f,0),l);
+            s.Part("Shin",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.16f,.23f,.16f),c,false,knee);
+            s.Box("Shoe",new Vector3(0,-.43f,.065f),new Vector3(.19f,.125f,.32f),new Color(.81f,.82f,.82f),false,knee);
+            return l;
         }
         public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false){
-            if(animator){
-                SetFloat("Speed",speed);SetBool("Guard",guard);SetFloat("Attack",move);SetFloat("AttackPhase",progress);SetBool("Down",knocked);
+            gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*4);
+            if(imported){
+                if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",gait);SetBool("Guard",guard);SetFloat("Attack",move);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
                 return;
             }
             if(!torso)return;
-            phase+=delta*Mathf.Lerp(2,10,Mathf.Clamp01(speed));
-            float swing=Mathf.Sin(phase)*Mathf.Clamp01(speed)*28;
-            leftLeg.localRotation=Quaternion.Euler(swing,0,0);rightLeg.localRotation=Quaternion.Euler(-swing,0,0);
-            float guardAngle=guard?-65:-8;
+            phase+=delta*Mathf.Lerp(3f,12.5f,gait);
+            float gaitWave=Mathf.Sin(phase),opposite=-gaitWave;
+            float stepAmplitude=Mathf.Lerp(0,43,gait),bob=Mathf.Abs(gaitWave)*.025f*gait;
+            leftLeg.localRotation=Quaternion.Euler(gaitWave*stepAmplitude,0,-1);
+            rightLeg.localRotation=Quaternion.Euler(opposite*stepAmplitude,0,1);
+            leftKnee.localRotation=Quaternion.Euler(Mathf.Max(0,-gaitWave)*gait*49f,0,0);
+            rightKnee.localRotation=Quaternion.Euler(Mathf.Max(0,-opposite)*gait*49f,0,0);
+            float guardAngle=guard?-42:-5;
             float snap=move>=0?Mathf.Sin(Mathf.Clamp01(progress)*Mathf.PI):0;
             bool left=move==0||move==2;
-            leftArm.localRotation=Quaternion.Euler(guardAngle-swing*.4f-(left?65*snap:0),0,-12);
-            rightArm.localRotation=Quaternion.Euler(guardAngle+swing*.4f-(!left?65*snap:0),0,12);
-            torso.localRotation=Quaternion.Euler(0,(left?-1:1)*snap*19,0);
+            leftArm.localRotation=Quaternion.Euler(guardAngle-gaitWave*gait*32-(left?57*snap:0),left?-13*snap:0,-10);
+            rightArm.localRotation=Quaternion.Euler(guardAngle+gaitWave*gait*32-(!left?57*snap:0),!left?13*snap:0,10);
+            leftElbow.localRotation=Quaternion.Euler(Mathf.Lerp(guard?-90:-12,-4,left?snap:0),0,0);
+            rightElbow.localRotation=Quaternion.Euler(Mathf.Lerp(guard?-90:-12,-4,!left?snap:0),0,0);
+            torso.localRotation=Quaternion.Euler(gait*7,(left?-1:1)*snap*23+gaitWave*gait*5,opposite*gait*1.6f);
+            visual.localPosition=new Vector3(0,bob,0);
             visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,84):Quaternion.identity,delta*7);
         }
-        void SetFloat(string name,float value){foreach(var p in animator.parameters)if(p.name==name&&p.type==AnimatorControllerParameterType.Float){animator.SetFloat(name,value);break;}}
-        void SetBool(string name,bool value){foreach(var p in animator.parameters)if(p.name==name&&p.type==AnimatorControllerParameterType.Bool){animator.SetBool(name,value);break;}}
+        void SetFloat(string name,float value){if(floats.TryGetValue(name,out int id))animator.SetFloat(id,value);}
+        void SetBool(string name,bool value){if(bools.TryGetValue(name,out int id))animator.SetBool(id,value);}
     }
 }

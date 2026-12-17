@@ -1,5 +1,11 @@
 # Changes
-## Build 002 — River Lights & Drive (awaiting local test)
+## Build 003 — Downtown Comes Alive / Edison Survey Drive (awaiting local test)
+- Preserve confirmed Build 002 driving controller; add yielding downtown traffic, eight residents with variable pace, more storefronts, side walls, intersection/curb detail and day/night fog.
+- Add session route credits, timer and best times; revise placeholder gait with elbow and knee joints and per-frame animator parameter caching.
+- Add separate playable 1.276 km Edison Parkway centerline using the existing 47 metric source points and eight checkpoints; terrain and road widths remain illustrative. Add build-scene selection and include both scenes in local APK/Xcode exports.
+- Add optional legacy model calibration wizard and exact-rig Animator Controller setup. Source models are staged by the owner and require review; not bundled into this commit.
+- Static checks validate CSV identity, endpoint offsets, route length, checkpoint count, traffic corridor geometry and C# delimiters. Unity compilation, editor runtime and native builds remain pending.
+## Build 002 — River Lights & Drive (editor driving confirmed by owner)
 - Fix Unity linear fog property names (Build 001 compile success reported).
 - Replace force-only drivetrain with explicit planar velocity response and friction-free collision contact; add W/S and arrow inputs, throttle/steer readout, wheel rotation and driving camera refinements.
 - Detailed proxy landmark exteriors, procedural pavement/masonry, streetscape details, parking cars, warm landmark lights and textured storefronts.

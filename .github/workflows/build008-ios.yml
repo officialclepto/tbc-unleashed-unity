@@ -1,0 +1,88 @@
+name: Build 008 — native iOS handoff
+# The default branch is intentionally untouched; a trusted preview push starts the job.
+# Once the owner attaches the handoff files, re-run this job in Actions.
+on:
+  push:
+    branches:
+      - build-001/foundation
+    paths:
+      - '.github/workflows/build008-ios.yml'
+      - 'Tools/ci/package_ios.sh'
+      - 'Tools/ci/validate_ios_handoff.py'
+  workflow_dispatch:
+
+concurrency:
+  group: tbc-build008-ios-handoff
+  cancel-in-progress: false
+
+jobs:
+  package:
+    # No PR/fork trigger or credentials from untrusted code. Only this owner's preview branch.
+    if: github.repository == 'officialclepto/tbc-unleashed-unity' && github.ref == 'refs/heads/build-001/foundation'
+    runs-on: macos-26
+    timeout-minutes: 95
+    permissions:
+      contents: write # Required to see draft input and create separate draft output; no PAT.
+    env:
+      INPUT_TAG: unity-build008-handoff
+      ZIP_NAME: Build008-iOS-Xcode.zip
+      HASH_NAME: Build008-iOS-Xcode.sha256
+    steps:
+      - name: Check out build scripts
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download owner's draft export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_ID="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == true and .tag_name == "unity-build008-handoff") | .id' | head -1)"
+          if [[ ! "$RELEASE_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Waiting for local Unity export. Create a DRAFT release tagged unity-build008-handoff, attach the ZIP and SHA256, save draft, then re-run this job. Do not publish the input."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/tbc-input"
+          for NAME in "$ZIP_NAME" "$HASH_NAME"; do
+            ID="$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" --jq ".[] | select(.name == \"$NAME\" and .state == \"uploaded\") | .id")"
+            if [[ ! "$ID" =~ ^[0-9]+$ ]]; then
+              echo "::error::Missing or incomplete draft asset: $NAME"; exit 1
+            fi
+            curl --fail --silent --show-error --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/octet-stream' \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$ID" \
+              -o "$RUNNER_TEMP/tbc-input/$NAME"
+          done
+          EXPECTED="$(tr -d '\r\n' < "$RUNNER_TEMP/tbc-input/$HASH_NAME")"
+          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Invalid SHA256 file"; exit 1; }
+          ACTUAL="$(shasum -a 256 "$RUNNER_TEMP/tbc-input/$ZIP_NAME" | cut -d ' ' -f 1)"
+          [[ "$EXPECTED" == "$ACTUAL" ]] || { echo "::error::Handoff checksum mismatch"; exit 1; }
+          python3 Tools/ci/validate_ios_handoff.py "$RUNNER_TEMP/tbc-input/$ZIP_NAME" "$RUNNER_TEMP/tbc-export"
+          rm "$RUNNER_TEMP/tbc-input/$ZIP_NAME"
+      - name: Build real iPhone application and package unsigned IPA
+        shell: bash
+        run: bash Tools/ci/package_ios.sh "$RUNNER_TEMP/tbc-export" "$RUNNER_TEMP/tbc-output"
+      - name: Create separate draft test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="unity-build008-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          ID="$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="TBC Unleashed Unity Build 008 — iOS test" \
+            -F draft=true -F prerelease=true \
+            -f body="Unsigned device IPA for owner Sideloadly testing. Not an App Store release. Requires signing and device validation. Input Xcode project is kept in a separate unpublished draft." --jq .id)"
+          [[ "$ID" =~ ^[0-9]+$ ]]
+          for NAME in Build008-iOS-unsigned.ipa Build008-iOS-unsigned.ipa.sha256; do
+            FILE="$RUNNER_TEMP/tbc-output/$NAME"
+            test -s "$FILE"
+            curl --fail --silent --show-error --request POST \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' \
+              --data-binary "@$FILE" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$NAME" | jq -e '.state=="uploaded"' >/dev/null
+          done
+          echo "### Unsigned IPA created" >> "$GITHUB_STEP_SUMMARY"
+          echo "Download **Build008-iOS-unsigned.ipa** from your separate draft test release: https://github.com/$GITHUB_REPOSITORY/releases" >> "$GITHUB_STEP_SUMMARY"
+          echo "Draft tag: $TAG. Sign with Sideloadly locally. Neither draft was published." >> "$GITHUB_STEP_SUMMARY"

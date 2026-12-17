@@ -1,0 +1,132 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TBC.Preview
+{
+    // Imported, calibrated prefabs take priority. Articulated placeholder only when none is installed.
+    public sealed class PreviewAvatar
+    {
+        public readonly Transform Root;
+        readonly Transform visual,leftArm,rightArm,leftElbow,rightElbow,leftLeg,rightLeg,leftKnee,rightKnee,torso;
+        readonly Animator animator;
+        readonly Animation legacy;
+        readonly RigWalkFallback proceduralWalk;
+        readonly RigStrikeFallback proceduralStrike;
+        string legacyIdle,legacyWalk,legacyRun,legacyStrike,playingLegacy;
+        readonly Dictionary<string,int> floats=new Dictionary<string,int>();
+        readonly Dictionary<string,int> bools=new Dictionary<string,int>();
+        readonly bool imported;
+        float phase,gait;
+        public bool HasImportedModel=>imported;
+        public PreviewAvatar(PreviewStage stage,Transform parent,Color shirt,string resource,bool mma=false){
+            Root=parent;visual=stage.Group("Visual",Vector3.zero,parent);
+            var prefab=Resources.Load<GameObject>(resource);
+            if(prefab!=null){
+                imported=true;
+                var model=Object.Instantiate(prefab,visual);model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;
+                foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;
+                animator=model.GetComponentInChildren<Animator>();
+                if(animator&&animator.runtimeAnimatorController){
+                    animator.applyRootMotion=false;animator.updateMode=AnimatorUpdateMode.Normal;
+                    foreach(var p in animator.parameters){
+                        if(p.type==AnimatorControllerParameterType.Float)floats[p.name]=p.nameHash;
+                        if(p.type==AnimatorControllerParameterType.Bool)bools[p.name]=p.nameHash;
+                    }
+                }
+                legacy=model.GetComponentInChildren<Animation>();
+                if(legacy&&(!animator||!animator.runtimeAnimatorController)){
+                    foreach(AnimationState state in legacy){
+                        string n=state.name.ToLowerInvariant();
+                        if(legacyIdle==null&&n.Contains("idle"))legacyIdle=state.name;
+                        else if(legacyWalk==null&&n.Contains("walk")&&!n.Contains("back"))legacyWalk=state.name;
+                        else if(legacyRun==null&&(n.Contains("run")||n.Contains("sprint"))&&!n.Contains("back"))legacyRun=state.name;
+                        else if(legacyStrike==null&&(n.Contains("punch")||n.Contains("jab")||n.Contains("attack")))legacyStrike=state.name;
+                    }
+                }
+                // The original officer has only Idle_11, unlike the three civilian GLBs.
+                // Identify missing locomotion without changing the owner's working Clepto controller.
+                bool animatorMoves=false;
+                if(animator&&animator.runtimeAnimatorController&&floats.ContainsKey("Speed")){
+                    foreach(var clip in animator.runtimeAnimatorController.animationClips)
+                        if(clip&&IsLocomotionClip(clip.name)){animatorMoves=true;break;}
+                }
+                bool legacyMoves=legacy&&(legacyWalk!=null||legacyRun!=null);
+                if(resource!="Characters/Clepto"&&!animatorMoves&&!legacyMoves){
+                    proceduralWalk=new RigWalkFallback(model.transform,Root);
+                    if(proceduralWalk.Ready)Debug.Log(resource+": using procedural rig walking (no locomotion clip).");
+                    else Debug.LogWarning(resource+": no compatible legs found for procedural walk.");
+                }
+                if(resource=="Characters/Clepto"){
+                    proceduralStrike=new RigStrikeFallback(model.transform,Root);
+                    if(proceduralStrike.Ready)Debug.Log("Clepto: procedural upper-body strike enabled; existing movement clips preserved.");
+                    else Debug.LogWarning("Clepto: compatible arm chains not found; using existing strike clips.");
+                }
+                return;
+            }
+            Color skin=new Color(.67f,.46f,.35f),pants=new Color(.06f,.075f,.10f);
+            torso=stage.Group("Chest",new Vector3(0,1.04f,0),visual);
+            stage.Part("Torso",PrimitiveType.Capsule,new Vector3(0,.25f,0),new Vector3(.44f,.35f,.28f),mma?skin:shirt,false,torso);
+            stage.Part("Shoulders",PrimitiveType.Sphere,new Vector3(0,.44f,0),new Vector3(.51f,.23f,.27f),mma?skin:shirt,false,torso);
+            stage.Part("Neck",PrimitiveType.Cylinder,new Vector3(0,.53f,0),new Vector3(.11f,.065f,.11f),skin,false,torso);
+            stage.Part("Head",PrimitiveType.Sphere,new Vector3(0,.67f,0),new Vector3(.225f,.267f,.22f),skin,false,torso);
+            stage.Part("Hair",PrimitiveType.Sphere,new Vector3(0,.76f,-.016f),new Vector3(.233f,.12f,.226f),new Color(.075f,.06f,.045f),false,torso);
+            stage.Part("Nose",PrimitiveType.Sphere,new Vector3(0,.66f,.108f),new Vector3(.044f,.065f,.047f),skin,false,torso);
+            leftArm=Arm(stage,torso,-.27f,skin,shirt,out var le);leftElbow=le;
+            rightArm=Arm(stage,torso,.27f,skin,shirt,out var re);rightElbow=re;
+            leftLeg=Leg(stage,visual,-.12f,pants,out var lk);leftKnee=lk;
+            rightLeg=Leg(stage,visual,.12f,pants,out var rk);rightKnee=rk;
+        }
+        static Transform Arm(PreviewStage s,Transform parent,float x,Color skin,Color c,out Transform elbow){
+            var a=s.Group("Shoulder",new Vector3(x,.43f,0),parent);
+            s.Part("Upper arm sleeve",PrimitiveType.Capsule,new Vector3(0,-.105f,0),new Vector3(.155f,.15f,.15f),c,false,a);
+            elbow=s.Group("Elbow",new Vector3(0,-.25f,0),a);
+            s.Part("Forearm",PrimitiveType.Capsule,new Vector3(0,-.115f,0),new Vector3(.112f,.13f,.115f),skin,false,elbow);
+            s.Part("Hand",PrimitiveType.Sphere,new Vector3(0,-.255f,.012f),new Vector3(.115f,.14f,.10f),skin,false,elbow);
+            return a;
+        }
+        static Transform Leg(PreviewStage s,Transform parent,float x,Color c,out Transform knee){
+            var l=s.Group("Hip",new Vector3(x,.94f,0),parent);
+            s.Part("Thigh",PrimitiveType.Capsule,new Vector3(0,-.20f,0),new Vector3(.208f,.245f,.212f),c,false,l);
+            knee=s.Group("Knee",new Vector3(0,-.43f,0),l);
+            s.Part("Shin",PrimitiveType.Capsule,new Vector3(0,-.19f,0),new Vector3(.16f,.23f,.16f),c,false,knee);
+            s.Box("Shoe",new Vector3(0,-.43f,.065f),new Vector3(.19f,.125f,.32f),new Color(.81f,.82f,.82f),false,knee);
+            return l;
+        }
+        static bool IsLocomotionClip(string name){string n=name.ToLowerInvariant();return (n.Contains("walk")||n.Contains("run")||n.Contains("sprint"))&&!n.Contains("back");}
+        public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false,float metersPerSecond=-1){
+            gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*4);
+            if(imported){
+                proceduralWalk?.Motion(metersPerSecond>=0?metersPerSecond:speed*3.5f,delta);
+                proceduralStrike?.Set(move,progress);
+                int clipMove=proceduralStrike!=null&&proceduralStrike.Ready?-1:move;
+                if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",gait);SetBool("Guard",guard);SetFloat("Attack",clipMove);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
+                else if(legacy){
+                    string clip=clipMove>=0&&legacyStrike!=null?legacyStrike:gait>.72f?legacyRun??legacyWalk??legacyIdle:gait>.12f?legacyWalk??legacyRun??legacyIdle:legacyIdle??legacyWalk??legacyRun;
+                    if(clip!=null&&clip!=playingLegacy){legacy[clip].wrapMode=clip==legacyStrike?WrapMode.Once:WrapMode.Loop;legacy.CrossFade(clip,.12f);playingLegacy=clip;}
+                }
+                return;
+            }
+            if(!torso)return;
+            phase+=delta*Mathf.Lerp(3f,12.5f,gait);
+            float gaitWave=Mathf.Sin(phase),opposite=-gaitWave;
+            float stepAmplitude=Mathf.Lerp(0,43,gait),bob=Mathf.Abs(gaitWave)*.025f*gait;
+            leftLeg.localRotation=Quaternion.Euler(gaitWave*stepAmplitude,0,-1);
+            rightLeg.localRotation=Quaternion.Euler(opposite*stepAmplitude,0,1);
+            leftKnee.localRotation=Quaternion.Euler(Mathf.Max(0,-gaitWave)*gait*49f,0,0);
+            rightKnee.localRotation=Quaternion.Euler(Mathf.Max(0,-opposite)*gait*49f,0,0);
+            float guardAngle=guard?-42:-5;
+            float snap=move>=0?Mathf.Sin(Mathf.Clamp01(progress)*Mathf.PI):0;
+            bool left=move==0||move==2;
+            leftArm.localRotation=Quaternion.Euler(guardAngle-gaitWave*gait*32-(left?57*snap:0),left?-13*snap:0,-10);
+            rightArm.localRotation=Quaternion.Euler(guardAngle+gaitWave*gait*32-(!left?57*snap:0),!left?13*snap:0,10);
+            leftElbow.localRotation=Quaternion.Euler(Mathf.Lerp(guard?-90:-12,-4,left?snap:0),0,0);
+            rightElbow.localRotation=Quaternion.Euler(Mathf.Lerp(guard?-90:-12,-4,!left?snap:0),0,0);
+            torso.localRotation=Quaternion.Euler(gait*7,(left?-1:1)*snap*23+gaitWave*gait*5,opposite*gait*1.6f);
+            visual.localPosition=new Vector3(0,bob,0);
+            visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,84):Quaternion.identity,delta*7);
+        }
+        public void LatePose(){proceduralWalk?.Apply();proceduralStrike?.Apply();}
+        void SetFloat(string name,float value){if(floats.TryGetValue(name,out int id))animator.SetFloat(id,value);}
+        void SetBool(string name,bool value){if(bools.TryGetValue(name,out int id))animator.SetBool(id,value);}
+    }
+}

@@ -1,0 +1,45 @@
+# Changes
+## Build 008 — First native mobile test pipeline (device builds pending)
+- Local Android APK build path and iOS Xcode export; preflight local model slot coverage and add export identity/checksum ZIP handoff.
+- Xcode-only GitHub Mac workflow: trusted preview branch, draft input ZIP, integrity/path checks, unsigned arm64 IPA in separate draft release for local Sideloadly signing. No Unity or Apple passwords in CI.
+- Start fresh mobile devices in Performance preset and log platform/resolution/API/RAM for QA. Keep existing gameplay unchanged.
+- Owner feedback queued: actual helicopter collision/enter/flight, more expressive strikes, vehicle-NPC contact and visible condition/damage.
+## Build 007 — Poplar Preview / Mobile Polish (awaiting local test)
+- Fix imported traffic visual facing independently from the known working route and player drivetrain; roll assembled traffic wheels.
+- Buffered strike input, procedural alternating strikes on compatible player arm chains, immediate status and synthesized impact/swing feedback. Preserve existing locomotion.
+- Safe-area circular touch layout, context-dependent controls and compact status panel. Higher-resolution surface albedo/normal maps; optional URP grading, FXAA, vignette and Quality bloom.
+- Extend provisional city west to a residential block, concept safehouse/garage and helipad. Optional local original helicopter preview activation; no flight yet. Expand map and police navigation bounds.
+- Update Android APK and iOS export paths, first-device-test instructions. Static validation only. No changes to main, user model files or web source.
+## Build 006 — Coupe alignment & NPC locomotion (awaiting local test)
+- Flip original coupe body to match forward driving direction; preserve front axle, drivetrain, collider, camera and lights. N provides a session-only facing correction for imported visuals.
+- Original officer has an idle clip only. Add speed-driven procedural bone walking for compatible imported NPCs with missing locomotion, applied in LateUpdate. Preserve Clepto and working NPC clips.
+- Select NPC walk/run blend using actual travel speed; stop on route arrival. No new packages or changes to user models, scenes or legacy repo. Static checks only; local playtest pending.
+## Build 005 — Original Wheels & City Lights (awaiting local test)
+- Reconstruct the original sliced coupe/pickup/sedan model parts in the running scene rather than fitting the exploded import. Add coupe steering/rolling axles; retain calibrated whole models and fallback. No user asset overwrites.
+- Use alternate vehicle slots for parked cars, add brake lamps and night beams.
+- Runtime sky, day/night ambient and directional lighting, three graphics presets, speed-dependent FOV, clearer HUD and mobile touch labels; K toggles PC touch overlay.
+- Preserve the owner-confirmed walk/run clips and Build 004 gameplay. Static tests pass; actual Unity compilation, vehicle alignment and mobile test pending.
+## Build 004 — First Shift (owner reported imported-model Play success after hotfix)
+- Connect fictional waterfront district to old downtown roads; add riverwalk, park, open garage and lightship-inspired scenery. Edison geographic source remains untouched.
+- Add three-stage harbor delivery quest, persistent local credits/jobs, training bag, stamina, vehicle condition and repair.
+- Add resident recoil and patrol/report/dispatch/respond/search/warning states using a static grid route; no instant spawning.
+- Add procedural preview sound effects and scaled HUD.
+- Add batch activation of nine existing model slots, alternate traffic model support and legacy Animation fallback; no original binaries committed.
+- Static checks of source delimiters, geometry, source CSV and metadata passed; Unity compile, gameplay and APK/iOS tests still required.
+## Build 003 — Downtown Comes Alive / Edison Survey Drive (both maps confirmed working by owner)
+- Preserve confirmed Build 002 driving controller; add yielding downtown traffic, eight residents with variable pace, more storefronts, side walls, intersection/curb detail and day/night fog.
+- Add session route credits, timer and best times; revise placeholder gait with elbow and knee joints and per-frame animator parameter caching.
+- Add separate playable 1.276 km Edison Parkway centerline using the existing 47 metric source points and eight checkpoints; terrain and road widths remain illustrative. Add build-scene selection and include both scenes in local APK/Xcode exports.
+- Add optional legacy model calibration wizard and exact-rig Animator Controller setup. Source models are staged by the owner and require review; not bundled into this commit.
+- Static checks validate CSV identity, endpoint offsets, route length, checkpoint count, traffic corridor geometry and C# delimiters. Unity compilation, editor runtime and native builds remain pending.
+## Build 002 — River Lights & Drive (editor driving confirmed by owner)
+- Fix Unity linear fog property names (Build 001 compile success reported).
+- Replace force-only drivetrain with explicit planar velocity response and friction-free collision contact; add W/S and arrow inputs, throttle/steer readout, wheel rotation and driving camera refinements.
+- Detailed proxy landmark exteriors, procedural pavement/masonry, streetscape details, parking cars, warm landmark lights and textured storefronts.
+- Four-checkpoint driving loop and minimap; optional pinned source-model downloader/staging/import tools and GLB LFS rules.
+- No Unity compile or native builds performed for this update. Original main branch and legacy repositories are unchanged.
+## Build 001 — foundation (unverified preview)
+- Added isolated play scene, native C# gameplay/preview stage, multi-touch HUD and editor build tools.
+- Added source GLB staging/extraction utility and project-specific setup instructions.
+- Original saved scenes, legacy game repositories and release tags preserved.
+- Pending Unity compile, Play, Android APK, native iOS and actual hardware validation.

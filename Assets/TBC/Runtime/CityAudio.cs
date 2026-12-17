@@ -6,7 +6,7 @@ namespace TBC.Preview
     public sealed class CityAudio : IDisposable
     {
         readonly AudioSource engine,fx;
-        readonly AudioClip motor,step,impact,chime;
+        readonly AudioClip motor,step,impact,chime,strike,contact;
         float footTime;
         public CityAudio(Transform root,Transform car){
             engine=car.gameObject.AddComponent<AudioSource>();engine.playOnAwake=false;engine.loop=true;engine.spatialBlend=.65f;engine.minDistance=2;engine.maxDistance=20;engine.volume=0;
@@ -14,6 +14,7 @@ namespace TBC.Preview
             motor=Make("Preview engine",1f,(t,i)=>.32f*Mathf.Sin(2*Mathf.PI*42*t)+.18f*Mathf.Sin(2*Mathf.PI*84*t)+.07f*Mathf.Sin(2*Mathf.PI*126*t));
             step=Noise("Footstep",.12f,138,.34f);impact=Noise("Vehicle impact",.19f,251,.65f);
             chime=Make("Reward",.28f,(t,i)=>.28f*(1-t/.28f)*Mathf.Sin(2*Mathf.PI*(t<.12f?620:830)*t));
+            strike=Noise("Strike swing",.13f,197,.28f);contact=Noise("Training contact",.15f,274,.72f);
             engine.clip=motor;engine.Play();
         }
         static AudioClip Make(string name,float duration,Func<float,int,float> sample){
@@ -32,8 +33,10 @@ namespace TBC.Preview
             if(!driving&&walk>.12f){footTime+=dt;if(footTime>=Mathf.Lerp(.62f,.29f,walk)){footTime=0;fx.PlayOneShot(step,.35f);}}
             else footTime=0;
         }
+        public void Strike()=>fx.PlayOneShot(strike,.5f);
+        public void Contact()=>fx.PlayOneShot(contact,.65f);
         public void Crash()=>fx.PlayOneShot(impact,.7f);
         public void Reward()=>fx.PlayOneShot(chime,.45f);
-        public void Dispose(){foreach(var clip in new[]{motor,step,impact,chime})if(clip)UnityEngine.Object.Destroy(clip);}
+        public void Dispose(){foreach(var clip in new[]{motor,step,impact,chime,strike,contact})if(clip)UnityEngine.Object.Destroy(clip);}
     }
 }

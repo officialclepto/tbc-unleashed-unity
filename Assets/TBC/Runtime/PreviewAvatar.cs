@@ -11,6 +11,7 @@ namespace TBC.Preview
         readonly Animator animator;
         readonly Animation legacy;
         readonly RigWalkFallback proceduralWalk;
+        readonly RigStrikeFallback proceduralStrike;
         string legacyIdle,legacyWalk,legacyRun,legacyStrike,playingLegacy;
         readonly Dictionary<string,int> floats=new Dictionary<string,int>();
         readonly Dictionary<string,int> bools=new Dictionary<string,int>();
@@ -55,6 +56,11 @@ namespace TBC.Preview
                     if(proceduralWalk.Ready)Debug.Log(resource+": using procedural rig walking (no locomotion clip).");
                     else Debug.LogWarning(resource+": no compatible legs found for procedural walk.");
                 }
+                if(resource=="Characters/Clepto"){
+                    proceduralStrike=new RigStrikeFallback(model.transform,Root);
+                    if(proceduralStrike.Ready)Debug.Log("Clepto: procedural upper-body strike enabled; existing movement clips preserved.");
+                    else Debug.LogWarning("Clepto: compatible arm chains not found; using existing strike clips.");
+                }
                 return;
             }
             Color skin=new Color(.67f,.46f,.35f),pants=new Color(.06f,.075f,.10f);
@@ -91,9 +97,11 @@ namespace TBC.Preview
             gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*4);
             if(imported){
                 proceduralWalk?.Motion(metersPerSecond>=0?metersPerSecond:speed*3.5f,delta);
-                if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",gait);SetBool("Guard",guard);SetFloat("Attack",move);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
+                proceduralStrike?.Set(move,progress);
+                int clipMove=proceduralStrike!=null&&proceduralStrike.Ready?-1:move;
+                if(animator&&animator.runtimeAnimatorController){SetFloat("Speed",gait);SetBool("Guard",guard);SetFloat("Attack",clipMove);SetFloat("AttackPhase",progress);SetBool("Down",knocked);}
                 else if(legacy){
-                    string clip=move>=0&&legacyStrike!=null?legacyStrike:gait>.72f?legacyRun??legacyWalk??legacyIdle:gait>.12f?legacyWalk??legacyRun??legacyIdle:legacyIdle??legacyWalk??legacyRun;
+                    string clip=clipMove>=0&&legacyStrike!=null?legacyStrike:gait>.72f?legacyRun??legacyWalk??legacyIdle:gait>.12f?legacyWalk??legacyRun??legacyIdle:legacyIdle??legacyWalk??legacyRun;
                     if(clip!=null&&clip!=playingLegacy){legacy[clip].wrapMode=clip==legacyStrike?WrapMode.Once:WrapMode.Loop;legacy.CrossFade(clip,.12f);playingLegacy=clip;}
                 }
                 return;
@@ -117,7 +125,7 @@ namespace TBC.Preview
             visual.localPosition=new Vector3(0,bob,0);
             visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,84):Quaternion.identity,delta*7);
         }
-        public void LatePose(){proceduralWalk?.Apply();}
+        public void LatePose(){proceduralWalk?.Apply();proceduralStrike?.Apply();}
         void SetFloat(string name,float value){if(floats.TryGetValue(name,out int id))animator.SetFloat(id,value);}
         void SetBool(string name,bool value){if(bools.TryGetValue(name,out int id))animator.SetBool(id,value);}
     }

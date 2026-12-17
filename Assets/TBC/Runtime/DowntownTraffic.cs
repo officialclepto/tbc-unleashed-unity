@@ -11,7 +11,7 @@ namespace TBC.Preview
         readonly List<Car> cars=new List<Car>();
         readonly RaycastHit[] hits=new RaycastHit[20];
         readonly Collider[] overlaps=new Collider[24];
-        class Car {public Rigidbody body; public int target; public float speed; public float cruise;}
+        class Car {public Rigidbody body; public int target; public float speed; public float cruise; public Transform[] rolling;public float radius,spin;}
         public DowntownTraffic(){
             var corners=new[]{new Vector3(-21.5f,.55f,21.5f),new Vector3(21.5f,.55f,21.5f),new Vector3(21.5f,.55f,-21.5f),new Vector3(-21.5f,.55f,-21.5f)};
             for(int i=0;i<4;i++){
@@ -22,8 +22,8 @@ namespace TBC.Preview
         }
         public Vector3 StartingPoint(int i)=>path[i*6+5];
         public Quaternion StartingRotation(int i)=>Quaternion.LookRotation(path[((i*6+5)+1)%path.Count]-StartingPoint(i));
-        public void Register(Rigidbody body,int i){
-            cars.Add(new Car{body=body,target=(i*6+6)%path.Count,cruise=4.8f+i*.55f});
+        public void Register(Rigidbody body,int i,Transform[] rolling=null,float radius=.34f){
+            cars.Add(new Car{body=body,target=(i*6+6)%path.Count,cruise=4.8f+i*.55f,rolling=rolling,radius=radius});
         }
         public void Tick(float dt){
             foreach(var car in cars){
@@ -43,7 +43,11 @@ namespace TBC.Preview
                 car.speed=Mathf.MoveTowards(car.speed,desired,dt*(blocked?12:3));
                 if(blocked)continue; // No pushing through the player or a parked vehicle.
                 car.body.MoveRotation(rotation);
-                car.body.MovePosition(p+direction*Mathf.Min(delta.magnitude,car.speed*dt));
+                float travel=Mathf.Min(delta.magnitude,car.speed*dt);
+                car.body.MovePosition(p+direction*travel);
+                // Imported traffic visuals are reversed relative to their original asset axis.
+                car.spin=(car.spin-travel*Mathf.Rad2Deg/Mathf.Max(.1f,car.radius))%360;
+                if(car.rolling!=null)foreach(var wheel in car.rolling)if(wheel)wheel.localRotation=Quaternion.Euler(car.spin,0,0);
             }
         }
     }

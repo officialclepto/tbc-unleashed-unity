@@ -30,7 +30,7 @@ namespace TBC.Preview
             leftElbow=Find(bones,"leftforearm","leftlowerarm");rightElbow=Find(bones,"rightforearm","rightlowerarm");
             spine=Find(bones,"spine","spine02","spine2","chest");
         }
-        static Transform Find(Transform[] bones,params string[] names){
+        internal static Transform Find(Transform[] bones,params string[] names){
             foreach(var name in names)foreach(var bone in bones){
                 string n=bone.name.ToLowerInvariant().Replace("_","").Replace("-","").Replace(" ","").Replace(":","");
                 if(n==name||n=="mixamorig"+name||n=="bip01"+name)return bone;

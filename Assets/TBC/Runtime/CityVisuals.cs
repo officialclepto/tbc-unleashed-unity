@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace TBC.Preview
 {
@@ -8,6 +9,7 @@ namespace TBC.Preview
     {
         readonly Light sun;readonly Camera camera;readonly bool edison;
         readonly Material previousSky,sky;
+        readonly VolumeProfile postProfile;readonly Volume volume;readonly ColorAdjustments grading;readonly Bloom bloom;readonly Vignette vignette;readonly UniversalAdditionalCameraData cameraData;
         int quality=1;bool night;
         public string Label=>quality==0?"Performance":quality==1?"Balanced":"Quality";
         public bool AllowAuxiliaryLights=>quality>0;
@@ -15,6 +17,10 @@ namespace TBC.Preview
             this.sun=sun;this.camera=camera;this.edison=edison;previousSky=RenderSettings.skybox;
             var shader=Shader.Find("Skybox/Procedural");
             if(shader){sky=new Material(shader){name="Runtime TBC sky"};RenderSettings.skybox=sky;}
+            cameraData=camera.GetUniversalAdditionalCameraData();
+            volume=camera.gameObject.AddComponent<Volume>();volume.isGlobal=true;volume.priority=20;
+            postProfile=ScriptableObject.CreateInstance<VolumeProfile>();volume.sharedProfile=postProfile;
+            grading=postProfile.Add<ColorAdjustments>(true);bloom=postProfile.Add<Bloom>(true);vignette=postProfile.Add<Vignette>(true);
             quality=Mathf.Clamp(PlayerPrefs.GetInt("TBC.UnityPreview.Graphics",1),0,2);
             Apply();
         }
@@ -22,6 +28,11 @@ namespace TBC.Preview
         public void SetNight(bool value){night=value;Apply();}
         void Apply(){
             Application.targetFrameRate=quality==0?30:60;
+            cameraData.renderPostProcessing=quality>0;
+            cameraData.antialiasing=quality==0?AntialiasingMode.None:AntialiasingMode.FastApproximateAntialiasing;
+            volume.enabled=quality>0;grading.postExposure.Override(night?.08f:-.14f);grading.contrast.Override(9f);grading.saturation.Override(-6f);
+            bloom.active=quality==2;bloom.threshold.Override(1.2f);bloom.intensity.Override(night?.32f:.13f);
+            vignette.intensity.Override(.12f);vignette.smoothness.Override(.42f);
             var fog=night?new Color(.075f,.115f,.21f):new Color(.58f,.69f,.77f);
             RenderSettings.fogColor=fog;
             camera.backgroundColor=fog;
@@ -48,6 +59,8 @@ namespace TBC.Preview
             RenderSettings.fogEndDistance=distance;
         }
         public void Dispose(){
+            if(volume)volume.sharedProfile=null;
+            if(postProfile){foreach(var component in postProfile.components)if(component)UnityEngine.Object.Destroy(component);UnityEngine.Object.Destroy(postProfile);}
             if(sky){if(RenderSettings.skybox==sky)RenderSettings.skybox=previousSky;UnityEngine.Object.Destroy(sky);}
         }
     }

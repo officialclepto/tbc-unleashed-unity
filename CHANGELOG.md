@@ -1,4 +1,10 @@
 # Changes
+## Build 007 — Poplar Preview / Mobile Polish (awaiting local test)
+- Fix imported traffic visual facing independently from the known working route and player drivetrain; roll assembled traffic wheels.
+- Buffered strike input, procedural alternating strikes on compatible player arm chains, immediate status and synthesized impact/swing feedback. Preserve existing locomotion.
+- Safe-area circular touch layout, context-dependent controls and compact status panel. Higher-resolution surface albedo/normal maps; optional URP grading, FXAA, vignette and Quality bloom.
+- Extend provisional city west to a residential block, concept safehouse/garage and helipad. Optional local original helicopter preview activation; no flight yet. Expand map and police navigation bounds.
+- Update Android APK and iOS export paths, first-device-test instructions. Static validation only. No changes to main, user model files or web source.
 ## Build 006 — Coupe alignment & NPC locomotion (awaiting local test)
 - Flip original coupe body to match forward driving direction; preserve front axle, drivetrain, collider, camera and lights. N provides a session-only facing correction for imported visuals.
 - Original officer has an idle clip only. Add speed-driven procedural bone walking for compatible imported NPCs with missing locomotion, applied in LateUpdate. Preserve Clepto and working NPC clips.

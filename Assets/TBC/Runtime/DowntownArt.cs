@@ -22,9 +22,13 @@ namespace TBC.Preview
             m=lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
             if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",tint);
             if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",smooth);
-            if(kind=="brick"||kind=="pavers"||kind=="asphalt"){
-                Texture2D tex=Pattern(kind);
+            if(kind=="brick"||kind=="pavers"||kind=="asphalt"||kind=="grass"||kind=="siding"||kind=="roof"){
+                var tex=Pattern(kind);
                 m.SetTexture("_BaseMap",tex);m.SetTextureScale("_BaseMap",tile);
+                if(m.HasProperty("_BumpMap")){
+                    m.SetTexture("_BumpMap",normals[kind]);m.SetTextureScale("_BumpMap",tile);
+                    m.SetFloat("_BumpScale",kind=="asphalt"?.45f:.72f);m.EnableKeyword("_NORMALMAP");
+                }
             }
             if(kind=="light"){
                 m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",tint*1.7f);
@@ -32,22 +36,38 @@ namespace TBC.Preview
             materials.Add(m);cache[key]=m;return m;
         }
         readonly Dictionary<string,Texture2D> patterns=new Dictionary<string,Texture2D>();
+        readonly Dictionary<string,Texture2D> normals=new Dictionary<string,Texture2D>();
         Texture2D Pattern(string kind){
             if(patterns.TryGetValue(kind,out var tex))return tex;
-            const int n=128;tex=new Texture2D(n,n,TextureFormat.RGBA32,true){name="Procedural "+kind,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
-            var rng=new System.Random(321+kind.Length*13);var p=new Color32[n*n];
+            const int n=256;tex=new Texture2D(n,n,TextureFormat.RGBA32,true){name="Procedural "+kind,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
+            var normal=new Texture2D(n,n,TextureFormat.RGBA32,true,true){name=kind+" normal",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4};
+            var rng=new System.Random(321+kind.Length*13);var p=new Color32[n*n];var heights=new float[n*n];var np=new Color32[n*n];
             for(int y=0;y<n;y++)for(int x=0;x<n;x++){
-                float v;
+                float grain=(float)rng.NextDouble(),weather=Mathf.PerlinNoise(x*.039f,y*.039f),fine=Mathf.PerlinNoise(x*.23f,y*.23f);
+                float v,h;
                 if(kind=="brick"){
-                    int row=y/16,shift=(row%2)*16;int a=(x+shift)%32,b=y%16;
-                    v=(a<2||b<2)?.43f:.78f+.13f*Mathf.Sin((row*7+(x+shift)/32)*1.9f);
+                    int row=y/32,shift=(row%2)*32,a=(x+shift)%64,b=y%32;
+                    float joint=Mathf.Clamp01(Mathf.Min(Mathf.Min(a,63-a),Mathf.Min(b,31-b))/3f);
+                    v=Mathf.Lerp(.53f,.78f+.16f*Mathf.Sin((row*7+(x+shift)/64)*1.9f),joint);
+                    h=.1f+joint*.65f+fine*.08f;
                 }else if(kind=="pavers"){
-                    v=(x%32<1||y%32<1)?.58f:.90f+.055f*Mathf.Sin((x/32)*9+(y/32)*3);
-                }else v=.76f+.13f*Mathf.PerlinNoise(x*.14f,y*.14f);
-                v=Mathf.Clamp01(v+((float)rng.NextDouble()-.5f)*.15f);
-                byte j=(byte)(v*255);p[y*n+x]=new Color32(j,j,j,255);
+                    int a=x%64,b=y%64;float joint=Mathf.Clamp01(Mathf.Min(Mathf.Min(a,63-a),Mathf.Min(b,63-b))/2f);
+                    v=Mathf.Lerp(.48f,.86f+.07f*Mathf.Sin((x/64)*9+(y/64)*3),joint);h=.2f+joint*.45f+fine*.065f;
+                }else if(kind=="siding"||kind=="roof"){
+                    int seam=y%(kind=="siding"?32:16);
+                    v=.78f+.13f*weather-(seam<2?.24f:0);h=seam<2?.16f:.48f+fine*.09f;
+                }else if(kind=="grass"){v=.60f+.32f*weather+.08f*grain;h=.38f+.12f*fine+.045f*grain;}
+                else{v=.64f+.22f*weather+.07f*fine+.10f*grain;h=.43f+.14f*fine+.035f*grain;}
+                v=Mathf.Clamp01(v+(grain-.5f)*.08f+(weather-.5f)*.08f);
+                byte j=(byte)(v*255);p[y*n+x]=new Color32(j,j,j,255);heights[y*n+x]=h;
             }
-            tex.SetPixels32(p);tex.Apply(true,true);patterns[kind]=tex;textures.Add(tex);return tex;
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                float dx=heights[y*n+(x+1)%n]-heights[y*n+(x+n-1)%n],dy=heights[((y+1)%n)*n+x]-heights[((y+n-1)%n)*n+x];
+                var v=new Vector3(-dx*1.7f,-dy*1.7f,1).normalized;
+                np[y*n+x]=new Color32((byte)((v.x*.5f+.5f)*255),(byte)((v.y*.5f+.5f)*255),(byte)((v.z*.5f+.5f)*255),255);
+            }
+            tex.SetPixels32(p);tex.Apply(true,true);normal.SetPixels32(np);normal.Apply(true,true);
+            patterns[kind]=tex;normals[kind]=normal;textures.Add(tex);textures.Add(normal);return tex;
         }
         public GameObject Surface(string name,Vector3 p,Vector3 size,Color color,string kind,bool collision,Transform parent=null,Vector2? repeat=null,float smooth=.25f){
             GameObject o=s.Box(name,p,size,color,collision,parent);

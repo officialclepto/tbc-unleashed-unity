@@ -11,7 +11,7 @@ namespace TBC.Preview.Editor
     {
         const string ScenePath="Assets/Scenes/Build001.unity";
         const string EdisonScenePath="Assets/Scenes/Build003Edison.unity";
-        [MenuItem("TBC Tools/Open Build 006 - Downtown & Waterfront",priority=0)]
+        [MenuItem("TBC Tools/Open Build 007 - Downtown & Waterfront",priority=0)]
         public static void OpenDowntown()=>Open();
         [MenuItem("TBC Tools/Open Build 003 - Edison survey drive",priority=3)]
         public static void OpenEdison(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(EdisonScenePath);}
@@ -25,12 +25,12 @@ namespace TBC.Preview.Editor
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath)==null)throw new System.Exception("Missing Build 001 scene.");
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(EdisonScenePath)==null||Resources.Load<TextAsset>("Geography/EdisonCenterline")==null)throw new System.Exception("Missing Build 003 Edison scene or source data.");
             if(Resources.Load<Material>("PreviewSurface")==null)throw new System.Exception("Missing preview material.");
-            Debug.Log("Build 006 scenes, survey data and material are present. Open the scene and press Play to test runtime.");
+            Debug.Log("Build 007 scenes, survey data and material are present. Open the scene and press Play to test runtime.");
         }
         [MenuItem("TBC Tools/Build Android test APK",priority=20)]
-        public static void Android(){Build(BuildTarget.Android,"Builds/Build006/Build006.apk");}
+        public static void Android(){Build(BuildTarget.Android,"Builds/Build007/Build007.apk");}
         [MenuItem("TBC Tools/Export iOS Xcode project",priority=21)]
-        public static void IOS(){Build(BuildTarget.iOS,"Builds/Build006/iOS");}
+        public static void IOS(){Build(BuildTarget.iOS,"Builds/Build007/iOS");}
         static void Build(BuildTarget target,string output){
             Validate();
             if(!BuildPipeline.IsBuildTargetSupported(BuildPipeline.GetBuildTargetGroup(target),target))throw new System.Exception("Install the "+target+" build module in Unity Hub.");

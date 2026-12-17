@@ -7,9 +7,9 @@ namespace TBC.Preview
     [DisallowMultipleComponent]
     public sealed class DowntownPreview : MonoBehaviour
     {
-        PreviewStage stage; PreviewControls input; Camera cam; CharacterController motor;
-        PreviewAvatar avatar; Transform player; Rigidbody vehicle; Transform[] wheels;
-        Renderer[] playerRenderers; Light sun; PhysicsMaterial carContact; float throttleReadout, steeringReadout, wheelSpin, carLookOffset; Transform[] wheelSteering, wheelRolling; bool driving,night,first; float yaw=0,pitch=14,vertical,fps,hitTime,dispatchAt=-1,reportedAt=-1,comboClock; int combo=-1;
+        PreviewStage stage; DowntownArt art; PreviewControls input; Camera cam; CharacterController motor;
+        PreviewAvatar avatar; Transform player; Rigidbody vehicle;
+        Renderer[] playerRenderers; Light sun; readonly List<Light> nightLights=new List<Light>(); Transform routeMarker; int routeIndex; int completedLoops; readonly Vector3[] route=new[]{new Vector3(-24,0,24),new Vector3(24,0,24),new Vector3(24,0,-24),new Vector3(-24,0,-24)}; PhysicsMaterial carContact; float throttleReadout, steeringReadout, wheelSpin, carLookOffset; Transform[] wheelSteering, wheelRolling; bool driving,night,first; float yaw=0,pitch=14,vertical,fps,hitTime,dispatchAt=-1,reportedAt=-1,comboClock; int combo=-1;
         string message="Walk to the crimson coupe and enter.";
         readonly List<Civilian> civilians=new List<Civilian>();
         Civilian officer; Vector3 reportPosition;
@@ -17,12 +17,12 @@ namespace TBC.Preview
         class Civilian { public Transform root; public CharacterController motor; public PreviewAvatar avatar; public Vector3[] path; public int next; }
         void Awake(){
             Application.targetFrameRate=60; Screen.orientation=ScreenOrientation.LandscapeLeft;
-            stage=new PreviewStage(transform);input=new PreviewControls(
+            stage=new PreviewStage(transform);art=new DowntownArt(stage);input=new PreviewControls(
                 new PreviewControls.ActionKey("ENTER / EXIT",Key.E),new PreviewControls.ActionKey("JUMP / BRAKE",Key.Space),
                 new PreviewControls.ActionKey("SPRINT",Key.LeftShift),new PreviewControls.ActionKey("VIEW",Key.V),
                 new PreviewControls.ActionKey("STRIKE",Key.F),new PreviewControls.ActionKey("LIGHT",Key.L),
                 new PreviewControls.ActionKey("RESET",Key.R));
-            BuildWorld(); SpawnPlayer();SpawnVehicle();SpawnCivilians();SpawnCamera();
+            BuildWorld(); SpawnPlayer();SpawnVehicle();SpawnCivilians();SpawnCamera();CreateRouteMarker();
         }
         void BuildWorld(){
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;RenderSettings.ambientLight=new Color(.58f,.62f,.70f);
@@ -33,12 +33,12 @@ namespace TBC.Preview
             stage.Box("Ground",new Vector3(0,-.3f,0),new Vector3(134,.6f,134),grass);
             // Deliberately provisional city block; actual GIS coordinates are staged separately.
             foreach(float x in new[]{-24f,24f}) {
-                stage.Box("North-south road",new Vector3(x,.013f,0),new Vector3(12,.025f,112),asphalt,false);
+                art.Surface("North-south asphalt",new Vector3(x,.013f,0),new Vector3(12,.025f,112),asphalt,"asphalt",false,null,new Vector2(6,56));
                 for(int i=-5;i<=5;i++)Mark(new Vector3(x,.04f,i*9),new Vector3(.11f,.012f,3.2f),new Color(.92f,.72f,.31f));
                 foreach(float shift in new[]{-7.2f,7.2f})stage.Box("Sidewalk",new Vector3(x+shift,.08f,0),new Vector3(2.4f,.16f,112),concrete);
             }
             foreach(float z in new[]{-24f,24f}){
-                stage.Box("East-west road",new Vector3(0,.016f,z),new Vector3(112,.025f,12),asphalt,false);
+                art.Surface("East-west asphalt",new Vector3(0,.018f,z),new Vector3(112,.025f,12),asphalt,"asphalt",false,null,new Vector2(56,6));
                 for(int i=-5;i<=5;i++)Mark(new Vector3(i*9,.044f,z),new Vector3(3.2f,.012f,.11f),new Color(.92f,.72f,.31f));
                 foreach(float shift in new[]{-7.2f,7.2f})stage.Box("Sidewalk",new Vector3(0,.07f,z+shift),new Vector3(112,.14f,2.4f),concrete);
             }
@@ -47,47 +47,88 @@ namespace TBC.Preview
             foreach(float x in new[]{-24f,24f})foreach(float z in new[]{-24f,24f}){
                 for(int i=0;i<7;i++){Mark(new Vector3(x-4.5f+i*1.5f,.055f,z-6.8f),new Vector3(.7f,.015f,2.0f),Color.white);Mark(new Vector3(x-6.8f,.055f,z-4.5f+i*1.5f),new Vector3(2,.015f,.7f),Color.white);}
             }
-            stage.Box("Central plaza paving",new Vector3(0,.03f,0),new Vector3(32,.06f,32),concrete,false);
-            Building("McMORRAN  /  ARENA",new Vector3(-6,0,7),16,9,16,cream,0,true);
-            Building("SPERRY'S  /  CINEMA",new Vector3(10,0,-8),12,12,13,brick,180,true);
+            art.Surface("Central plaza pavers",new Vector3(0,.03f,0),new Vector3(32,.06f,32),concrete,"pavers",false,null,new Vector2(16,16));
+            art.McMorran(new Vector3(-5,0,8.2f));
+            art.Sperry(new Vector3(-5,0,-9.1f));
             for(int i=0;i<4;i++){
-                Building(new[]{"RECORDS","COFFEE","MARKET","STUDIO"}[i],new Vector3(-42,0,-39+i*25),15,6+i%2*3,17,i%2==0?brick:cream,90,false);
-                Building(new[]{"DINER","BOOKS","LOFT","HOTEL"}[i],new Vector3(42,0,-39+i*25),15,7+i%2*4,17,i%2==0?cream:brick,-90,false);
+                art.Storefront(new[]{"RECORDS","COFFEE","MARKET","STUDIO"}[i],new Vector3(-42,0,-39+i*25),15,6+i%2*3,17,i%2==0?brick:cream,-90,i);
+                art.Storefront(new[]{"DINER","BOOKS","LOFT","HOTEL"}[i],new Vector3(42,0,-39+i*25),15,7+i%2*4,17,i%2==0?cream:brick,90,i+1);
             }
-            foreach(float x in new[]{-14f,14f})for(int j=-2;j<=2;j++){Tree(new Vector3(x,0,j*10));}
-            for(int i=0;i<5;i++){Lamp(new Vector3(-16,0,-46+i*22));Lamp(new Vector3(16,0,-46+i*22));}
-            for(int i=0;i<4;i++){
-                stage.Box("Bench seat",new Vector3(-12,.55f,-12+i*7),new Vector3(2,.16f,.55f),brick);
-                stage.Box("Bench back",new Vector3(-12,.86f,-12.23f+i*7),new Vector3(2,.55f,.12f),dark);
+            // Street furniture and street names use the fictionalized downtown layout.
+            for(int j=-2;j<=2;j++){Tree(new Vector3(12,0,j*7));Tree(new Vector3(-52,0,j*11));Tree(new Vector3(52,0,j*11));}
+            for(int i=0;i<5;i++){
+                art.Lamp(new Vector3(-17,0,-46+i*22),180);
+                art.Lamp(new Vector3(17,0,-46+i*22),0);
             }
+            foreach(float x in new[]{-24f,24f})foreach(float z in new[]{-24f,24f}){
+                art.StreetSign(new Vector3(x+7.6f,0,z+7.6f),x<0?"HURON AVE":"MILITARY ST",z>0?"McMORRAN BLVD":"QUAY ST");
+                art.Signal(new Vector3(x-7.4f,0,z-7.4f),x<0?0:180);
+            }
+            for(int i=0;i<3;i++)art.Details(new Vector3(8,0,-10+i*10),90);
+            // Paved lots fill the gaps between the west-side storefronts, away from sidewalks.
+            foreach(float z in new[]{-26.5f,-1.5f,23.5f}){
+                art.Surface("Paved parking lot",new Vector3(-42,.023f,z),new Vector3(15.8f,.04f,8.5f),asphalt,"asphalt",false,null,new Vector2(8,4));
+                for(int i=0;i<5;i++)Mark(new Vector3(-48f+i*3.0f,.052f,z),new Vector3(.09f,.016f,5.6f),Color.white);
+            }
+            ParkedCar(new Vector3(-45.8f,.52f,-26.5f),0,new Color(.24f,.34f,.46f));
+            ParkedCar(new Vector3(-41.5f,.52f,-1.5f),0,new Color(.72f,.73f,.73f));
+            ParkedCar(new Vector3(-44.6f,.52f,23.5f),180,new Color(.18f,.19f,.23f));
+            // A few modest warm pools of illumination rather than dozens of shadow-casting lights.
+            foreach(float z in new[]{-9f,8f}){var l=new GameObject("Landmark illumination").AddComponent<Light>();l.transform.SetParent(transform);l.transform.position=new Vector3(-14,3.1f,z);l.type=LightType.Point;l.range=7;l.intensity=2.4f;l.color=new Color(1,.67f,.34f);l.enabled=false;nightLights.Add(l);}
             // Boundary colliders are visible low concrete planters, not an invisible map edge.
             foreach(float x in new[]{-59f,59f})stage.Box("District edge",new Vector3(x,.45f,0),new Vector3(.8f,.9f,118),concrete);
             foreach(float z in new[]{-59f,59f})stage.Box("District edge",new Vector3(0,.45f,z),new Vector3(118,.9f,.8f),concrete);
-            stage.Sign("DOWNTOWN  •  PROVISIONAL BLOCK",new Vector3(0,3,-28),new Vector3(0,180,0),1.0f,Color.white);
+            
         }
         void Mark(Vector3 p,Vector3 size,Color c)=>stage.Box("Road marking",p,size,c,false);
-        void Building(string name,Vector3 p,float width,float height,float depth,Color paint,float rot,bool special){
-            var b=stage.Group(name,p);b.localEulerAngles=new Vector3(0,rot,0);
-            stage.Box("Shell",new Vector3(0,height/2,0),new Vector3(width,height,depth),paint,true,b);
-            stage.Box("Cornice",new Vector3(0,height,0),new Vector3(width+.5f,.45f,depth+.5f),cream,false,b);
-            for(float x=-width/2+1.4f;x<width/2-1;x+=2.4f){
-                for(float y=2;y<height-1;y+=3){
-                    stage.Box("Window",new Vector3(x,y,-depth/2-.026f),new Vector3(1.5f,1.8f,.08f),dark,false,b);
-                    stage.Box("Window sill",new Vector3(x,y-.94f,-depth/2-.11f),new Vector3(1.75f,.12f,.24f),cream,false,b);
-                }
-            }
-            for(float x=-width/2+1;x<width/2;x+=3.2f)for(float y=2;y<height-1;y+=3)
-                stage.Box("Rear window",new Vector3(x,y,depth/2+.04f),new Vector3(1.6f,1.75f,.09f),dark,false,b);
-            stage.Box("Storefront door",new Vector3(0,1.3f,-depth/2-.12f),new Vector3(2.1f,2.6f,.12f),dark,false,b);
-            stage.Box("Canopy",new Vector3(0,3.4f,-depth/2-.75f),new Vector3(width*.8f,.28f,1.5f),special?new Color(.26f,.12f,.09f):dark,false,b);
-            stage.Sign(name,new Vector3(0,4.1f,-depth/2-.12f),Vector3.zero,.75f,Color.white,b);
-            if(special){
-                stage.Box("Marquee",new Vector3(0,3.9f,-depth/2-.8f),new Vector3(width*.76f,.72f,.38f),dark,false,b);
-                for(int i=0;i<12;i++)stage.Part("Marquee bulbs",PrimitiveType.Sphere,new Vector3(-width*.34f+i*width*.062f,3.58f,-depth/2-1),Vector3.one*.13f,new Color(1,.83f,.4f),false,b);
+        void Tree(Vector3 p){
+            var r=stage.Group("Street tree",p);
+            stage.Part("Trunk",PrimitiveType.Cylinder,new Vector3(0,1.5f,0),new Vector3(.28f,1.5f,.28f),brick,true,r);
+            var colors=new[]{new Color(.16f,.29f,.12f),new Color(.27f,.39f,.15f),new Color(.34f,.43f,.17f)};
+            for(int i=0;i<6;i++){float angle=i*2.4f;
+                var offset=new Vector3(Mathf.Sin(angle)*.85f,3.05f+.18f*(i%3),Mathf.Cos(angle)*.85f);
+                stage.Part("Leaf crown",PrimitiveType.Sphere,offset,new Vector3(1.95f,2.1f,1.85f),colors[i%3],false,r);
             }
         }
-        void Tree(Vector3 p){stage.Part("Trunk",PrimitiveType.Cylinder,p+Vector3.up*1.45f,new Vector3(.28f,1.45f,.28f),brick,true);stage.Part("Canopy",PrimitiveType.Sphere,p+Vector3.up*3.25f,new Vector3(3.2f,3.4f,3.2f),grass,false);}
-        void Lamp(Vector3 p){stage.Part("Lamp pole",PrimitiveType.Cylinder,p+Vector3.up*2.15f,new Vector3(.16f,2.15f,.16f),dark,true);stage.Box("Lamp head",p+new Vector3(.45f,4.3f,0),new Vector3(.95f,.18f,.35f),cream,false);}
+        void ParkedCar(Vector3 p,float angle,Color color){
+            var r=stage.Group("Parked car",p);r.localEulerAngles=Vector3.up*angle;
+            stage.Box("Car collision",Vector3.zero,new Vector3(1.8f,1.1f,4.1f),color,true,r).GetComponent<Renderer>().enabled=false;
+            BuildCarVisual(r,color,false);
+        }
+        void BuildCarVisual(Transform t,Color paint,bool animate){
+            Color tire=new Color(.035f,.04f,.045f), alloy=new Color(.57f,.59f,.62f), black=new Color(.08f,.10f,.13f);
+            // Lower sculpted body, bumpers and glass panels. Original GLB slot takes precedence.
+            stage.Box("Rocker panels",new Vector3(0,.02f,0),new Vector3(1.86f,.40f,4.05f),paint,false,t);
+            stage.Part("Rounded main body",PrimitiveType.Sphere,new Vector3(0,.20f,0),new Vector3(1.90f,.64f,4.18f),paint,false,t);
+            stage.Box("Hood",new Vector3(0,.41f,1.14f),new Vector3(1.63f,.13f,1.79f),paint,false,t);
+            stage.Box("Trunk deck",new Vector3(0,.41f,-1.58f),new Vector3(1.62f,.14f,.65f),paint,false,t);
+            stage.Part("Glass cabin",PrimitiveType.Sphere,new Vector3(0,.65f,-.28f),new Vector3(1.48f,.79f,2.12f),new Color(.12f,.23f,.31f),false,t);
+            stage.Box("Roof",new Vector3(0,.99f,-.34f),new Vector3(1.17f,.09f,1.05f),paint,false,t);
+            stage.Box("Front grille",new Vector3(0,.15f,2.05f),new Vector3(1.08f,.25f,.08f),black,false,t);
+            stage.Box("Front lip",new Vector3(0,-.02f,2.08f),new Vector3(1.78f,.13f,.12f),black,false,t);
+            stage.Box("Rear bumper",new Vector3(0,.01f,-2.06f),new Vector3(1.75f,.16f,.12f),black,false,t);
+            stage.Box("License plate",new Vector3(0,.17f,-2.14f),new Vector3(.40f,.15f,.035f),cream,false,t);
+            if(animate){wheelSteering=new Transform[4];wheelRolling=new Transform[4];}
+            int i=0;
+            foreach(float x in new[]{-.90f,.90f})foreach(float z in new[]{-1.27f,1.27f}){
+                var pivot=stage.Group("Wheel steering pivot",new Vector3(x,-.17f,z),t);
+                var roll=stage.Group("Rolling axle",Vector3.zero,pivot);
+                var w=stage.Part("Tire",PrimitiveType.Cylinder,Vector3.zero,new Vector3(.66f,.145f,.66f),tire,false,roll);
+                w.transform.localEulerAngles=new Vector3(0,0,90);
+                var hub=stage.Part("Rim",PrimitiveType.Cylinder,new Vector3(Mathf.Sign(x)*.15f,0,0),new Vector3(.41f,.026f,.41f),alloy,false,roll);hub.transform.localEulerAngles=new Vector3(0,0,90);
+                for(int n=0;n<5;n++){float angle=n*72;
+                    var spoke=stage.Box("Alloy spoke",new Vector3(Mathf.Sign(x)*.179f,0,0),new Vector3(.028f,.35f,.045f),black,false,roll);
+                    spoke.transform.localEulerAngles=new Vector3(angle,0,0);
+                }
+                if(animate){wheelSteering[i]=pivot;wheelRolling[i]=roll;}i++;
+            }
+            foreach(float x in new[]{-.66f,.66f}){
+                stage.Box("LED headlights",new Vector3(x,.29f,2.04f),new Vector3(.43f,.13f,.09f),cream,false,t);
+                stage.Box("Tail lamp",new Vector3(x,.25f,-2.065f),new Vector3(.48f,.15f,.09f),new Color(.8f,.06f,.095f),false,t);
+                stage.Box("Mirror",new Vector3(Mathf.Sign(x)*.89f,.66f,.43f),new Vector3(.27f,.12f,.25f),paint,false,t);
+                stage.Box("Door handle",new Vector3(Mathf.Sign(x)*.90f,.40f,-.65f),new Vector3(.04f,.055f,.25f),alloy,false,t);
+            }
+        }
         CharacterController Controller(Transform t){var m=t.gameObject.AddComponent<CharacterController>();m.height=1.8f;m.radius=.32f;m.center=Vector3.up*.9f;m.stepOffset=.25f;m.skinWidth=.035f;return m;}
         void SpawnPlayer(){player=stage.Group("Player",new Vector3(-24,.10f,-42));player.gameObject.layer=2;motor=Controller(player);avatar=new PreviewAvatar(stage,player,new Color(.11f,.12f,.15f),"Characters/Clepto");playerRenderers=player.GetComponentsInChildren<Renderer>();}
         void SpawnVehicle(){
@@ -98,18 +139,7 @@ namespace TBC.Preview
             carContact=new PhysicsMaterial("Arcade vehicle contact"){staticFriction=0f,dynamicFriction=0f,bounciness=0f,frictionCombine=PhysicsMaterialCombine.Minimum,bounceCombine=PhysicsMaterialCombine.Minimum};body.sharedMaterial=carContact;
             var model=Resources.Load<GameObject>("Vehicles/Coupe");
             if(model){var m=Instantiate(model,t);foreach(var c in m.GetComponentsInChildren<Collider>())c.enabled=false;}
-            else{
-                Color red=new Color(.42f,.045f,.065f);
-                stage.Box("Body",new Vector3(0,.09f,0),new Vector3(1.84f,.67f,4.12f),red,false,t);
-                stage.Box("Cabin",new Vector3(0,.61f,-.35f),new Vector3(1.52f,.67f,1.85f),dark,false,t);
-                stage.Box("Roof",new Vector3(0,.98f,-.35f),new Vector3(1.50f,.10f,1.7f),red,false,t);
-                wheels=new Transform[4];int i=0;
-                foreach(float x in new[]{-.95f,.95f})foreach(float z in new[]{-1.35f,1.35f}){
-                    var w=stage.Part("Wheel",PrimitiveType.Cylinder,new Vector3(x,-.24f,z),new Vector3(.64f,.15f,.64f),Color.black,false,t);
-                    w.transform.localEulerAngles=new Vector3(0,0,90);wheels[i++]=w.transform;
-                }
-                foreach(float x in new[]{-.62f,.62f}){stage.Box("Headlights",new Vector3(x,.14f,2.07f),new Vector3(.46f,.20f,.05f),cream,false,t);stage.Box("Taillights",new Vector3(x,.15f,-2.07f),new Vector3(.48f,.19f,.05f),new Color(.9f,.1f,.13f),false,t);}
-            }
+            else BuildCarVisual(t,new Color(.42f,.045f,.065f),true);
         }
         Civilian Person(string name,Vector3[] path,Color c,string res){
             var root=stage.Group(name,path[0]);var p=new Civilian{root=root,motor=Controller(root),path=path,next=1,avatar=new PreviewAvatar(stage,root,c,res)};return p;
@@ -123,7 +153,7 @@ namespace TBC.Preview
             float dt=Time.deltaTime;input.Poll();fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,dt),dt*2);if(driving){carLookOffset=Mathf.Clamp(carLookOffset+input.Look.x*.18f,-120f,120f);if(Mathf.Abs(input.Look.x)<.01f)carLookOffset=Mathf.MoveTowards(carLookOffset,0,dt*38f);}else yaw+=input.Look.x*.18f;pitch=Mathf.Clamp(pitch-input.Look.y*.15f,-18,58);
             if(input.Pressed(0))ToggleVehicle();
             if(input.Pressed(3))first=!first;
-            if(input.Pressed(5)){night=!night;sun.intensity=night?.38f:1.6f;sun.color=night?new Color(.35f,.5f,1):new Color(1,.87f,.72f);RenderSettings.ambientLight=night?new Color(.23f,.28f,.44f):new Color(.58f,.62f,.70f);}
+            if(input.Pressed(5)){night=!night;foreach(var l in nightLights)l.enabled=night;sun.intensity=night?.38f:1.6f;sun.color=night?new Color(.35f,.5f,1):new Color(1,.87f,.72f);RenderSettings.ambientLight=night?new Color(.23f,.28f,.44f):new Color(.58f,.62f,.70f);}
             if(input.Pressed(6))ResetPreview();
             if(!driving){
                 var d=Quaternion.Euler(0,yaw,0)*new Vector3(input.Move.x,0,input.Move.y);
@@ -134,6 +164,7 @@ namespace TBC.Preview
                 if(input.Pressed(4)&&Time.time>=hitTime){combo=Time.time-comboClock<.9f?(combo+1)%4:0;comboClock=Time.time;hitTime=Time.time+.42f;RegisterStrike();}
                 avatar.Pose(d.magnitude*(run>3?1:.5f),dt,Time.time<hitTime,Time.time<hitTime?combo:-1,Mathf.Clamp01((Time.time-comboClock)/.42f));
             }
+            if(driving && Vector3.Distance(new Vector3(vehicle.position.x,0,vehicle.position.z),route[routeIndex])<6f){routeIndex++;if(routeIndex>=route.Length){routeIndex=0;completedLoops++;}message=completedLoops>0?"Downtown loop complete!  Loops: "+completedLoops:"Checkpoint reached. Follow the next amber beacon.";UpdateRouteMarker();}
             foreach(var p in civilians)Walk(p,p.path[p.next],1.35f,dt);
             if(reportedAt>0&&Time.time>=reportedAt){reportedAt=-1;dispatchAt=Time.time+6;message="Dispatch received the fictional incident report.";}
             if(dispatchAt>0&&Time.time>=dispatchAt){
@@ -163,9 +194,9 @@ namespace TBC.Preview
                 if(vehicle.linearVelocity.magnitude>2.0f){message="Stop the coupe before exiting.";return;}
                 var exit=vehicle.position+vehicle.transform.right*1.65f;exit.y=.15f;
                 if(Physics.CheckCapsule(exit+Vector3.up*.34f,exit+Vector3.up*1.45f,.30f,~(1<<2))){message="Exit blocked.";return;}
-                driving=false;yaw=vehicle.rotation.eulerAngles.y;player.position=exit;player.gameObject.SetActive(true);motor.enabled=true;message="On foot";
+                driving=false;UpdateRouteMarker();yaw=vehicle.rotation.eulerAngles.y;player.position=exit;player.gameObject.SetActive(true);motor.enabled=true;message="On foot";
             }else if(Vector3.Distance(player.position,vehicle.position)<3.4f){
-                driving=true;motor.enabled=false;player.gameObject.SetActive(false);yaw=vehicle.rotation.eulerAngles.y;carLookOffset=0;vehicle.WakeUp();message="W / UP: accelerate  |  S / DOWN: reverse  |  SPACE: brake";
+                driving=true;UpdateRouteMarker();motor.enabled=false;player.gameObject.SetActive(false);yaw=vehicle.rotation.eulerAngles.y;carLookOffset=0;vehicle.WakeUp();message="Follow the amber checkpoint. W accelerate / S reverse / SPACE brake";
             }else message="Move closer to the coupe.";
         }
         void FixedUpdate(){
@@ -221,15 +252,38 @@ namespace TBC.Preview
             cam.transform.position=first?pos:Vector3.Lerp(cam.transform.position,pos,1-Mathf.Exp(-Time.deltaTime*15));cam.transform.rotation=rot;cam.fieldOfView=driving?66:60;
             if(!driving){foreach(var rr in playerRenderers)rr.enabled=!first;}
         }
-        void ResetPreview(){driving=false;player.gameObject.SetActive(true);motor.enabled=false;player.position=new Vector3(-24,.1f,-42);motor.enabled=true;vehicle.position=new Vector3(-24,.6f,-35);vehicle.rotation=Quaternion.identity;vehicle.linearVelocity=Vector3.zero;vehicle.angularVelocity=Vector3.zero;reportedAt=dispatchAt=-1;first=false;throttleReadout=steeringReadout=carLookOffset=0;yaw=0;pitch=14;message="Preview reset.";}
+        void ResetPreview(){driving=false;player.gameObject.SetActive(true);motor.enabled=false;player.position=new Vector3(-24,.1f,-42);motor.enabled=true;vehicle.position=new Vector3(-24,.6f,-35);vehicle.rotation=Quaternion.identity;vehicle.linearVelocity=Vector3.zero;vehicle.angularVelocity=Vector3.zero;reportedAt=dispatchAt=-1;first=false;routeIndex=completedLoops=0;UpdateRouteMarker();throttleReadout=steeringReadout=carLookOffset=0;yaw=0;pitch=14;message="Preview reset.";}
+        void CreateRouteMarker(){
+            routeMarker=stage.Group("Checkpoint beacon",Vector3.zero);
+            var c=new Color(1f,.64f,.12f);
+            stage.Part("Checkpoint ring",PrimitiveType.Cylinder,new Vector3(0,.025f,0),new Vector3(5.6f,.018f,5.6f),new Color(.64f,.42f,.12f),false,routeMarker);
+            stage.Part("Destination beacon",PrimitiveType.Cylinder,new Vector3(0,3.5f,0),new Vector3(.27f,3.5f,.27f),c,false,routeMarker);
+            stage.Part("Destination crown",PrimitiveType.Sphere,new Vector3(0,7f,0),Vector3.one*.75f,c,false,routeMarker);
+            UpdateRouteMarker();
+        }
+        void UpdateRouteMarker(){if(!routeMarker)return;routeMarker.position=route[routeIndex];routeMarker.gameObject.SetActive(driving);}
+        void MapRect(Rect r,Color c){var old=GUI.color;GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;}
+        Vector2 MapPoint(Vector3 p,Rect r)=>new Vector2(r.center.x+p.x*r.width/120f,r.center.y-p.z*r.height/120f);
+        void DrawMiniMap(Rect safe){
+            if(safe.width<760||safe.height<440)return;
+            var r=new Rect(safe.xMax-143,safe.y+12,130,130);
+            MapRect(r,new Color(.04f,.07f,.09f,.92f));
+            foreach(float x in new[]{-24f,24f}){var h=MapPoint(new Vector3(x,0,0),r);MapRect(new Rect(h.x-5,r.y+3,10,r.height-6),new Color(.29f,.34f,.37f));}
+            foreach(float z in new[]{-24f,24f}){var h=MapPoint(new Vector3(0,0,z),r);MapRect(new Rect(r.x+3,h.y-5,r.width-6,10),new Color(.29f,.34f,.37f));}
+            var p=MapPoint(driving?vehicle.position:player.position,r);MapRect(new Rect(p.x-3,p.y-3,6,6),Color.white);
+            if(!driving){var v=MapPoint(vehicle.position,r);MapRect(new Rect(v.x-3,v.y-3,6,6),new Color(.82f,.16f,.21f));}
+            if(driving){var h=MapPoint(route[routeIndex],r);MapRect(new Rect(h.x-4,h.y-4,8,8),new Color(1,.65f,.2f));}
+            GUI.Label(new Rect(r.x+4,r.y+2,32,20),"N  ↑");
+            if(driving)GUI.Label(new Rect(r.x-14,r.yMax+2,150,21),$"CP {routeIndex+1}/4  •  LOOP {completedLoops}");
+        }
         void OnGUI(){
             if(input==null)return;var safe=input.Safe;
             GUI.Box(new Rect(safe.x+12,safe.y+10,Mathf.Min(410,safe.width-24),92),"");
             var title=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold,fontSize=20};
             GUI.Label(new Rect(safe.x+24,safe.y+15,380,26),"TWIN BRIDGE CITY  /  DOWNTOWN",title);
-            GUI.Label(new Rect(safe.x+24,safe.y+42,380,24),driving?$"{new Vector2(vehicle.linearVelocity.x,vehicle.linearVelocity.z).magnitude*3.6f:0} km/h  |  THR {throttleReadout:+0.0;-0.0;0}  |  STEER {steeringReadout:+0.0;-0.0;0}":$"ON FOOT  |  {fps:0} FPS  |  Build 001");
-            GUI.Label(new Rect(safe.x+24,safe.y+66,400,24),(driving?message:Vector3.Distance(player.position,vehicle.position)<3.4f?"E / ENTER — Crimson Coupe":message));input.Draw();
+            GUI.Label(new Rect(safe.x+24,safe.y+42,380,24),driving?$"{new Vector2(vehicle.linearVelocity.x,vehicle.linearVelocity.z).magnitude*3.6f:0} km/h  |  THR {throttleReadout:+0.0;-0.0;0}  |  STEER {steeringReadout:+0.0;-0.0;0}":$"ON FOOT  |  {fps:0} FPS  |  Build 002");
+            GUI.Label(new Rect(safe.x+24,safe.y+66,400,24),(driving?message:Vector3.Distance(player.position,vehicle.position)<3.4f?"E / ENTER — Crimson Coupe":message));DrawMiniMap(safe);input.Draw();
         }
-        void OnDestroy(){stage?.Dispose();if(carContact!=null)Destroy(carContact);}
+        void OnDestroy(){art?.Dispose();stage?.Dispose();if(carContact!=null)Destroy(carContact);}
     }
 }

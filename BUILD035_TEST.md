@@ -19,7 +19,7 @@
 - Seven fictional firearm/equipment slots and fists, including added close-range, precision and compact automatic options. Test the weapon shop and Last Signal loot. The launcher keeps its existing custom model; shotgun-style weapon uses one broad-spread hit test, not a pellet simulation.
 
 ## 3. Controls and feedback
-- **G** weapon selection, **F / FIRE** fire, **Q / aim** focus/ADS, **X** reload, **V** camera switch, **C** crouch; sprint then C to slide. Touch: use the weapon, aim, fire, sprint and CROUCH+ controls.
+- **G** weapon selection, **F / FIRE** fire, **T / right mouse button / aim** focus/ADS, **X** reload, **V** camera switch, **C** crouch; sprint then C to slide. Touch: use the weapon, aim, fire, sprint and CROUCH controls.
 - Pause settings: aim assist on/off; manual, hip-to-ADS, or optional centered-target auto-fire while aiming. Auto-fire is disabled in the shooting range. Test steady aim versus moving/sprinting/crouch. Test a close target and distant target, normal vs. critical hit, firing against a wall, empty magazine and reload.
 - Try both first-person and over-the-shoulder views. Verify muzzle, grip, cover blocking, recoil recovery and hit reaction. Imported rigs vary: hand and shoulder offsets may need adjustment. Pistol aim/fire and rifle locomotion clips are selected via playable blending if the existing avatar is a valid Humanoid. Rifle fire/reload currently use procedural fallback; the longer Guns.zip sequences are staged for future animation editing, not assigned wholesale.
 - Last Signal: test deploy, parachute, collect gear and armor, safe zone and end-of-match. Free roam: verify police chase, jail and hospital recovery still work.
@@ -42,3 +42,4 @@
 
 ## Evidence
 Python source/fixture checks are not Unity compilation or graphical testing. Run the Actions source checks and local editor/device tests. The current code environment has no Unity editor, Xcode or actual phone; graphics and animation import compatibility cannot be visually verified here.
+

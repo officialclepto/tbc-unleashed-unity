@@ -69,7 +69,7 @@ namespace TBC.Preview.Editor
                             throw new IOException("Unexpected signing or linked file in export: "+relative+"; review and export a clean project.");
                         if(i%50==0&&EditorUtility.DisplayCancelableProgressBar("Package Xcode handoff",relative,(float)i/files.Length))
                             throw new OperationCanceledException("Packaging cancelled.");
-                        var entry=zip.CreateEntry(relative,CompressionLevel.Fastest);
+                        var entry=zip.CreateEntry(relative,System.IO.Compression.CompressionLevel.Fastest);
                         using(var input=File.OpenRead(file))using(var dest=entry.Open())input.CopyTo(dest);
                     }
                 }

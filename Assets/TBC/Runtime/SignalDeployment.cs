@@ -1,0 +1,151 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TBC.Preview
+{
+    public sealed partial class SurveyCityPreview
+    {
+        enum DropPhase{Ground,Aircraft,Glide}
+        DropPhase dropPhase;
+        Transform transport; float dropClock,glideClock,signalArmor;
+        Vector3 boardingPoint; Vector3[] dropTargets,dropOrigins; float[] botDropTimes;
+        Transform[] botCanopies;
+        readonly List<SignalSupply> supplies=new List<SignalSupply>();
+        int lootMask;
+        readonly List<Transform> supplyHuts=new List<Transform>();
+        sealed class SignalSupply{public Transform root;public int kit;public bool taken;}
+        bool Dropping=>signalActive&&dropPhase!=DropPhase.Ground;
+        void BuildTransport(){
+            if(transport)return;
+            transport=stage.Group("Last Signal transport aircraft",Vector3.zero,signalRoot);
+            Color body=new Color(.42f,.49f,.46f),dark=new Color(.12f,.17f,.19f),mark=new Color(.90f,.65f,.25f);
+            stage.Part("Transport fuselage",PrimitiveType.Sphere,Vector3.zero,new Vector3(3.4f,3.4f,18),body,false,transport);
+            stage.Part("Nose glazing",PrimitiveType.Sphere,new Vector3(0,.65f,6.8f),new Vector3(2.5f,1.35f,3.2f),dark,false,transport);
+            stage.Box("Main wing",new Vector3(0,.35f,.8f),new Vector3(24,.40f,3.9f),body,false,transport);
+            stage.Box("Tailplane",new Vector3(0,1.3f,-7.2f),new Vector3(8,.25f,2.2f),body,false,transport);
+            stage.Box("Vertical fin",new Vector3(0,2.4f,-7),new Vector3(.3f,2.8f,2.6f),body,false,transport);
+            foreach(float x in new[]{-6.1f,6.1f,-3.1f,3.1f}){
+                stage.Part("Engine pod",PrimitiveType.Sphere,new Vector3(x,-.2f,1.4f),new Vector3(1.3f,1.25f,3.2f),dark,false,transport);
+                stage.Box("Wing marking",new Vector3(x,.58f,.7f),new Vector3(.5f,.035f,3.8f),mark,false,transport);
+            }
+            botCanopies=new Transform[rivals.Length];
+            for(int i=0;i<rivals.Length;i++){
+                var t=stage.Group("Drop canopy",Vector3.up*2.7f,rivals[i].root);
+                stage.Part("Canopy fabric",PrimitiveType.Sphere,Vector3.up*.3f,new Vector3(3.1f,.62f,1.75f),i%2==0?mark:new Color(.28f,.51f,.59f),false,t);
+                botCanopies[i]=t;t.gameObject.SetActive(false);
+            }
+        }
+        Vector3 TransportAt(float t)=>signalCore+new Vector3(Mathf.Lerp(-signal.Radius*.78f,signal.Radius*.78f,Mathf.Clamp01(t/11f)),43,signal.Radius*.19f);
+        void StartDeployment(List<Vector3> starts){
+            BuildTransport();dropPhase=DropPhase.Aircraft;dropClock=glideClock=signalArmor=0;lootMask=0;
+            boardingPoint=starts[0];dropTargets=new Vector3[rivals.Length];dropOrigins=new Vector3[rivals.Length];botDropTimes=new float[rivals.Length];
+            for(int i=0;i<rivals.Length;i++){
+                dropTargets[i]=starts[i+1];botDropTimes[i]=1+Dice()*9;
+                dropOrigins[i]=TransportAt(botDropTimes[i]);
+                rivals[i].motor.enabled=false;rivals[i].root.gameObject.SetActive(false);
+                rivals[i].weapon.gameObject.SetActive(false);botCanopies[i].gameObject.SetActive(false);
+            }
+            foreach(var supply in supplies)if(supply.root)Destroy(supply.root.gameObject);supplies.Clear();
+            foreach(var hut in supplyHuts)if(hut)Destroy(hut.gameObject);supplyHuts.Clear();
+            Physics.SyncTransforms();
+            for(int i=0;i<starts.Count;i++){
+                var at=starts[i]+Vector3.up*.14f;
+                // Displace from the sampled junction, but keep the pickup on dry walkable ground.
+                SpawnSupply(at,1+i%3);
+                if(i%2==0)SpawnSupply(at+Vector3.right*1.1f,5);
+                TrySupplyHut(starts[i],i);
+            }
+            transport.gameObject.SetActive(true);transport.SetPositionAndRotation(TransportAt(0),Quaternion.Euler(0,90,0));
+            motor.enabled=false;mode=Mode.Parachute;first=false;yaw=90;pitch=12;
+            player.position=transport.position+Vector3.up*1.8f;player.gameObject.SetActive(false);
+            gear.Select(0);input.Armed=false;input.Locked=false;focus=Focus;canopy.gameObject.SetActive(false);
+            signalNotice="AIRBORNE   /   JUMP WHEN READY";signalNoticeUntil=Time.time+15;
+        }
+        void TrySupplyHut(Vector3 anchor,int index){
+            if(index%2!=0)return;
+            for(int i=0;i<12;i++){
+                float angle=i*Mathf.PI/6;var p=anchor+new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle))*17;
+                if(roads.Clearance(p)<4||roads.Unsafe(p)||Vector3.Distance(p,signalCore)>signal.Radius-5)continue;
+                if(Physics.CheckBox(p+Vector3.up*1.5f,new Vector3(3,1.35f,3),Quaternion.identity,~0,QueryTriggerInteraction.Ignore))continue;
+                bool clear=true;foreach(var hut in supplyHuts)if(Vector3.Distance(hut.position,p)<8){clear=false;break;}if(!clear)continue;
+                var r=stage.Group("Open supply shelter",p,signalRoot);supplyHuts.Add(r);
+                var wall=new Color(.32f,.35f,.30f);
+                foreach(float side in new[]{-1f,1f})stage.Box("Side wall",new Vector3(side*2.1f,1.35f,0),new Vector3(.18f,2.7f,4.3f),wall,true,r);
+                stage.Box("Rear wall",new Vector3(0,1.35f,2.1f),new Vector3(4.3f,2.7f,.18f),wall,true,r);
+                stage.Box("Roof",new Vector3(0,2.85f,0),new Vector3(4.5f,.18f,4.5f),new Color(.16f,.21f,.23f),true,r);
+                stage.Sign("SUPPLIES",new Vector3(0,2.55f,-2.17f),Vector3.zero,.5f,Color.white,r);
+                SpawnSupply(p+Vector3.up*.13f,index%4==0?3:2);SpawnSupply(p+Vector3.right*1.2f+Vector3.up*.13f,5);return;
+            }
+        }
+        void SpawnSupply(Vector3 pos,int kit){
+            if(roads.InWater(pos)||roads.Unsafe(pos))return;
+            var r=stage.Group("Signal supply cache",pos,signalRoot);
+            var tint=kit==5?new Color(.16f,.65f,.77f):new Color(.75f,.56f,.20f);
+            stage.Box(kit==5?"Armor case":"Equipment case",new Vector3(0,.16f,0),new Vector3(.62f,.30f,.42f),tint,false,r);
+            stage.Box("Case band",new Vector3(0,.32f,0),new Vector3(.12f,.025f,.43f),new Color(.09f,.13f,.16f),false,r);
+            stage.Part("Pickup beacon",PrimitiveType.Cylinder,new Vector3(0,.7f,0),new Vector3(.065f,.6f,.065f),tint,false,r);
+            supplies.Add(new SignalSupply{root=r,kit=kit});
+        }
+        void BeginGlide(){
+            dropPhase=DropPhase.Glide;glideClock=0;player.gameObject.SetActive(true);motor.enabled=false;
+            player.position=transport.position+Vector3.down*1.8f;motor.enabled=true;
+            canopy.gameObject.SetActive(true);signalNotice="GLIDE   /   LAND ON THE STREETS";signalNoticeUntil=Time.time+6;
+        }
+        bool TickSignalDeployment(float dt){
+            if(dropPhase==DropPhase.Ground)return false;
+            dropClock+=dt;
+            if(dropClock<14)transport.position=TransportAt(dropClock)+Vector3.right*Mathf.Max(0,dropClock-11)*13;
+            else transport.gameObject.SetActive(false);
+            for(int i=0;i<rivals.Length;i++){
+                var r=rivals[i];float t=(dropClock-botDropTimes[i])/5.8f;
+                if(t<0||r.motor.enabled)continue;
+                if(!r.root.gameObject.activeSelf)r.root.gameObject.SetActive(true);
+                botCanopies[i].gameObject.SetActive(t<1);
+                r.root.position=Vector3.Lerp(dropOrigins[i],dropTargets[i]+Vector3.up*.17f,Mathf.Clamp01(t));
+                if(t>=1){r.motor.enabled=true;r.cooldown=2.5f+Dice()*2;r.weapon.gameObject.SetActive(true);}
+            }
+            if(dropPhase==DropPhase.Aircraft){
+                player.position=transport.position+Vector3.up*1.8f;focus=Focus;
+                if(input.Pressed(1)||input.Pressed(7)||input.Pressed(0)||dropClock>=10.8f)BeginGlide();
+            }else{
+                glideClock+=dt;var look=input.Look;yaw+=look.x*.16f;pitch=Mathf.Clamp(pitch-look.y*.15f,-12,58);
+                Vector3 steer=Quaternion.Euler(0,yaw,0)*new Vector3(input.Move.x,0,input.Move.y);
+                Vector3 home=boardingPoint-player.position;home.y=0;
+                // Assisted glide prevents a completely passive player from landing in the river.
+                Vector3 glide=steer*9+(steer.sqrMagnitude<.05f?Vector3.ClampMagnitude(home,1)*5.5f:Vector3.zero);
+                motor.Move((glide+Vector3.down*6.6f)*dt);avatar.Pose(0,dt,true);
+                if(motor.isGrounded||player.position.y<.20f||glideClock>12){
+                    var p=player.position;
+                    if(roads.Unsafe(p)||roads.InWater(p)){p=boardingPoint+Vector3.up*.15f;}
+                    ExitAt(p+Vector3.up*.05f,yaw);canopy.gameObject.SetActive(false);dropPhase=DropPhase.Ground;
+                    foreach(var r in rivals)if(!r.motor.enabled){r.root.gameObject.SetActive(true);r.root.position=roads.Nodes[r.node].Position+Vector3.up*.17f;r.motor.enabled=true;r.weapon.gameObject.SetActive(true);}
+                    foreach(var c in botCanopies)c.gameObject.SetActive(false);
+                    transport.gameObject.SetActive(false);signalNotice="SCAVENGE GOLD CASES   /   BLUE CASES = ARMOR";signalNoticeUntil=Time.time+5;
+                }
+            }
+            focus=Focus;world.Tick(focus,night,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
+            return true;
+        }
+        void CollectSignalSupplies(){
+            foreach(var supply in supplies){
+                if(supply.taken||!supply.root||Vector3.Distance(player.position,supply.root.position)>2.0f)continue;
+                supply.taken=true;supply.root.gameObject.SetActive(false);
+                if(supply.kit==5){signalArmor=Mathf.Min(100,signalArmor+50);signalNotice="ARMOR   /   "+signalArmor.ToString("0");}
+                else{
+                    lootMask|=1<<supply.kit;
+                    if(!gear.Armed)Equip(supply.kit);else gear.Scavenge();
+                    signalNotice="EQUIPMENT RECOVERED   /   "+gear.Label.ToUpperInvariant();
+                }
+                signalNoticeUntil=Time.time+2;
+            }
+        }
+        void StopDeployment(){
+            dropPhase=DropPhase.Ground;if(transport)transport.gameObject.SetActive(false);
+            if(canopy)canopy.gameObject.SetActive(false);if(player)player.gameObject.SetActive(true);
+            if(motor&&!motor.enabled)motor.enabled=true;
+            if(botCanopies!=null)foreach(var c in botCanopies)if(c)c.gameObject.SetActive(false);
+        }
+        bool SignalHasKit(int slot)=>slot==0||(lootMask&(1<<slot))!=0;
+        void SignalDamage(float amount){float absorbed=Mathf.Min(signalArmor,amount*.60f);signalArmor-=absorbed;health=Mathf.Max(0,health-(amount-absorbed));}
+    }
+}

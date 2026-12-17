@@ -173,7 +173,7 @@ namespace TBC.Preview
             textStyle.normal.textColor=Color.white;smallStyle.normal.textColor=new Color(.85f,.92f,.96f);
             for(int i=0;i<actions.Length;i++){
                 if(!Visible(i,driving))continue;var r=ButtonRect(i,driving);bool primary=driving?i==2:i==4;
-                Color accent=SurveyTheme?(primary?new Color(1,.66f,.24f,.98f):new Color(.20f,.87f,.82f,.92f)):primary?new Color(1,.67f,.25f,.95f):new Color(.74f,.86f,.94f,.65f);
+                Color accent=SurveyTheme?(primary?new Color(.19f,.92f,.87f,.98f):new Color(.20f,.87f,.82f,.92f)):primary?new Color(1,.67f,.25f,.95f):new Color(.74f,.86f,.94f,.65f);
                 Paint(r,disc,held[i]?new Color(.63f,.35f,.12f,.94f):SurveyTheme?new Color(.015f,.037f,.060f,.82f):new Color(.035f,.055f,.08f,.68f));
                 Paint(r,ring,accent);GUI.color=Color.white;
                 if(SurveyTheme&&glyphs!=null&&i<glyphs.Length&&glyphs[i]&&!(driving&&(i==2||i==4))){

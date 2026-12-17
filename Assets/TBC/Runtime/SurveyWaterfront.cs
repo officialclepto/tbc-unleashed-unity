@@ -90,6 +90,17 @@ namespace TBC.Preview
             Box(s,r,"Hotel sign fascia",new Vector3(-4.5f,4,-14.72f),new Vector3(8.5f,.85f,.17f),Dark);
             Sign(s,r,"DOUBLETREE",new Vector3(-4.5f,4,-14.83f),.70f,Cream);
             for(int i=0;i<5;i++){Shrub(s,r,new Vector3(-9+i*3,0,-11.9f),.9f);Bench(s,r,new Vector3(3+i%2*2,0,-7+i*2));}
+            var restaurant=s.Group("Freighters river-view restaurant",new Vector3(8,0,-7.8f),r);
+            art.Surface("Restaurant masonry",new Vector3(0,1.65f,0),new Vector3(8,3.3f,6.2f),Brick,"brick",true,restaurant,new Vector2(4,2));
+            Gable(s,art,restaurant,new Vector3(0,3.3f,0),8.5f,6.7f,1.25f,Cream);
+            for(float x=-2.8f;x<3;x+=1.8f){
+                art.Surface("Warm restaurant glass",new Vector3(x,1.72f,-3.16f),new Vector3(1.42f,1.95f,.07f),Glass,"glass",false,restaurant,Vector2.one,.85f);
+                Box(s,restaurant,"Window framing",new Vector3(x,1.72f,-3.24f),new Vector3(.06f,1.95f,.06f),Dark);
+            }
+            Box(s,restaurant,"Restaurant fascia",new Vector3(0,3,-3.31f),new Vector3(7.6f,.64f,.16f),Wood);
+            Sign(s,restaurant,"FREIGHTERS",new Vector3(0,3,-3.43f),.50f,Cream);
+            for(int i=0;i<3;i++){var table=new Vector3(4.9f,0,-2+i*2);Box(s,restaurant,"Patio table",table+Vector3.up*.72f,new Vector3(.90f,.14f,.90f),Wood);Box(s,restaurant,"Patio pedestal",table+Vector3.up*.36f,new Vector3(.12f,.72f,.12f),Dark);}
+            art.Surface("Hotel lawn",new Vector3(0,.033f,-7.0f),new Vector3(14,.066f,7),new Color(.33f,.56f,.24f),"grass",false,r,new Vector2(6,4));
         }
         public static void Depot(PreviewStage s,DowntownArt art,Transform r){
             // Identifying cues: red clapboard, green casing, round attic glazing, chimney, and rail coach.
@@ -115,6 +126,28 @@ namespace TBC.Preview
             Box(s,r,"Depot sign board",new Vector3(-3,3.00f,-7.04f),new Vector3(6.6f,.65f,.13f),Green);
             Sign(s,r,"THOMAS EDISON DEPOT",new Vector3(-3,3,-7.13f),.55f,Cream);
             foreach(float x in new[]{-7.7f,-5.1f,-.7f})Shrub(s,r,new Vector3(x,0,-7.4f),.85f);
+        }
+        public static void Edison(PreviewStage s,DowntownArt art,Transform r){
+            // Original low-poly commemorative silhouette; stylized patinated bronze, not a scan.
+            var bronze=new Color(.19f,.35f,.30f);
+            art.Surface("Granite pedestal",new Vector3(0,.61f,0),new Vector3(1.72f,1.22f,1.38f),Stone,"pavers",true,r);
+            Box(s,r,"Plinth lip",new Vector3(0,1.24f,0),new Vector3(1.91f,.14f,1.54f),Stone);
+            Box(s,r,"Inscription plaque",new Vector3(0,.72f,-.706f),new Vector3(1.28f,.43f,.035f),bronze);
+            Sign(s,r,"THOMAS A. EDISON",new Vector3(0,.73f,-.736f),.20f,Cream);
+            var figure=s.Group("Young inventor bronze figure",new Vector3(0,1.32f,0),r);
+            void Form(string n,Vector3 pos,Vector3 size,Vector3 rot){var o=s.Part(n,PrimitiveType.Sphere,pos,size,bronze,false,figure);o.transform.localEulerAngles=rot;}
+            Form("Coat",new Vector3(0,1.10f,0),new Vector3(.55f,.81f,.34f),Vector3.zero);
+            Form("Head",new Vector3(0,1.67f,-.02f),new Vector3(.30f,.38f,.30f),Vector3.zero);
+            Form("Cap",new Vector3(0,1.84f,-.04f),new Vector3(.39f,.15f,.36f),Vector3.zero);
+            Form("Cap bill",new Vector3(0,1.81f,-.18f),new Vector3(.30f,.05f,.21f),Vector3.zero);
+            Form("Left leg",new Vector3(-.15f,.43f,-.04f),new Vector3(.22f,.86f,.22f),new Vector3(8,0,4));
+            Form("Right leg",new Vector3(.15f,.42f,.07f),new Vector3(.23f,.87f,.22f),new Vector3(-8,0,-5));
+            Form("Boot left",new Vector3(-.16f,.09f,-.13f),new Vector3(.25f,.18f,.43f),Vector3.zero);
+            Form("Boot right",new Vector3(.16f,.09f,.02f),new Vector3(.25f,.18f,.42f),Vector3.zero);
+            Form("Left sleeve",new Vector3(-.33f,1.05f,-.02f),new Vector3(.20f,.67f,.21f),new Vector3(0,0,-14));
+            Form("Right sleeve",new Vector3(.32f,1.06f,0),new Vector3(.20f,.67f,.21f),new Vector3(0,0,16));
+            var caseObject=s.Box("Newspaper satchel",new Vector3(-.42f,.68f,-.06f),new Vector3(.34f,.35f,.17f),bronze,false,figure);caseObject.transform.localEulerAngles=new Vector3(0,0,-18);
+            foreach(float x in new[]{-2.4f,2.4f})Shrub(s,r,new Vector3(x,0,1),1.15f);
         }
         public static void Lookout(PreviewStage s,DowntownArt art,Transform r,bool bridge=true){
             art.Surface("Bridge overlook plaza",new Vector3(0,.08f,0),new Vector3(12,.16f,12),Stone,"pavers",false,r,new Vector2(6,6));
@@ -158,21 +191,25 @@ namespace TBC.Preview
                         tris.Add(a);tris.Add(i-1);tris.Add(i);tris.Add(a);tris.Add(i);tris.Add(a+1);
                     }
                 }
-                var waterMesh=new Mesh{name="St Clair / "+start};waterMesh.SetVertices(verts);waterMesh.SetUVs(0,uvs);waterMesh.SetTriangles(tris,0);waterMesh.RecalculateNormals();meshes.Add(waterMesh);
+                var waterMesh=new Mesh{name="St Clair / "+start};waterMesh.SetVertices(verts);waterMesh.SetUVs(0,uvs);waterMesh.SetTriangles(tris,0);waterMesh.RecalculateNormals();waterMesh.RecalculateTangents();meshes.Add(waterMesh);
                 var tile=s.Group("Current",Vector3.zero,waterRoot);tile.gameObject.layer=2;
                 tile.gameObject.AddComponent<MeshFilter>().sharedMesh=waterMesh;tile.gameObject.AddComponent<MeshRenderer>().sharedMaterial=water;
             }
             var shore=s.Group("Riverwalk and waterfront park",Vector3.zero);
-            for(int z=575;z<825;z+=5){
+            for(int z=180;z<825;z+=5){
                 var a=new Vector3(SurveyRoadNetwork.CoastX(z)-5,0,z);var b=new Vector3(SurveyRoadNetwork.CoastX(z+5)-5,0,z+5);
                 var seg=s.Group("Riverwalk segment",(a+b)*.5f,shore);seg.rotation=Quaternion.LookRotation(b-a);
                 float length=Vector3.Distance(a,b)+.16f;
                 art.Surface("Riverside paved promenade",Vector3.up*.06f,new Vector3(6,.12f,length),Stone,"pavers",false,seg,new Vector2(3,length/2));
                 foreach(float y in new[]{.43f,.83f,1.18f})Box(s,seg,"Boardwalk rail",new Vector3(3.1f,y,0),new Vector3(.09f,.085f,length),Steel);
                 Box(s,seg,"Rail post",new Vector3(3.1f,.63f,0),new Vector3(.12f,1.26f,.12f),Dark);
-                if((z-575)%20==0){
+                Box(s,seg,"Shore curb",new Vector3(3.0f,.11f,0),new Vector3(.26f,.23f,length),Stone);
+                if((z-180)%25==0){
                     Bench(s,seg,new Vector3(1.2f,0,0));Box(s,seg,"Riverwalk bollard",new Vector3(-2.75f,.80f,0),new Vector3(.13f,1.60f,.13f),Dark);
-                    s.Part("Riverwalk light",PrimitiveType.Sphere,new Vector3(-2.75f,1.62f,0),new Vector3(.22f,.22f,.22f),Cream,false,seg);
+                    Beam(s,seg,new Vector3(-2.75f,1.1f,0),new Vector3(-2.75f,3.4f,0),.12f,Dark);
+                    Beam(s,seg,new Vector3(-2.75f,3.4f,0),new Vector3(-2.3f,3.65f,0),.10f,Dark);
+                    Beam(s,seg,new Vector3(-2.3f,3.65f,0),new Vector3(-1.95f,3.38f,0),.10f,Dark);
+                    art.Surface("Warm harbor lantern",new Vector3(-1.95f,3.28f,0),new Vector3(.34f,.25f,.34f),new Color(1,.76f,.40f),"light",false,seg);
                 }
             }
             var bridge=s.Group("Blue Water twin bridges",new Vector3(72,0,742));

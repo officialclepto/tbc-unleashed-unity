@@ -61,7 +61,7 @@ namespace TBC.Preview
             sun.transform.rotation=Quaternion.Euler(night?24:survey?34:42,-42,0);
             sun.shadows=quality==0?LightShadows.None:LightShadows.Soft;
             sun.shadowStrength=quality==2?.88f:.72f;
-            float distance=survey?(quality==0?190:quality==1?340:460):edison?(quality==0?170:quality==1?270:360):(quality==0?120:quality==1?210:310);
+            float distance=survey?(quality==0?240:quality==1?540:760):edison?(quality==0?170:quality==1?270:360):(quality==0?120:quality==1?210:310);
             if(weather!=0)distance*=weather==1?.72f:.57f;
             camera.farClipPlane=distance+20;
             RenderSettings.fogStartDistance=distance*.48f;
@@ -99,7 +99,7 @@ namespace TBC.Preview
             RenderSettings.ambientGroundColor=Color.Lerp(new Color(.055f,.07f,.11f),new Color(.36f,.34f,.30f),day);
             RenderSettings.fogColor=Color.Lerp(HorizonColor,new Color(.41f,.46f,.53f)*Mathf.Lerp(.4f,1f,day),cloud*.32f);
             camera.backgroundColor=RenderSettings.fogColor;
-            float far=(quality==0?190:quality==1?340:460)*Mathf.Lerp(1,.59f,Mathf.Max(wet,snow));
+            float far=(quality==0?240:quality==1?540:760)*Mathf.Lerp(1,.59f,Mathf.Max(wet,snow));
             camera.farClipPlane=far+20;RenderSettings.fogStartDistance=far*Mathf.Lerp(.50f,.23f,Mathf.Max(wet,snow));
             RenderSettings.fogEndDistance=far;
             sun.shadows=quality==0?LightShadows.None:LightShadows.Soft;sun.shadowStrength=Mathf.Lerp(.83f,.30f,cloud);
@@ -112,7 +112,7 @@ namespace TBC.Preview
                     if(sky.HasProperty("_Exposure"))sky.SetFloat("_Exposure",Mathf.Lerp(.23f,1.05f,day));
                 }
             }
-            grading.postExposure.Override(Mathf.Lerp(.68f,.10f,day));grading.contrast.Override(5);grading.saturation.Override(-cloud*10);
+            grading.postExposure.Override(Mathf.Lerp(.68f,.10f,day));grading.contrast.Override(11);grading.saturation.Override(6-cloud*12);
             bloom.intensity.Override(Mathf.Lerp(.42f,.14f,day));
             // Throttle actual environment refresh to quality desktop only, not every frame or phone GPU.
             if(quality==2&&!Application.isMobilePlatform&&Time.unscaledTime>=nextEnvironment){

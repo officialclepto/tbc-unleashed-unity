@@ -88,15 +88,15 @@ namespace TBC.Preview
                 Paint(new Rect(right,top-38,213,28),Ink,6);
                 Text(new Rect(right+12,top-38,193,28),"QUICK START     /     EVENTS",12,Mint);
                 if(EventCard(new Rect(right,top,380,61),"01","Afterglow","Rain • Huron Ave to Edison Pkwy",Gold))return 5;
-                if(EventCard(new Rect(right,top+70,380,61),"02","Pine Grove","Sparring • Timed blocks and counters",Mint))return 6;
+                if(EventCard(new Rect(right,top+70,380,61),"02","Pine Grove","Batting • 10-pitch challenge",Mint))return 6;
                 if(EventCard(new Rect(right,top+140,380,61),"03","Volt Range","45 seconds • Four weapons",Mint))return 7;
-                if(EventCard(new Rect(right,top+210,380,61),"04","Last Signal","Solo • 11 bots • Shrinking city limits",Gold))return 8;
+                if(EventCard(new Rect(right,top+210,380,61),"04","Last Signal","Aircraft drop • 15 rivals • Loot & survive",Gold))return 8;
                 if(EventCard(new Rect(right,top+280,380,61),"05","Blue Water Run","Free drive • Both spans at sunset",Mint))return 9;
                 if(pause)Text(new Rect(right,top+342,388,23),"A new session ends this activity.",12,Color.white);
             }
             Paint(new Rect(0,r.yMax-36,r.width,36),Ink);
             if(icon)GUI.DrawTexture(new Rect(30,r.yMax-31,26,26),icon,ScaleMode.ScaleToFit);
-            Text(new Rect(icon?69:32,r.yMax-36,420,36),(pause?"PAUSED   /   BREAKLINE":"UNLEASHED     /     033.1     BREAKLINE")+"     /     "+artStatus,12,Fog);
+            Text(new Rect(icon?69:32,r.yMax-36,420,36),(pause?"PAUSED   /   RIVERFRONT":"UNLEASHED     /     034     RIVERFRONT")+"     /     "+artStatus,12,Fog);
             Text(new Rect(r.xMax-434,r.yMax-36,400,36),clock+"      "+climate+"      /      "+quality.ToUpperInvariant(),12,Mint,TextAnchor.MiddleRight);
             return -1;
         }

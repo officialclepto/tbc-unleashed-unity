@@ -18,7 +18,7 @@ assert 'BuildStreetFurniture' in read(runtime+'SurveyCityWorld.cs')
 assert 'net.Nodes[e.a].Position' in read(runtime+'SurveyCityWorld.cs')
 assert 'pipeline.renderScale=previousScale' in read(runtime+'CityVisuals.cs')
 assert 'Build 024 - Mobile Horizon' in read('Assets/Scenes/Build024PortHuron.unity')
-assert 'Builds/Build033/Build033.apk' in read('Assets/TBC/Editor/MobileHandoff.cs')
+assert 'Builds/Build034/Build034.apk' in read('Assets/TBC/Editor/MobileHandoff.cs')
 assert 'Build024PortHuron.unity' in read('Assets/TBC/Editor/Build001Tools.cs')
 guid=read('Assets/Scenes/Build024PortHuron.unity.meta').split('guid: ')[1].strip()
 assert sum(guid in p.read_text(errors='ignore') for p in (root/'Assets').rglob('*.meta'))==1
@@ -44,3 +44,4 @@ with tempfile.TemporaryDirectory() as tmp:
             except ValueError:pass
             else:raise AssertionError(name)
 print('Build 024 static QA: previous graph/asset checks, code wiring, scene identity, two-stage iOS checks, and ZIP fixtures passed. Unity compile/device test NOT run.')
+

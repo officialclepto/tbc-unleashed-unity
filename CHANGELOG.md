@@ -1,3 +1,11 @@
+## 034 · Riverfront Reborn (source preview)
+
+- Photo-inspired original procedural architecture, longer waterfront promenade, ballfield and ten-pitch batting activity, hotel restaurant, bronze-style Edison fallback, richer brick façade ornament, glass-tower medical and civic booking exterior. Source street graph unchanged.
+- Aircraft deployment and staggered parachute entrances for 16 offline entrants. Collectible weapon kits, armor and open loot shelters. First-person and shoulder recoil/reload presentation, HUD armor and numeric health.
+- Fictional retail storefronts, mission-safe purchase/store incident, road-graph patrol pursuit, arrest at booking and medical respawn near Pine Grove. Arena sparring remains available.
+- Per-fragment fog repair for the city-sized ground, grass palette, richer sky clouds, longer Balanced/Quality visibility, weather shader retained. Source checks only.
+- New isolated Build034 iOS/APK paths, new 0.34.0 handoff workflow using known runner label, never overwrites Build033 input/output. See BUILD034_TEST.md.
+
 ## 033.1 · First iPhone test hotfix
 
 - Restore green grass tint over the original packed dry-grass photograph; retain its roughness, normal and relief detail. Reduce unwanted gray wet-grass highlights. Asphalt and other art are unchanged.

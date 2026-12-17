@@ -37,6 +37,7 @@ namespace TBC.Preview
             // The source grass is a dry olive/brown photograph, not a neutral albedo.
             // Keep its texture detail, but restore the green ground palette. Asphalt stays neutral.
             Color baseColor=packed?(kind=="grass"?new Color(.58f,1f,.80f):Color.white):supplied&&supplied.HasProperty("_BaseColor")?supplied.GetColor("_BaseColor")*Color.Lerp(Color.white,tint,.22f):tint;
+            if(packed&&kind=="grass"&&!custom)baseColor=new Color(.58f,1f,.50f);
             if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",baseColor);
             if(!supplied&&m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",smooth);
             if(custom){

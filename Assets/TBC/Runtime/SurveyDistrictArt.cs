@@ -5,7 +5,8 @@ namespace TBC.Preview
     public static class SurveyDistrictArt
     {
         public const int SouthPark=12,Housing=13,Hospital=14,Jail=15,Market=16,Armory=17,Station=18;
-        public static bool Enterable(int i)=>i>=Hospital&&i<=Station;
+        public static bool Enterable(int i)=>i>=Hospital&&i<=Station||i==23||i==24;
+        public static bool Retail(int i)=>i==Market||i==23||i==24;
         static readonly Color cream=new Color(.76f,.77f,.73f),dark=new Color(.15f,.20f,.24f),steel=new Color(.35f,.40f,.42f),wood=new Color(.36f,.24f,.16f);
         static void Box(PreviewStage s,Transform r,string n,float x,float y,float z,float w,float h,float d,Color c,bool col=true)=>s.Box(n,new Vector3(x,y,z),new Vector3(w,h,d),c,col,r);
         static void Sign(PreviewStage s,Transform r,string n,float x,float y,float z,float scale,Color tint){var sign=s.Sign(n,new Vector3(x,y,z),Vector3.zero,scale,tint,r);sign.transform.localScale=Vector3.one*2.4f;}
@@ -46,8 +47,8 @@ namespace TBC.Preview
         public static void Build(PreviewStage s,DowntownArt art,Transform r,int i){
             if(i==SouthPark){Park(s,art,r);return;}
             if(i==Housing){HousingBlock(s,art,r);return;}
-            string name=i==Hospital?"RIVER MEDICAL CENTER":i==Station?"PORT HURON POLICE":i==Jail?"COUNTY DETENTION":i==Market?"RIVER DISTRICT MARKET":"VOLT SPORTING GOODS";
-            Color facade=i==Hospital?new Color(.72f,.73f,.69f):i==Station?new Color(.15f,.26f,.39f):i==Jail?new Color(.48f,.50f,.48f):new Color(.53f,.31f,.23f);
+            string name=i==Hospital?"RIVER MEDICAL CENTER":i==Station?"PORT HURON POLICE":i==Jail?"COUNTY DETENTION":i==Market?"RIVER DISTRICT MARKET":i==23?"QUAY STREET DINER":i==24?"HARBOR CORNER SHOP":"VOLT SPORTING GOODS";
+            Color facade=i==Hospital?new Color(.60f,.35f,.28f):i==Station?new Color(.15f,.26f,.39f):i==Jail?new Color(.66f,.38f,.28f):new Color(.53f,.31f,.23f);
             // 12x13m playable floor, two walls flanking a real doorway. Roof collides for aircraft.
             float w=12,d=13,h=4.5f;
             art.Surface("Building floor",new Vector3(0,.045f,0),new Vector3(w,.09f,d),cream,"pavers",true,r,new Vector2(6,6));
@@ -66,6 +67,7 @@ namespace TBC.Preview
             Box(s,r,"Reception counter",0,.75f,3.95f,4.5f,1.5f,.9f,wood);
             Box(s,r,"Countertop",0,1.5f,3.95f,4.65f,.09f,1.05f,cream);
             Box(s,r,"Register",.9f,1.7f,4, .45f,.32f,.37f,dark,false);
+            if(i==Hospital||i==Jail)FacilityExterior(s,art,r,i);
             if(i==Hospital){
                 for(int k=0;k<3;k++){float z=-3+k*2.7f;Box(s,r,"Exam bed",3.35f,.56f,z,1.25f,.18f,2.1f,steel);Box(s,r,"Mattress",3.35f,.78f,z,1.13f,.27f,1.95f,Color.white);Box(s,r,"Pillow",3.35f,.99f,z+.64f,.8f,.14f,.52f,cream,false);}
                 Box(s,r,"Privacy partition",4,1.3f,2.8f,3.5f,2.6f,.12f,new Color(.38f,.63f,.65f));
@@ -76,13 +78,37 @@ namespace TBC.Preview
                 for(float x=1.9f;x<5.5f;x+=.40f)Box(s,r,"Decorative booking grille",x,1.8f,1.8f,.065f,3.6f,.065f,steel,false);
                 Sign(s,r,i==Station?"CITY POLICE / FRONT DESK":"BOOKING / RELEASE",0,2.7f,6.35f,.72f,Color.white);
             }else{
-                Color stock=i==Market?new Color(.80f,.45f,.18f):steel;
+                Color stock=Retail(i)?new Color(.80f,.45f,.18f):steel;
                 foreach(float x in new[]{-4.1f,4.1f})for(int j=0;j<3;j++){
                     float z=-3+j*2.8f;Box(s,r,"Retail shelf frame",x,1,z,.56f,2,2.1f,dark);
                     for(int h0=0;h0<3;h0++){Box(s,r,"Shelf deck",x,.48f+h0*.62f,z,.70f,.06f,2.2f,cream,false);
                         for(int k=0;k<5;k++)Box(s,r,"Packaged stock",x,.74f+h0*.62f,z- .8f+k*.4f,.45f,.4f,.31f,Color.Lerp(stock,cream,k*.14f),false);}
                 }
-                Sign(s,r,i==Market?"GROCERIES / SUPPLIES":"TRAINING GEAR / AMMO",0,2.7f,6.35f,.72f,Color.white);
+                Sign(s,r,Retail(i)?"GROCERIES / SUPPLIES":"TRAINING GEAR / AMMO",0,2.7f,6.35f,.72f,Color.white);
+            }
+        }
+        static void FacilityExterior(PreviewStage s,DowntownArt art,Transform r,int id){
+            // Photo-inspired massing only; service and booking rooms remain fictional.
+            var brick=new Color(.56f,.31f,.24f);var stone=new Color(.72f,.72f,.66f);var glass=new Color(.16f,.32f,.40f);
+            bool hospital=id==Hospital;
+            foreach(float x in new[]{-9.1f,9.1f}){
+                float h=hospital?9.8f:5.8f;
+                art.Surface("Facility brick wing",new Vector3(x,h*.5f,1),new Vector3(5.6f,h,12),brick,"brick",true,r,new Vector2(4,4));
+                art.Surface("Cream panel band",new Vector3(x,h-.68f,1),new Vector3(5.8f,1.4f,12.2f),stone,"pavers",false,r,new Vector2(4,4));
+                for(float z=-4;z<=5;z+=2.4f)for(float y=2;y<h-1.0f;y+=2.7f){
+                    art.Surface("Wing glazing",new Vector3(x+Mathf.Sign(x)*2.86f,y,z),new Vector3(.06f,1.5f,1.65f),glass,"glass",false,r,Vector2.one,.86f);
+                }
+                for(float y=2;y<h-1.0f;y+=2.7f)for(float win=-1.8f;win<=1.8f;win+=1.8f)
+                    art.Surface("Facade glazing",new Vector3(x+win,y,-5.06f),new Vector3(1.38f,1.5f,.065f),glass,"glass",false,r,Vector2.one,.86f);
+            }
+            if(hospital){
+                art.Surface("Glass stair tower",new Vector3(3.75f,7.9f,3.8f),new Vector3(4.3f,6.8f,4.2f),glass,"glass",true,r,Vector2.one,.92f);
+                foreach(float x in new[]{1.56f,2.65f,3.75f,4.85f,5.94f})Box(s,r,"Tower mullion",x,7.9f,1.66f,.085f,6.9f,.085f,steel,false);
+                for(float y=4.8f;y<=11;y+=1.55f)Box(s,r,"Tower transom",3.75f,y,1.62f,4.4f,.09f,.08f,steel,false);
+                Box(s,r,"Tower crown",3.75f,11.4f,3.8f,4.5f,.22f,4.4f,stone,false);
+            }else{
+                Box(s,r,"Central civic tower",0,5.05f,1,5.9f,1.15f,7,stone,false);
+                for(int j=0;j<6;j++)Box(s,r,"Tapered civic roof",0,5.75f+j*.23f,1,5.9f*(1-j/6f),.24f,7*(1-j/6f),steel,false);
             }
         }
         static void Park(PreviewStage s,DowntownArt art,Transform r){

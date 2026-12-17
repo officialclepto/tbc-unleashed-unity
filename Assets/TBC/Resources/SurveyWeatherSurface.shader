@@ -127,6 +127,12 @@ Shader "TBC/WeatherSurface"
                     albedo=lerp(albedo,macro,.15+.21*variation);
                     albedo*=lerp(float3(.86,1,.81),float3(1.13,1.01,.95),variation);
                 }
+                // Restore vegetation hue independently of the imported dry olive photograph.
+                if(grass){
+                    float l=dot(baseSample.rgb,float3(.2126,.7152,.0722));
+                    float3 green=lerp(float3(.085,.19,.042),float3(.34,.47,.12),saturate(l*1.55+.15*variation));
+                    albedo=lerp(albedo,green,.76);
+                }
                 // Lane-distance attributes follow the local direction of each GIS strip.
                 float wheel=0;
                 if(road&&i.lane.y>0){
@@ -207,7 +213,10 @@ Shader "TBC/WeatherSurface"
                     sky=lerp(sky,scene,.83);
                 }
                 color=lerp(color,sky,shine*(.14+fresnel*.77));
-                return half4(MixFog(color,i.fog),1);
+                // The land is one city-sized cube: vertex fog was clamped at distant corners,
+                // causing the entire visible lawn to inherit gray horizon fog. Compute per pixel.
+                half fog=ComputeFogFactor(TransformWorldToHClip(i.world).z);
+                return half4(MixFog(color,fog),1);
             }
             ENDHLSL
         }

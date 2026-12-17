@@ -38,9 +38,12 @@ Shader "TBC/SurveySky"
                 sky+=_SunColor.rgb*(glow*.65+disc*2.2)*(1-_Cloud*.83)*_Day;
                 float2 uv=d.xz/max(.15,d.y+.22)*2.3+float2(_Time.y*.012,_Time.y*.004);
                 float clouds=noise(uv)*.54+noise(uv*2.02)*.26+noise(uv*4.05)*.13+noise(uv*8.1)*.07;
-                float threshold=lerp(.82,.30,_Cloud);
-                float opacity=smoothstep(threshold,threshold+.16,clouds)*smoothstep(0,.20,d.y)*saturate(_Cloud*2.5);
+                float threshold=lerp(.66,.29,_Cloud);
+                float opacity=smoothstep(threshold,threshold+.16,clouds)*smoothstep(0,.20,d.y)*saturate(.35+_Cloud*1.5);
                 float3 cloudColor=lerp(float3(.12,.15,.21),lerp(float3(.38,.43,.50),_SunColor.rgb*.83,nearSun*.53),_Day);
+                float lightEdge=smoothstep(threshold+.03,threshold+.23,clouds);
+                float3 lit=lerp(float3(.68,.74,.81),_SunColor.rgb,nearSun*.75);
+                cloudColor=lerp(cloudColor,lit*_Day,lightEdge*.66);
                 sky=lerp(sky,cloudColor,opacity*.94);
                 return float4(sky,1);
             }
@@ -49,3 +52,4 @@ Shader "TBC/SurveySky"
     }
     FallBack Off
 }
+

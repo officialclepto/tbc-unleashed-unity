@@ -1,12 +1,12 @@
-# Twin Bridge City Unleashed · Breakline 033.1
+# Twin Bridge City Unleashed · Riverfront 034
 
-Use Unity 6000.7.0f1 on branch **build-001/foundation**. In TBC Tools choose **Open Build 033 - Breakline**, then Play. Try **Blue Water Run** and **Last Signal** in the main menu. The previous Build 030 art pack and installed local models are still used.
+Unity 6000.7.0f1 on branch **build-001/foundation**. Choose **TBC Tools > Open Build 034 - Riverfront**, Play. The scene is shared with 033 and uses the owner's installed models and Build 030 material pack.
 
-- 795 additional connected road edges across fictional north, west and south districts. GPS street search, turn cues and zoomable city map.
-- Drivable twin-span crossing, new approach ramps and a return plaza. Procedural current, reflective water and branching animated foliage.
-- Last Signal, a 12-entrant offline shrinking-zone battle. Police arrest progress, station release, hospital recovery and persistent nearby defeats.
+- Pine Grove compact batting challenge, longer promenade, hotel/restaurant, depot and statue details, hospital near Pine Grove Avenue and fictional booking building in the southwest.
+- Last Signal: transport drop, guided parachute, 15 offline rivals, collectible equipment, armor and open supply shelters.
+- Fog correction for the green terrain, improved clouds and atmospheric palette, richer facade details, procedural firearm presentation, pursuit patrol vehicle and jail/hospital recovery.
 
-[Build 033.1 first iPhone test — exact steps](BUILD033_IOS_TEST.md). [Build 033 gameplay test instructions](BUILD033_TEST.md). Source and data checks do not replace a Unity compile and device playtest.
+[Build 034 test and iPhone handoff instructions](BUILD034_TEST.md). Keep the successfully tested 033.1 IPA and handoff unchanged. New source must compile and be playtested in Unity before exporting it.
 
 ## Previous development notes
 ## Build 021 — City Alive (combined 019–021)

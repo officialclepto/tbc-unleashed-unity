@@ -5,7 +5,7 @@ namespace TBC.Preview
     // Clock and ranking are independent of the renderer and of the free-roam save.
     public sealed class LastSignalRules
     {
-        public const int Entrants=12;
+        public const int Entrants=16;
         public const float InitialRadius=148;
         public float Elapsed{get;private set;}
         public int Alive{get;private set;}=Entrants;

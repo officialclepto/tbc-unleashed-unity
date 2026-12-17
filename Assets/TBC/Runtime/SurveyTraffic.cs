@@ -6,8 +6,8 @@ namespace TBC.Preview
     // A small pooled, graph-following traffic population. No long-distance simulated cars.
     public sealed class SurveyTraffic
     {
-        sealed class Agent {public Transform root;public Rigidbody body;public Transform[] wheels;public int from,to,edge;public float progress,speed,spin;public bool spawned,parked;}
-        readonly Agent[] cars=new Agent[11];readonly SurveyRoadNetwork net;readonly PreviewStage stage;
+        sealed class Agent {public Transform root;public Rigidbody body;public Transform[] wheels;public int from,to,edge;public float progress,speed,spin;public bool spawned,parked,patrol;public Transform lightBar;}
+        readonly Agent[] cars=new Agent[12];readonly SurveyRoadNetwork net;readonly PreviewStage stage;
         readonly RaycastHit[] hits=new RaycastHit[12];readonly System.Random random=new System.Random(1216);
         float lastSpawn;
         public SurveyTraffic(SurveyRoadNetwork net,PreviewStage stage){
@@ -17,19 +17,26 @@ namespace TBC.Preview
                 var root=stage.Group("Pooled native city traffic "+i,Vector3.zero);var col=root.gameObject.AddComponent<BoxCollider>();col.size=new Vector3(1.8f,1.12f,4.1f);col.center=new Vector3(0,.08f,0);
                 var rb=root.gameObject.AddComponent<Rigidbody>();rb.isKinematic=true;rb.useGravity=false;rb.interpolation=RigidbodyInterpolation.Interpolate;
                 var m=stage.Group("Traffic visual",Vector3.zero,root);m.localRotation=Quaternion.Euler(0,180,0);
-                var asset=Resources.Load<GameObject>("Vehicles/Traffic"+variant);Transform[] wheels=null;
+                bool patrol=i==cars.Length-1;var asset=patrol?Resources.Load<GameObject>("Vehicles/Police"):Resources.Load<GameObject>("Vehicles/Traffic"+variant);Transform[] wheels=null;
                 if(asset){
                     if(!LegacyVehicleVisual.TryBuild(asset,m,variant,stage,out _,out wheels,out _,out _)){
                         var go=Object.Instantiate(asset,m,false);foreach(var c in go.GetComponentsInChildren<Collider>(true))c.enabled=false;
                     }
                 }else{
-                    var color=Color.HSVToRGB(.13f+i*.15f,.4f,.62f);
+                    var color=patrol?new Color(.77f,.80f,.82f):Color.HSVToRGB(.13f+i*.15f,.4f,.62f);
                     stage.Box("Compact shell",new Vector3(0,.15f,0),new Vector3(1.8f,.64f,4.05f),color,false,m);
                     stage.Part("Passenger cabin",PrimitiveType.Sphere,new Vector3(0,.66f,-.1f),new Vector3(1.5f,.75f,2),new Color(.12f,.2f,.27f),false,m);
                     foreach(float x in new[]{-.8f,.8f})foreach(float z in new[]{-1.25f,1.25f})
                         stage.Part("Traffic tire",PrimitiveType.Cylinder,new Vector3(x,-.17f,z),new Vector3(.66f,.15f,.66f),new Color(.04f,.045f,.05f),false,m).transform.localRotation=Quaternion.Euler(0,0,90);
                 }
-                root.gameObject.SetActive(false);cars[i]=new Agent{root=root,body=rb,wheels=wheels,parked=i>=8};
+                Transform lightBar=null;
+                if(patrol){
+                    lightBar=stage.Group("Fictional patrol lightbar",new Vector3(0,1.14f,0),root);
+                    stage.Box("Lightbar base",Vector3.zero,new Vector3(1.25f,.12f,.24f),new Color(.14f,.18f,.22f),false,lightBar);
+                    stage.Box("Blue lamp",new Vector3(-.35f,.09f,0),new Vector3(.50f,.12f,.25f),new Color(.13f,.45f,1),false,lightBar);
+                    stage.Box("Red lamp",new Vector3(.35f,.09f,0),new Vector3(.50f,.12f,.25f),new Color(1,.12f,.14f),false,lightBar);
+                }
+                root.gameObject.SetActive(false);cars[i]=new Agent{root=root,body=rb,wheels=wheels,parked=i>=8&&!patrol,patrol=patrol,lightBar=lightBar};
             }
         }
         public void Suspend(){
@@ -65,7 +72,7 @@ namespace TBC.Preview
             }
             return false;
         }
-        void Next(Agent c){
+        void Next(Agent c,Vector3 focus){
             int old=c.from;int current=c.to;int choice=c.edge;float score=-100;
             var d=(net.Nodes[current].Position-net.Nodes[old].Position).normalized;
             foreach(int ei in net.Links[current]){
@@ -74,14 +81,29 @@ namespace TBC.Preview
                 float s=Vector3.Dot(d,dir)*1.25f+(float)random.NextDouble()*.7f;
                 if(s>score){score=s;choice=ei;}
             }
+            if(c.patrol){
+                int[] path=net.Route(current,net.NearestNode(focus));
+                if(path.Length>1)foreach(int e in net.Links[current])if(net.Other(e,current)==path[1]){choice=e;break;}
+            }
             c.edge=choice;c.from=current;c.to=net.Other(choice,current);c.progress=0;
         }
-        public void Tick(Vector3 focus,float dt,bool quality){
+        public bool PatrolContact(Vector3 focus){
+            var c=cars[cars.Length-1];
+            if(!c.spawned||Vector3.Distance(c.root.position,focus)>28)return false;
+            return !Physics.Linecast(c.root.position+Vector3.up*1.3f,focus+Vector3.up*1.4f,~(1<<2),QueryTriggerInteraction.Ignore);
+        }
+        public void Tick(Vector3 focus,float dt,bool quality,int wanted=0){
             // Activation happens slowly, only at unoccupied locations.
             if(Time.time>lastSpawn+.45f){
                 lastSpawn=Time.time;
                 for(int i=0;i<cars.Length;i++){
-                    var c=cars[i];if(c.spawned&&((c.root.position-focus).sqrMagnitude>250*250||i>=5&&i<8&&!quality||i>=10&&!quality)){c.spawned=false;c.root.gameObject.SetActive(false);}
+                    var c=cars[i];
+                    if(c.patrol){
+                        if(wanted<2){c.spawned=false;c.root.gameObject.SetActive(false);}
+                        else{if(!c.spawned)Spawn(c,focus,i);}
+                        continue;
+                    }
+                    if(c.spawned&&((c.root.position-focus).sqrMagnitude>250*250||i>=5&&i<8&&!quality||i>=10&&!quality)){c.spawned=false;c.root.gameObject.SetActive(false);}
                     if(!c.spawned&&(i<5||i==8||i==9||quality)){Spawn(c,focus,i);break;}
                 }
             }
@@ -89,19 +111,20 @@ namespace TBC.Preview
                 if(!c.spawned||c.parked)continue;
                 float length=Vector3.Distance(net.Nodes[c.from].Position,net.Nodes[c.to].Position);
                 var goal=Lane(c.from,c.to,Mathf.Min(1,c.progress+.12f));
-                var d=goal-c.root.position;d.y=0;if(d.sqrMagnitude<.07f){if(c.progress>=.98f){Next(c);continue;}c.progress=Mathf.Min(1,c.progress+.08f);continue;}
+                var d=goal-c.root.position;d.y=0;if(d.sqrMagnitude<.07f){if(c.progress>=.98f){Next(c,focus);continue;}c.progress=Mathf.Min(1,c.progress+.08f);continue;}
                 var dir=d.normalized;var rot=Quaternion.RotateTowards(c.body.rotation,Quaternion.LookRotation(dir),dt*160);
                 bool blocked=false;
                 int count=Physics.BoxCastNonAlloc(c.body.position,new Vector3(.82f,.32f,1.9f),dir,hits,rot,Mathf.Max(.8f,c.speed*.55f),~0,QueryTriggerInteraction.Ignore);
                 for(int i=0;i<count;i++)if(hits[i].collider&&hits[i].collider.attachedRigidbody!=c.body){blocked=true;break;}
-                c.speed=Mathf.MoveTowards(c.speed,blocked?0:Mathf.Min(9f,3f+length*.15f),dt*(blocked?15:4));
+                if(c.lightBar)c.lightBar.gameObject.SetActive(Mathf.FloorToInt(Time.time*7)%2==0);
+                c.speed=Mathf.MoveTowards(c.speed,blocked?0:Mathf.Min(c.patrol?18f:9f,3f+length*(c.patrol?.32f:.15f)),dt*(blocked?15:4));
                 if(blocked)continue;
                 float traveled=Mathf.Min(d.magnitude,c.speed*dt);var pos=c.body.position+dir*traveled;
                 c.body.MovePosition(pos);c.body.MoveRotation(rot);
                 // Project onto new lane segment to prevent floating progress through turns.
                 var a=Lane(c.from,c.to,0);var b=Lane(c.from,c.to,1);var segment=b-a;
                 c.progress=Mathf.Clamp01(Vector3.Dot(pos-a,segment)/Mathf.Max(.01f,segment.sqrMagnitude));
-                if(c.progress>.99f||Vector3.Distance(pos,b)<.35f)Next(c);
+                if(c.progress>.99f||Vector3.Distance(pos,b)<.35f)Next(c,focus);
                 c.spin-=traveled*Mathf.Rad2Deg/.34f;
                 if(c.wheels!=null)foreach(var wheel in c.wheels)if(wheel)wheel.localRotation=Quaternion.Euler(c.spin,0,0);
             }

@@ -37,10 +37,10 @@ namespace TBC.Preview
                 var toward=(place.Road-place.Lot).normalized;
                 if(toward.sqrMagnitude>.001f)car.Reset(place.Lot+Quaternion.LookRotation(-toward)*SurveyPoplarHouse.DrivewayPark,Quaternion.LookRotation(toward));
             }else car.Reset(place.Road+place.Heading*Vector3.right*1.55f,place.Heading);
+            if(pick==1)climate.SetHour(17.45f);
             if(pick==3)climate.SetHour(20.8f);
             if(pick==6){
-                Equip(0);Physics.SyncTransforms();
-                message=people.StartSparring(player)?"Watch for GUARD. Block just before impact, then counter.":"Move into an open spot in the park and press USE.";
+                Physics.SyncTransforms();BeginBaseball();
             }else message=selected==0?"Huron Avenue   /   Tap the map for jobs or approach your car.":place.Name;
         }
         bool BeginRun(){

@@ -10,7 +10,7 @@ namespace TBC.Preview
         readonly RaycastHit[] intersections=new RaycastHit[32];
         readonly System.Random rng=new System.Random(720);
         readonly Material shell,steel,accent,grip;
-        float flashUntil,recoil,draw,walk,travel,aim;
+        float flashUntil,recoil,draw,walk,travel,aim,recoilVelocity;
         public int Selected=>state.Slot;
         public int Available=>state.Count;
         public bool Armed=>Selected!=0;
@@ -31,14 +31,14 @@ namespace TBC.Preview
         public bool Empty=>state.Loaded==0&&state.Reserve==0;
         public bool Select(int slot){
             if(!state.Select(slot))return false;
-            draw=1;aim=0;recoil=lift=sideKick=0;flashUntil=0;return true;
+            draw=1;aim=0;recoil=recoilVelocity=lift=sideKick=0;flashUntil=0;return true;
         }
         public void Practice(bool active){
             Holster();state=active?new PortArsenal(true):freeRoam;
             if(active)state.Restock();
         }
         public void Cycle()=>Select((Selected+1)%state.Count);
-        public void Holster(){state.Cancel();aim=recoil=lift=sideKick=sprintOut=0;sprinting=false;flashUntil=0;ClearRocket();ClearCases();}
+        public void Holster(){state.Cancel();aim=recoil=recoilVelocity=lift=sideKick=sprintOut=0;sprinting=false;flashUntil=0;ClearRocket();ClearCases();}
         public SurveyGear(PreviewStage s,Transform player,PreviewAvatar avatar,Camera camera){
             this.player=player;this.avatar=avatar;this.camera=camera;
             freeRoam=state=new PortArsenal(PlayerPrefs.GetInt("TBC.Survey.Carbine",0)!=0);
@@ -123,7 +123,7 @@ namespace TBC.Preview
             sideKick=Mathf.Lerp(sideKick,0,1-Mathf.Exp(-dt*12));
             effects.Tick();StepCases(dt);state.Advance(dt);
             travel=Mathf.Clamp01(movement);walk+=dt*(3+travel*9);
-            draw=Mathf.MoveTowards(draw,0,dt*5);recoil=Mathf.MoveTowards(recoil,0,dt*7.7f);
+            draw=Mathf.MoveTowards(draw,0,dt*5);recoil=Mathf.SmoothDamp(recoil,0,ref recoilVelocity,.095f,100,dt);
             aim=Mathf.MoveTowards(aim,Armed&&focus&&!Reloading?1:0,dt/state.FocusTime);
         }
         // Exclude only the firing actor and its equipped model, so the player's parked coupe also stops shots.
@@ -158,7 +158,7 @@ namespace TBC.Preview
             else {effects.Draw(muzzle,end,contact.collider!=null);if(!Scoped)Eject();}
             lift=Mathf.Min(6,lift+state.Impulse*(1-.25f*aim));
             sideKick=Mathf.Clamp(sideKick+((float)rng.NextDouble()-.48f)*state.Impulse*.85f,-2,2);
-            recoil=1;flashUntil=Time.time+.048f;
+            recoil=Mathf.Min(1,recoil+.88f);recoilVelocity=0;flashUntil=Time.time+.048f;
             flash.gameObject.SetActive(!Scoped);return true;
         }
         public void Show(bool active,bool first=false){
@@ -167,20 +167,22 @@ namespace TBC.Preview
             bool gloves=visible&&first&&!Scoped;
             if(hands.gameObject.activeSelf!=gloves)hands.gameObject.SetActive(gloves);
             if(!active||!Armed)return;
-            float reload=Mathf.Sin(ReloadPhase*Mathf.PI);
+            float phase=ReloadPhase;
+            float reload=Reloading?Mathf.SmoothStep(0,1,Mathf.Min(phase/.26f,(1-phase)/.24f)):0;
+            float release=Reloading?Mathf.Sin(Mathf.Clamp01((phase-.14f)/.64f)*Mathf.PI):0;
             var socket=first?camera.transform:player;
             if(model.parent!=socket)model.SetParent(socket,false);
             if(first){
-                float sway=(1-aim)*(.0035f+.009f*travel);
+                float sway=(1-aim)*(.0045f+.013f*travel);
                 float depth=Selected==4?.73f:Selected==3?.56f:.415f;
                 float height=Selected==4?.256f:Selected==3?.226f:.172f;
                 model.localPosition=new Vector3(Mathf.Lerp(Selected==4?.30f:.203f,Selected==4?.17f:0,aim)+Mathf.Sin(walk)*sway,
                     Mathf.Lerp(-height,Selected==1?-.109f:Selected==2?-.15f:Selected==4?-.242f:-.176f,aim)-reload*.115f-draw*.20f+Mathf.Cos(walk*2)*sway-sprintOut*.07f,
-                    depth-recoil*.036f);
+                    depth-recoil*.055f);
                 model.localRotation=Quaternion.Euler(-recoil*(Selected==1?6:3)+reload*16+draw*19+sprintOut*15,
                     -4*(1-aim)-sprintOut*18-reload*9,reload*28+sideKick*2+sprintOut*8);
                 support.localPosition=Vector3.Lerp(new Vector3(-.031f,-.034f,Selected==1?.045f:Selected==4?.18f:.20f),
-                    new Vector3(-.12f,-.12f,.065f),reload);
+                    new Vector3(-.13f,-.20f,.045f),release);
             }else{
                 model.rotation=camera.transform.rotation*Quaternion.Euler(-recoil*7+reload*22+draw*18+sprintOut*15,0,reload*14+sprintOut*7);
                 avatar.FitWeapon(model.rotation,Selected,reload,Mathf.Max(draw,sprintOut),recoil);

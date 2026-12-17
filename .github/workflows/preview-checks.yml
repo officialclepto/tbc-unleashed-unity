@@ -30,4 +30,6 @@ jobs:
           dotnet run --project Tools/Checks/PreviewChecks.csproj --configuration Release
       - name: Street graph, touch layout and native handoff fixtures
         if: always()
-        run: python3 Tools/validate_build033.py
+        run: |
+          python3 Tools/validate_build033.py
+          python3 Tools/validate_build034.py

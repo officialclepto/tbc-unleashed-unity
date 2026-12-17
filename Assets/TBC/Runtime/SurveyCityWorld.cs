@@ -99,7 +99,7 @@ namespace TBC.Preview
                 Foliage()
             };
             var terrainCenter=new Vector3((net.Min.x+net.Max.x)*.5f,-.37f,(net.Min.y+net.Max.y)*.5f);
-            art.Surface("Concept flat land",terrainCenter,new Vector3(net.Max.x-net.Min.x,.74f,net.Max.y-net.Min.y),new Color(.23f,.32f,.23f),"grass",true,null,new Vector2(760,1140));
+            art.Surface("Concept flat land",terrainCenter,new Vector3(net.Max.x-net.Min.x,.74f,net.Max.y-net.Min.y),new Color(.31f,.52f,.23f),"grass",true,null,new Vector2(760,1140));
             CreateWater();
             for(int i=0;i<net.Edges.Length;i++)BuildEdge(net.Edges[i],i);
             for(int n=0;n<net.Nodes.Length;n++)if(net.Links[n].Count>1)Junction(n);
@@ -135,6 +135,21 @@ namespace TBC.Preview
                     }
                     if(net.InWater(mid)&&net.Clearance(mid+side*sign*(e.width*.5f+.23f))>-.12f){
                         var rail=mid+side*sign*(e.width*.5f+.20f)+Vector3.up*.75f;
+                        // Original closed bascule-span silhouettes on the named Black River crossings.
+                        if(e.name=="Erie St"||e.name=="10th St"||e.name=="Military St"||e.name=="Huron Ave"){
+                            var bridgeSide=mid+side*sign*(e.width*.5f+.44f);
+                            float span=(q-p).magnitude;
+                            batch[8].Box(bridgeSide+Vector3.up*2.35f,new Vector3(.27f,.27f,span),Quaternion.LookRotation(f));
+                            batch[8].Box(bridgeSide+Vector3.up*1.28f,new Vector3(.18f,2.55f,.18f),Quaternion.LookRotation(f));
+                            for(float along=-span*.32f;along<span*.39f;along+=4.5f){
+                                var basePos=bridgeSide+f*along;
+                                batch[8].Box(basePos+Vector3.up*1.40f,new Vector3(.13f,2.75f,.13f),Quaternion.LookRotation(f));
+                            }
+                            if(sign>0){
+                                batch[8].Box(mid+Vector3.up*5.8f,new Vector3(e.width+1.0f,.35f,.40f),Quaternion.LookRotation(f));
+                                foreach(float end in new[]{-1f,1f})batch[8].Box(mid+side*end*(e.width*.5f+.39f)+Vector3.up*3.02f,new Vector3(.40f,5.7f,.45f),Quaternion.LookRotation(f));
+                            }
+                        }
                         batch[8].Box(rail,new Vector3(.12f,.13f,(q-p).magnitude),Quaternion.LookRotation(f));
                     }
                 }
@@ -236,8 +251,8 @@ namespace TBC.Preview
                     b[10].Box((tip+fork)*.5f,new Vector3(.10f,.10f,d.magnitude),Quaternion.LookRotation(d));
                 }
                 if(!leaves){b[11].Crown(tip,Vector3.one*size*.8f,5,3);continue;}
-                for(int k=0;k<3;k++){
-                    var turn=q*Quaternion.Euler(0,k*60,0);
+                for(int k=0;k<(wild?3:4);k++){
+                    var turn=q*Quaternion.Euler(0,k*(wild?60:45),0);
                     var lift=turn*new Vector3(0,pine?.69f:.91f,k==2?.64f:-.34f);
                     b[21].Leaves(tip,turn*Vector3.right*size,lift*size);
                 }
@@ -270,7 +285,7 @@ namespace TBC.Preview
         static bool FarFrom(IEnumerable<Vector3> list,Vector3 p,float radius){float sqr=radius*radius;foreach(var v in list)if((v-p).sqrMagnitude<sqr)return false;return true;}
         void Building(Vector3 p,Quaternion q,float w,float d,float h,bool downtown){
             var b=Get(p).b;int variant=random.Next(4);
-            int wall=downtown?(variant%2==0?4:14):new[]{5,12,13,4}[variant];
+            int wall=downtown?new[]{4,14,12,13}[variant]:new[]{5,12,13,4}[variant];
             int roof=variant==2?17:6;float foundation=downtown?.14f:.28f;
             void Box(int m,Vector3 local,Vector3 size,Quaternion rot)=>b[m].Box(p+q*local,size,q*rot);
             void Piece(int m,float x,float y,float z,float wx,float hy,float dz)=>Box(m,new Vector3(x,y,z),new Vector3(wx,hy,dz),Quaternion.identity);
@@ -278,6 +293,9 @@ namespace TBC.Preview
             if(downtown){
                 Piece(roof,0,h+.23f,0,w+.5f,.45f,d+.5f);
                 Piece(15,0,h-.33f,0,w+.28f,.16f,d+.28f);
+                Piece(15,0,h-.64f,-d*.5f-.11f,w+.24f,.12f,.24f);
+                for(float x=-w*.5f+.36f;x<w*.5f-.16f;x+=.68f)Piece(15,x,h-.53f,-d*.5f-.17f,.17f,.26f,.29f);
+                foreach(float x in new[]{-w*.5f+.23f,w*.5f-.23f})Piece(15,x,(h+3.8f)*.5f,-d*.5f-.08f,.26f,Mathf.Max(.15f,h-3.8f),.16f);
                 Piece(15,0,3.2f,0,w+.16f,.19f,d+.16f);
                 // Rooftop mechanical housings, cornices, shop windows and recessed dark bands.
                 Piece(8,w*.22f,h+.95f,d*.13f,w*.31f,1.2f,d*.32f);
@@ -316,6 +334,10 @@ namespace TBC.Preview
                         if(downtown&&level==0&&sign<0)continue;
                         float z=sign*(d*.5f+.055f);
                         Piece(15,x,y,z,1.52f,1.62f,.10f);
+                        if(downtown&&level>0&&variant!=1){
+                            Piece(15,x,y+.86f,z+sign*.04f,1.72f,.17f,.19f);
+                            Piece(wall,x,y+.70f,z+sign*.09f,.95f,.18f,.08f);
+                        }
                         Piece((level+(int)(x+w)+variant)%4==0?16:7,x,y,z+sign*.065f,1.23f,1.34f,.048f);
                         Piece(15,x,y,z+sign*.103f,.065f,1.36f,.055f);
                         Piece(15,x,y-.16f,z+sign*.103f,1.24f,.062f,.055f);

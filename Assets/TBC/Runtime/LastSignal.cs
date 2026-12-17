@@ -89,13 +89,13 @@ namespace TBC.Preview
             int center=roads.NearestNode(new Vector3(2,0,-43));
             signalCore=roads.Nodes[center].Position;world.Tick(signalCore,night,visuals.AllowAuxiliaryLights);
             Physics.SyncTransforms();
-            // One breadth-first flood for all 11 rivals. Paths stay inside the initial circle.
+            // One breadth-first flood for all rivals. Paths stay inside the initial circle.
             towardCore=new int[roads.Nodes.Length];for(int i=0;i<towardCore.Length;i++)towardCore[i]=-1;
             var pool=new List<int>{center};towardCore[center]=center;
             for(int i=0;i<pool.Count;i++){
                 foreach(int e in roads.Links[pool[i]]){
                     int n=roads.Other(e,pool[i]);
-                    if(towardCore[n]>=0||(roads.Nodes[n].Position-signalCore).magnitude>145)continue;
+                    if(towardCore[n]>=0||(roads.Nodes[n].Position-signalCore).magnitude>LastSignalRules.InitialRadius-3)continue;
                     towardCore[n]=pool[i];pool.Add(n);
                 }
             }
@@ -124,8 +124,8 @@ namespace TBC.Preview
                 bot.aim=bot.stagger=bot.stuck=0;bot.sight=Dice()*.3f;bot.strafe=Dice()>.5f?1:-1;
                 bot.skin.Pose(0,1);
             }
-            gear.Practice(true);Equip(3);first=true;pitch=0;
-            warningUntil=0;signalNoticeUntil=Time.time+4;signalNotice="FOLLOW THE BLUE RING   /   LAST SURVIVOR WINS";
+            gear.Practice(true);StartDeployment(starts);
+            warningUntil=0;signalNoticeUntil=Time.time+4;signalNotice="AIRBORNE   /   PRESS JUMP";
             focus=Focus;Physics.SyncTransforms();UpdateBoundary();
             message="Last Signal   /   Free-for-all";
         }
@@ -134,7 +134,7 @@ namespace TBC.Preview
         }
         void LateSignal(){
             foreach(var bot in rivals){
-                bot.skin.LatePose();if(bot.hp<=0)continue;
+                if(!bot.root.gameObject.activeSelf||!bot.motor.enabled&&bot.hp>0)continue;bot.skin.LatePose();if(bot.hp<=0)continue;
                 float kick=Mathf.Clamp01(1-(Time.time-bot.shotAt)*8);
                 bot.weapon.localRotation=Quaternion.Euler(-kick*6+(bot.target==-2?16:0),0,0);
                 bot.skin.FitWeapon(bot.weapon.rotation,3,0,0,kick);
@@ -150,7 +150,7 @@ namespace TBC.Preview
             }
         }
         void LeaveSignal(){
-            signalRoot.gameObject.SetActive(false);signalActive=false;
+            StopDeployment();signalRoot.gameObject.SetActive(false);signalActive=false;
             car.Root.gameObject.SetActive(true);audio.ResumeEngine();heli.Root.gameObject.SetActive(true);
             gear.Practice(false);lastSafe=spawn;warningUntil=0;
             rivalTrail.Hide();
@@ -222,7 +222,7 @@ namespace TBC.Preview
                     float audible=Vector3.Distance(player.position,pos);
                     if(audible<52)audio.DistantShot(audible);
                     rivalTrail.Draw(eye+r.root.forward*.68f,hit?aimPoint:aimPoint+Vector3.up*1.35f,hit);
-                    if(hit&&r.target==-1){health=Mathf.Max(0,health-10);incoming=pos;warningUntil=Time.time+.9f;}
+                    if(hit&&r.target==-1){SignalDamage(10);incoming=pos;warningUntil=Time.time+.9f;}
                     else if(hit)HurtRival(rivals[r.target],20,false);
                     r.cooldown=.47f+Dice()*.5f;r.strafe=-r.strafe;
                 }
@@ -238,7 +238,7 @@ namespace TBC.Preview
 
         }
         void TickSignal(float dt){
-            signal.Tick(dt);rivalTrail.Tick();UpdateBoundary();
+            CollectSignalSupplies();signal.Tick(dt);rivalTrail.Tick();UpdateBoundary();
             health=Mathf.Max(0,health-signal.Exposure(ZoneDistance,dt));
             if(focus.y<-3||roads.Unsafe(focus))health=0;
             foreach(var r in rivals){

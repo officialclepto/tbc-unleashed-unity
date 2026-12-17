@@ -51,7 +51,7 @@ namespace TBC.Preview
             front.Text(new Rect(x+588,y-36,292,26),Competitive?"EVENT AMMO":$"${progress.Credits:N0}",15,front.Mint,TextAnchor.MiddleRight);
             for(int i=0;i<PortArsenal.Catalog.Length;i++){
                 var item=PortArsenal.Catalog[i];var card=new Rect(x+i*178,y,168,166);
-                bool available=i<gear.Available&&(!Competitive||i>0);
+                bool available=i<gear.Available&&(signalActive?SignalHasKit(i):!Competitive||i>0);
                 bool chosen=gear.Selected==i;
                 bool pressed=front.Hit(card);
                 front.Paint(card,chosen?front.Slate:front.Ink,9);
@@ -76,7 +76,7 @@ namespace TBC.Preview
                 }
                 front.Text(new Rect(card.x+14,y+106,142,22),i==0?"Guard and counter":item.Capacity+(item.Capacity==1?" round   /   ":" rounds   /   ")+item.Reload.ToString("0.0")+" s",13,front.Fog,TextAnchor.MiddleLeft,false);
                 front.Paint(new Rect(card.x+10,y+131,148,1),new Color(1,1,1,.17f));
-                Center(new Rect(card.x,y+133,168,27),chosen?"EQUIPPED":available?"EQUIP":i==0?"CITY ONLY":"VOLT   $220",13,accent);
+                Center(new Rect(card.x,y+133,168,27),chosen?"EQUIPPED":available?"EQUIP":signalActive?"FIND LOOT":i==0?"CITY ONLY":"VOLT   $220",13,accent);
                 if(pressed&&available){Equip(i);loadout=false;}
             }
             if(front.Button(new Rect(x+352,y+187,176,40),"BACK"))loadout=false;
@@ -115,10 +115,10 @@ namespace TBC.Preview
             if(!rangeActive){
                 front.Paint(new Rect(right-195,12,195,74),ink,8);
                 front.Text(new Rect(right-182,15,130,26),signalActive?signal.Kills+" OUT":$"${progress.Credits:N0}",19,white);
-                front.Text(new Rect(right-80,15,68,26),mode==Mode.Car?"CHASSIS":"VITALS",11,front.Fog,TextAnchor.MiddleRight);
+                front.Text(new Rect(right-80,15,68,26),mode==Mode.Car?"CHASSIS":$"{health:0} HP",11,front.Fog,TextAnchor.MiddleRight);
                 float healthValue=mode==Mode.Car?car.Condition.Health:health;
                 Meter(new Rect(right-181,46,167,7),healthValue/100,healthValue>30?mint:red);
-                Meter(new Rect(right-181,61,167,5),mode==Mode.Car?1-car.Slip:stamina/100,amber);
+                Meter(new Rect(right-181,61,167,5),signalActive?signalArmor/100:mode==Mode.Car?1-car.Slip:stamina/100,signalActive?new Color(.30f,.68f,.97f):amber);
             }
             if(mode==Mode.Foot){
                 var panel=new Rect(right-195,rangeActive?12:93,195,61);
@@ -128,7 +128,7 @@ namespace TBC.Preview
                 string info=people.SparringActive?"SPARRING":inside>=0?"INDOORS":gear.Reloading?"RELOADING":gear.Armed?gear.Ammo:"SELECT GEAR";
                 front.Text(new Rect(panel.x+13,panel.y+26,160,27),info,gear.Armed?16:12,mint);
                 if(gear.Reloading)Meter(new Rect(panel.x+10,panel.yMax-7,175,3),gear.ReloadPhase,amber);
-                if(front.Hit(panel)&&!people.SparringActive&&inside<0){loadout=true;SyncPause(true);}
+                if(front.Hit(panel)&&!people.SparringActive&&!batting&&inside<0){loadout=true;SyncPause(true);}
             }else if(InVehicle){
                 front.Paint(new Rect(right-195,93,195,64),ink,8);
                 float mph=(mode==Mode.Car?car.Speed:heli.Speed)*2.23694f;
@@ -143,9 +143,10 @@ namespace TBC.Preview
                     bool outside=ZoneDistance>signal.Radius;
                     title=$"LAST SIGNAL    /    {signal.Alive} ALIVE";
                     goal=outside?$"MOVE IN    /    {ZoneDistance-signal.Radius:0} m TO SAFETY":$"{(signal.Closing?"CLOSING":"NEXT RING")}   {signal.Seconds:0} s     /     RADIUS  {signal.Radius:0} m";
+                    if(Dropping)goal=dropPhase==DropPhase.Aircraft?"JUMP / USE TO DEPLOY":"GLIDE TO DRY LAND";else goal+="  /  ARMOR "+signalArmor.ToString("0");
                     Meter(new Rect(mid-146,65,292,3),signal.Radius/LastSignalRules.InitialRadius,outside?red:mint);
                     if(Time.time<signalNoticeUntil)Center(new Rect(mid-174,75,348,26),signalNotice,12,white);
-                    if(Time.time<warningUntil||outside){
+                    if(!Dropping&&(Time.time<warningUntil||outside)){
                         Vector3 toward=Time.time<warningUntil?incoming-Focus:signalCore-Focus;
                         float a=Vector3.SignedAngle(Quaternion.Euler(0,yaw,0)*Vector3.forward,Flat(toward),Vector3.up)*Mathf.Deg2Rad;
                         var d=new Vector2(Mathf.Sin(a),-Mathf.Cos(a));var across=new Vector2(-d.y,d.x);

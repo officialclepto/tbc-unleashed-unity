@@ -70,22 +70,22 @@ for lane in [735.15,748.85]:
     assert all(clearance((x,lane))>0 for x in range(-305,-232))
 assert abs(.06+math.hypot(378,27.64)*math.sin(math.atan2(27.64,378))-27.70)<1e-4
 assert .06+(306-230)*27.64/378-1.23>4
-# Even excluding the inner radius, verify distinct entry positions for the twelve competitors.
+# Even excluding the inner radius, verify distinct entry positions for the sixteen competitors.
 q=flood(914,145);starts=[]
-for i in range(12):
+for i in range(16):
     def spacing(n):return min([math.dist(nodes[914],nodes[n])*.68]+[math.dist(nodes[n],p) for p in starts])
     node=max(q,key=spacing);assert spacing(node)>15
     starts.append(nodes[node])
-print(f"Zone contains {len(q)} connected junctions. Twelve test starts spaced at least {min(math.dist(p,t) for p in starts for t in starts if t!=p):.1f} m apart.")
+print(f"Zone contains {len(q)} connected junctions. Sixteen test starts spaced at least {min(math.dist(p,t) for p in starts for t in starts if t!=p):.1f} m apart.")
 runtime='Assets/TBC/Runtime/'
 for file in ['Assets/Scenes/Build033PortHuron.unity','Assets/TBC/Resources/Geography/OuterRoads.json','Assets/TBC/Resources/SurveyLeaves.shader','Assets/TBC/Resources/SignalVeil.shader']+[runtime+x+'.cs' for x in ('LastSignal','LastSignalRules','StreetGuide','FastNoiseLite')]:
     token=re.search(r'^guid: ([a-f0-9]{32})$',read(file+'.meta'),re.M)[1]
     assert sum(token in p.read_text(errors='ignore') for p in (root/'Assets').rglob('*.meta'))==1
 assert 'Build 033 - Breakline' in read('Assets/Scenes/Build033PortHuron.unity')
 assert 'Build033PortHuron.unity' in read('Assets/TBC/Editor/Build001Tools.cs')
-assert 'Builds/Build033/Build033.apk' in read('Assets/TBC/Editor/MobileHandoff.cs')
+assert 'Builds/Build034/Build034.apk' in read('Assets/TBC/Editor/MobileHandoff.cs')
 game=read(runtime+'SurveyCityPreview.cs')
-assert 'false,SurveyDistrictArt.Station' in game and 'true,SurveyDistrictArt.Hospital' in game and 'if(!signalActive&&health<=0)' in game
+assert 'false,SurveyDistrictArt.Jail' in game and 'true,SurveyDistrictArt.Hospital' in game and 'if(!signalActive&&health<=0)' in game
 crowd=read(runtime+'Crowd.cs')
 assert 'if(r.health<=0){r.health=100' not in crowd and 'if(r.health<=0&&r!=practice)' in crowd
 assert 'if(signalActive){SignalContact(' in game and 'if(signalDone)' in game

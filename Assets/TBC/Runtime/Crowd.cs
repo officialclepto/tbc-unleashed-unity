@@ -162,6 +162,8 @@ namespace TBC.Preview
             }
             return 1;
         }
+        public void StoreIncident(Vector3 p)=>Report(p);
+        public void PatrolSighting(Vector3 p){if(Wanted>=2){Wanted=3;lastSeen=Time.time;searchUntil=lastSeen+24;report=p;}}
         void Report(Vector3 p){
             // The contact victim is a direct witness; dispatch is delayed rather than instantaneous.
             if(Wanted!=0){report=p;lastSeen=Time.time;return;}Wanted=1;report=p;reportAt=Time.time+7;lastSeen=Time.time;searchUntil=Time.time+35;contact=0;

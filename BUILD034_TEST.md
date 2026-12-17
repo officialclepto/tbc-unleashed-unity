@@ -1,0 +1,29 @@
+# Build 034 — Riverfront Reborn
+**Source preview, not yet compiled or device-tested.** Owner confirmed 033.1 ran on iPhone; this is a separate source revision of the same Unity project and has new export paths. No imported models or asset packs were removed.
+
+## What to test in Unity first
+1. Stop Play; close Unity. In GitHub Desktop on `build-001/foundation`, Fetch origin then Pull origin. Keep any local asset changes; do not discard all local Unity changes. Resolve conflicts before opening.
+2. Open the Unity 6000.7.0f1 project. Choose **TBC Tools > Open Build 034 - Riverfront**. The existing Build033PortHuron scene is intentionally shared. Main menu footer must read **034 RIVERFRONT**.
+3. **Pine Grove**: enter from the menu or walk to the marker and USE/Q. A 10-pitch batting timing challenge: STRIKE/F as the ball approaches the plate. Hits and home runs give a small score and cash. USE/Q or ENTER/E exits. Existing arena sparring remains available via USE near McMorran.
+4. Map > destination list > GO to Pine Grove Park, Edison waterfront, DoubleTree, Thomas Edison Depot and Bridge walk. Walk the paved route, inspect foliage, green grass, lights, rails, depot coach, restaurant and bronze-style statue. All geometry is original reference-based interpretation, not a survey-quality scan.
+5. Go to River Medical Center and County detention; test entering and release. In free roam only, fictional store incident (STRIKE near/inside marked fictional retail) gives a small one-time reward per cooldown and delayed wanted response. Verify marked shop purchases and Q/USE exit. Verify police patrol car appears only after report/dispatch and pursues via road graph; test being arrested and medical recovery.
+6. **Last Signal**: 16 total offline entrants including player. JUMP (Space) or USE/Q while the transport crosses the downtown arena. Move to steer the automatic parachute. Golden supply cases give gear; blue cases award armor; some cases sit in open supply shelters. Walk near a case to pick it up. Gear not collected cannot be equipped. Rivals deploy at staggered times and get a starting weapon on landing. Ring starts closing after the landing phase. Watch remaining players, armor, elimination result and ring. Restart and return to downtown. This is an offline 16-entrant compact mode, not networked multiplayer or a full-city 100-player match.
+7. Test gun presentation in both first-person and shoulder camera: aim, reload, movement, fire, hit feedback. Compare Performance then Balanced and Quality. K shows mobile controls in the editor. L cycles time; B cycles weather. Check ground during sunny, rain and snow. The fog repair moves evaluation from giant mesh vertices to each visible point and retains current PBR source textures.
+8. Drive the original Blue Water twin-span route; inspect the new fixed-open-to-road-traffic concept span rail/tower detail at Black River GIS crossings. No movable bridge traffic control or exact engineering model is claimed.
+
+## New iPhone IPA (only after Play tests)
+1. Stop Play. Build Profiles: iOS active.
+2. TBC Tools > Export iOS Xcode project. New folder is `Builds/Build034/iOS`. Leave Build033 in place.
+3. TBC Tools > Mobile test > Package iOS handoff for GitHub Mac. This generates `Build034-iOS-Xcode.zip` and `Build034-iOS-Xcode.sha256` in `Builds/Build034`. Do not upload generated project contents directly to Git.
+4. In repository Releases, create a **draft** tag `unity-build034-handoff`, title e.g. Build 034 iOS handoff, attach both new files and save draft. Do not publish. The previous 033.1 draft and unsigned IPA are unchanged.
+5. GitHub Actions: select **Build 034 — native iOS test** on branch build-001/foundation. Run workflow if offered, otherwise choose the initial push-triggered run and **Re-run all jobs** after both attachments have uploaded. The new workflow skips Mac if there is no new draft. It uses the previously successful macos-26-intel runner label; runner availability is not guaranteed.
+6. When packaging succeeds, the workflow makes a separate unpublished test draft containing `Build034-iOS-unsigned.ipa`. Download, then use the same local Sideloadly signing and iPhone procedure as 033.1. Do not share Apple credentials in GitHub or chat. This exports version 0.34.0 under the existing preview bundle ID; it can replace the installed preview, so preserve 033.1 IPA separately.
+7. Test Performance and Balanced first; inspect textures, baseball, plane jump, touch layout, police recovery. If the game stalls, crashes or has pink surfaces, send the first Console/error screenshot with the mode and graphics setting.
+
+## Limitations
+- Photo-inspired procedural 3D assets, not photogrammetry. Hospital and booking are fictional public-facing architecture/lobbies; no real facility interior plans. Imported meshes for landmark slots still take precedence where appropriate.
+- Baseball is a compact batting challenge with procedural arm motion, not nine innings, fielding, full skeletal sports animation or a licensed MLB game.
+- Rivals land with preset gear, not full autonomous building-to-building inventory looting. No online multiplayer.
+- More atmospheric sky/clouds, weather-aware grass tint, existing PBR textures and foliage; actual render quality and performance need phone verification. True scanned buildings, cinematic character motion-capture and complete street-by-street architectural parity are later asset milestones.
+- Current world extent and GIS road graph unchanged; source network references are existing compressed QGIS/TIGER-derived roads, not an exact 1:1 city or real surveyed building footprint. Static bridge rail structures, no animated bascule spans.
+- No Unity editor, Xcode device compilation or actual IPA installed in this development session. Static checks only.

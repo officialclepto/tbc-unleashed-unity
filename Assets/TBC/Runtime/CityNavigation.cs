@@ -7,7 +7,7 @@ namespace TBC.Preview
     // This gives the patrol officer obstruction-aware routes without requiring a NavMesh package.
     public sealed class CityNavigation
     {
-        const int W=79,H=39;const float Step=3;
+        const int W=79,H=69;const float Step=3;
         readonly Vector3 origin=new Vector3(-123,0,-57);
         readonly bool[] open=new bool[W*H],east=new bool[W*H],north=new bool[W*H];
         public CityNavigation(){

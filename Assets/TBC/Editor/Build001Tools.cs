@@ -11,7 +11,7 @@ namespace TBC.Preview.Editor
     {
         const string ScenePath="Assets/Scenes/Build001.unity";
         const string EdisonScenePath="Assets/Scenes/Build003Edison.unity";
-        [MenuItem("TBC Tools/Open Build 008 - Downtown & Waterfront",priority=0)]
+        [MenuItem("TBC Tools/Open Build 009 - North Shore & Skyline",priority=0)]
         public static void OpenDowntown()=>Open();
         [MenuItem("TBC Tools/Open Build 003 - Edison survey drive",priority=3)]
         public static void OpenEdison(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(EdisonScenePath);}
@@ -25,7 +25,7 @@ namespace TBC.Preview.Editor
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath)==null)throw new System.Exception("Missing Build 001 scene.");
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(EdisonScenePath)==null||Resources.Load<TextAsset>("Geography/EdisonCenterline")==null)throw new System.Exception("Missing Build 003 Edison scene or source data.");
             if(Resources.Load<Material>("PreviewSurface")==null)throw new System.Exception("Missing preview material.");
-            Debug.Log("Build 008 scenes, survey data and material are present. Open the scene and press Play to test runtime.");
+            Debug.Log("Build 009 scenes, survey data and material are present. Open the scene and press Play to test runtime.");
         }
         [MenuItem("TBC Tools/Build Android test APK",priority=20)]
         public static void Android(){Build(BuildTarget.Android,MobileHandoff.AndroidPath);}
@@ -42,7 +42,7 @@ namespace TBC.Preview.Editor
             if(!MobileHandoff.Preflight())return false;
             if(target==BuildTarget.iOS&&Directory.Exists(output)&&Directory.GetFileSystemEntries(output).Length>0){
                 if(Application.isBatchMode)throw new IOException("Move prior iOS export directory before building: "+output);
-                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build008/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
+                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build009/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
             }
             // Keep preview identity separate without committing the entire PlayerSettings template.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);

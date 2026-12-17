@@ -1,4 +1,10 @@
 # Changes
+## Build 009 — North Shore & Skyline (Unity editor QA pending)
+- Add flyable helicopter, rotor audio/visuals, swept cabin, ascent/descent, landing-only exit and five-gate air tour. Preserve the local original model.
+- Add north road grid, lighthouse, park, concept twin bridges, health/rest marker, northern landing field and expanded police navigation.
+- Bumper sweep damage, visual scuffs/smoke, resident recovery knockdowns and differentiated four-hit combo poses.
+- Rain/snow mesh, wet asphalt and overcast lighting; six quick travel choices and five adapted story/side missions, local chapter unlocks.
+- Version local APK/iOS paths separately, keep Build008 Mac workflow and existing draft safe. No Unity compiler or actual phone test in this workspace.
 ## Build 008 — First native mobile test pipeline (device builds pending)
 - Local Android APK build path and iOS Xcode export; preflight local model slot coverage and add export identity/checksum ZIP handoff.
 - Xcode-only GitHub Mac workflow: trusted preview branch, draft input ZIP, integrity/path checks, unsigned arm64 IPA in separate draft release for local Sideloadly signing. No Unity or Apple passwords in CI.

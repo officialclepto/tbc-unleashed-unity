@@ -11,6 +11,7 @@ namespace TBC.Preview
         readonly PreviewStage s;
         readonly List<Material> materials=new List<Material>();
         readonly List<Texture2D> textures=new List<Texture2D>();
+        readonly Dictionary<Material,Color> roadColors=new Dictionary<Material,Color>();
         readonly Dictionary<string,Material> cache=new Dictionary<string,Material>();
         readonly Material lit;
         readonly Color cream=new Color(.79f,.73f,.61f), red=new Color(.51f,.055f,.080f), metal=new Color(.10f,.13f,.15f), gold=new Color(.96f,.67f,.25f);
@@ -33,7 +34,14 @@ namespace TBC.Preview
             if(kind=="light"){
                 m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",tint*1.7f);
             }
+            if(kind=="asphalt")roadColors[m]=tint;
             materials.Add(m);cache[key]=m;return m;
+        }
+        public void SetWeather(int mode){
+            foreach(var pair in roadColors){
+                pair.Key.SetColor("_BaseColor",mode==1?pair.Value*.73f:mode==2?Color.Lerp(pair.Value,new Color(.53f,.58f,.63f),.48f):pair.Value);
+                pair.Key.SetFloat("_Smoothness",mode==1?.86f:mode==2?.35f:.25f);
+            }
         }
         readonly Dictionary<string,Texture2D> patterns=new Dictionary<string,Texture2D>();
         readonly Dictionary<string,Texture2D> normals=new Dictionary<string,Texture2D>();

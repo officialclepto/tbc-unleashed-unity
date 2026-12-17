@@ -43,18 +43,20 @@ namespace TBC.Preview
             float weight=Mathf.Min(windup,returnWeight);
             float extension=phase<.38f?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.10f,.38f,phase)):1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.38f,.83f,phase));
             bool hitLeft=move%2==0;
-            if(spine)spine.rotation=Quaternion.AngleAxis((hitLeft?1:-1)*extension*weight*19f,root.up)*spine.rotation;
-            PoseArm(left,-1,hitLeft,extension,weight,move>=2);
-            PoseArm(right,1,!hitLeft,extension,weight,move>=2);
+            if(spine)spine.rotation=Quaternion.AngleAxis((hitLeft?1:-1)*extension*weight*(move==2?37f:move==3?26f:19f),root.up)*spine.rotation;
+            PoseArm(left,-1,hitLeft,extension,weight,move);
+            PoseArm(right,1,!hitLeft,extension,weight,move);
             foreach(var pair in basePose)applied[pair.Key]=pair.Key.localRotation;
         }
-        void PoseArm(Arm arm,int side,bool strike,float extension,float weight,bool hook){
+        void PoseArm(Arm arm,int side,bool strike,float extension,float weight,int attack){
+            bool hook=attack==2,uppercut=attack==3;
             Vector3 shoulder=arm.upper.position,elbow=arm.elbow.position,hand=arm.hand.position;
             float upper=Vector3.Distance(shoulder,elbow),lower=Vector3.Distance(elbow,hand);
             float reach=upper+lower;if(reach<.1f)return;
             Vector3 guard=shoulder+root.forward*reach*.34f+root.up*reach*.10f-root.right*side*reach*.12f;
-            Vector3 end=shoulder+root.forward*reach*(hook?.77f:.94f)+root.up*reach*.05f-root.right*side*reach*(hook?.34f:.12f);
-            Vector3 goal=Vector3.Lerp(hand,strike?Vector3.Lerp(guard,end,extension):guard,weight);
+            Vector3 end=shoulder+root.forward*reach*(hook?.77f:.94f)+root.up*reach*(uppercut?.45f:.05f)-root.right*side*reach*(hook?.53f:.12f);
+            Vector3 arc=hook?root.right*side*reach*.42f*Mathf.Sin(extension*Mathf.PI):uppercut?-root.up*reach*.28f*Mathf.Sin(extension*Mathf.PI):Vector3.zero;
+            Vector3 goal=Vector3.Lerp(hand,strike?Vector3.Lerp(guard,end,extension)+arc:guard,weight);
             Vector3 line=goal-shoulder;float raw=line.magnitude;if(raw<.001f)return;line/=raw;
             float d=Mathf.Clamp(raw,Mathf.Abs(upper-lower)+.001f,reach-.001f);
             float along=(upper*upper+d*d-lower*lower)/(2*d);

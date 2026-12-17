@@ -68,13 +68,7 @@ namespace TBC.Preview
                 s.Box("H marking",Helipad+new Vector3(side*1.1f,.13f,0),new Vector3(.42f,.02f,3.4f),Color.white,false);
             }
             s.Box("H crossbar",Helipad+new Vector3(0,.13f,0),new Vector3(2.4f,.02f,.42f),Color.white,false);
-            var prefab=Resources.Load<GameObject>("Vehicles/Helicopter");
-            if(prefab){
-                var root=s.Group("Parked legacy helicopter - visual preview",Helipad+Vector3.up*.16f);
-                var model=Object.Instantiate(prefab,root,false);
-                foreach(var c in model.GetComponentsInChildren<Collider>(true))c.enabled=false;
-                var collider=root.gameObject.AddComponent<BoxCollider>();collider.center=new Vector3(0,1.0f,0);collider.size=new Vector3(2.0f,2.0f,6.4f);
-            }
+
         }
         void Garage(){
             var r=s.Group("Safehouse open garage",new Vector3(-79,0,9));r.localEulerAngles=Vector3.up*90;

@@ -18,7 +18,7 @@ namespace TBC.Preview.Editor
             if(File.Exists(Target)){EditorUtility.DisplayDialog("Already activated","Existing helicopter slot preserved.","OK");return;}
             var src=AssetDatabase.LoadAssetAtPath<GameObject>(Source);
             if(!src){EditorUtility.DisplayDialog("Helicopter not imported","Use Legacy Models steps 1–3 to stage/import flight-1.glb, then retry. Existing assets are preserved.","OK");return;}
-            if(!EditorUtility.DisplayDialog("Activate helicopter visual?","Creates a local visual prefab using your original helicopter GLB. Confirm reuse rights. Flight controls are not yet implemented.","Activate","Cancel"))return;
+            if(!EditorUtility.DisplayDialog("Activate helicopter visual?","Creates a local visual prefab using your original helicopter GLB. Confirm reuse rights. Build 009 uses this model with the arcade flight controller.","Activate","Cancel"))return;
             var scene=EditorSceneManager.NewPreviewScene();GameObject root=null;
             try{
                 Directory.CreateDirectory(Path.GetDirectoryName(Target));AssetDatabase.Refresh();
@@ -32,7 +32,7 @@ namespace TBC.Preview.Editor
                 pivot.localScale=Vector3.one*factor;b=BoundsOf(model);pivot.localPosition=new Vector3(-b.center.x,-b.min.y,-b.center.z);
                 foreach(var c in root.GetComponentsInChildren<Collider>(true))c.enabled=false;
                 if(!PrefabUtility.SaveAsPrefabAsset(root,Target))throw new IOException("Could not save helicopter slot.");
-                AssetDatabase.SaveAssets();Debug.Log("Original helicopter visual activated. Find it on the amber Poplar helipad in Build 007. Flight controls are future work.");
+                AssetDatabase.SaveAssets();Debug.Log("Original helicopter visual activated. Find it on the amber Poplar helipad in Build 009.");
             }catch(Exception ex){Debug.LogError("Helicopter preview setup: "+ex.Message);}
             finally{if(root)UnityEngine.Object.DestroyImmediate(root);EditorSceneManager.ClosePreviewScene(scene);}
         }

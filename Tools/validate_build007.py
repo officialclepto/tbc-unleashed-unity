@@ -7,9 +7,9 @@ read=lambda n:(root/'Assets/TBC/Runtime'/f'{n}.cs').read_text()
 game,traffic,avatar,strike,controls,art,city,poplar,nav=map(read,['DowntownPreview','DowntownTraffic','PreviewAvatar','RigStrikeFallback','PreviewControls','DowntownArt','CityVisuals','PoplarDistrict','CityNavigation'])
 assert game.count('visual.localRotation=Quaternion.Euler(0,180,0);')==2
 assert 'traffic.Register(body,i,roll,radius)' in game and 'car.spin-travel*Mathf.Rad2Deg' in traffic
-assert 'input.Poll(driving)' in game and 'input.Draw(driving)' in game
+assert 'input.Poll(driving,flying)' in game and 'input.Draw(driving,flying)' in game
 assert 'queuedStrikeUntil=Time.time+.25f' in game and 'audio?.Contact()' in game
-assert 'if(!driving)avatar?.LatePose()' in game and 'proceduralStrike?.Apply()' in avatar
+assert 'if(!driving&&!flying)avatar?.LatePose()' in game and 'proceduralStrike?.Apply()' in avatar
 assert 'if(!Ready)return;' in strike and 'RestorePrevious();' in strike and 'Quaternion.FromToRotation' in strike
 assert controls.count('ButtonRect(i,driving)')==2 and 'wasPressedThisFrame' in controls
 # Verify touch buttons do not intersect in logical design space, on foot or driving.
@@ -28,7 +28,7 @@ assert -102-12/2==-108
 assert -123+78*3==111
 assert 'const int W=79' in nav and 'PoplarDistrict.West-3' in game
 assert 'new PoplarDistrict(stage,art);' in game and 'PoplarDistrict.Safehouse' in game
-assert 'Resources.Load<GameObject>("Vehicles/Helicopter")' in poplar
+assert 'Resources.Load<GameObject>("Vehicles/Helicopter")' in read('PreviewHelicopter')
 editor=(root/'Assets/TBC/Editor/HelicopterPreviewSetup.cs').read_text()
 assert all(x in editor for x in ['flight-1.glb','Airframe','Main Rotor','Tail Rotor','File.Exists(Target)'])
 editor_build=(root/'Assets/TBC/Editor/Build001Tools.cs').read_text()

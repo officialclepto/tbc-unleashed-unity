@@ -96,6 +96,8 @@ namespace TBC.Preview
         public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false,float metersPerSecond=-1){
             gait=Mathf.MoveTowards(gait,Mathf.Clamp01(speed),delta*4);
             if(imported){
+                visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,83):Quaternion.identity,delta*8);
+                visual.localPosition=Vector3.Lerp(visual.localPosition,knocked?new Vector3(0,.24f,0):Vector3.zero,delta*8);
                 proceduralWalk?.Motion(metersPerSecond>=0?metersPerSecond:speed*3.5f,delta);
                 proceduralStrike?.Set(move,progress);
                 int clipMove=proceduralStrike!=null&&proceduralStrike.Ready?-1:move;

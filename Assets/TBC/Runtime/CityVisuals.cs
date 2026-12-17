@@ -10,7 +10,7 @@ namespace TBC.Preview
         readonly Light sun;readonly Camera camera;readonly bool edison;
         readonly Material previousSky,sky;
         readonly VolumeProfile postProfile;readonly Volume volume;readonly ColorAdjustments grading;readonly Bloom bloom;readonly Vignette vignette;readonly UniversalAdditionalCameraData cameraData;
-        int quality=1;bool night;
+        int quality=1,weather;bool night;
         public string Label=>quality==0?"Performance":quality==1?"Balanced":"Quality";
         public bool AllowAuxiliaryLights=>quality>0;
         public CityVisuals(Light sun,Camera camera,bool edison){
@@ -26,6 +26,7 @@ namespace TBC.Preview
         }
         public void Cycle(){quality=(quality+1)%3;PlayerPrefs.SetInt("TBC.UnityPreview.Graphics",quality);PlayerPrefs.Save();Apply();}
         public void SetNight(bool value){night=value;Apply();}
+        public void SetWeather(int value){weather=value;Apply();}
         void Apply(){
             Application.targetFrameRate=quality==0?30:60;
             cameraData.renderPostProcessing=quality>0;
@@ -34,6 +35,7 @@ namespace TBC.Preview
             bloom.active=quality==2;bloom.threshold.Override(1.2f);bloom.intensity.Override(night?.32f:.13f);
             vignette.intensity.Override(.12f);vignette.smoothness.Override(.42f);
             var fog=night?new Color(.075f,.115f,.21f):new Color(.58f,.69f,.77f);
+            if(weather!=0)fog=Color.Lerp(fog,night?new Color(.12f,.17f,.24f):new Color(.49f,.56f,.60f),.65f);
             RenderSettings.fogColor=fog;
             camera.backgroundColor=fog;
             if(sky){
@@ -49,11 +51,12 @@ namespace TBC.Preview
             RenderSettings.ambientEquatorColor=night?new Color(.16f,.20f,.31f):new Color(.47f,.49f,.51f);
             RenderSettings.ambientGroundColor=night?new Color(.09f,.12f,.18f):new Color(.32f,.30f,.27f);
             sun.color=night?new Color(.42f,.57f,.90f):new Color(1,.91f,.79f);
-            sun.intensity=night?.30f:1.65f;
+            sun.intensity=(night?.30f:1.65f)*(weather==0?1f:.56f);
             sun.transform.rotation=Quaternion.Euler(night?24:42,-42,0);
             sun.shadows=quality==0?LightShadows.None:LightShadows.Soft;
             sun.shadowStrength=quality==2?.88f:.72f;
             float distance=edison?(quality==0?170:quality==1?270:360):(quality==0?120:quality==1?210:310);
+            if(weather!=0)distance*=weather==1?.72f:.57f;
             camera.farClipPlane=distance+20;
             RenderSettings.fogStartDistance=distance*.48f;
             RenderSettings.fogEndDistance=distance;

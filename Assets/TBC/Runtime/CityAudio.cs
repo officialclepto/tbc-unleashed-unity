@@ -5,8 +5,8 @@ namespace TBC.Preview
     // Original generated preview audio, no licensed sound pack or external dependencies.
     public sealed class CityAudio : IDisposable
     {
-        readonly AudioSource engine,fx;
-        readonly AudioClip motor,step,impact,chime,strike,contact;
+        readonly AudioSource engine,fx,rotor;
+        readonly AudioClip motor,step,impact,chime,strike,contact,rotorClip;
         float footTime;
         public CityAudio(Transform root,Transform car){
             engine=car.gameObject.AddComponent<AudioSource>();engine.playOnAwake=false;engine.loop=true;engine.spatialBlend=.65f;engine.minDistance=2;engine.maxDistance=20;engine.volume=0;
@@ -15,6 +15,9 @@ namespace TBC.Preview
             step=Noise("Footstep",.12f,138,.34f);impact=Noise("Vehicle impact",.19f,251,.65f);
             chime=Make("Reward",.28f,(t,i)=>.28f*(1-t/.28f)*Mathf.Sin(2*Mathf.PI*(t<.12f?620:830)*t));
             strike=Noise("Strike swing",.13f,197,.28f);contact=Noise("Training contact",.15f,274,.72f);
+            rotor=root.gameObject.AddComponent<AudioSource>();rotor.playOnAwake=false;rotor.loop=true;rotor.spatialBlend=0;rotor.volume=0;
+            rotorClip=Make("Helicopter rotor",1f,(t,i)=>.24f*Mathf.Sin(2*Mathf.PI*28*t)*(.5f+.5f*Mathf.Sin(2*Mathf.PI*13*t))+.07f*Mathf.Sin(2*Mathf.PI*56*t));
+            rotor.clip=rotorClip;rotor.Play();
             engine.clip=motor;engine.Play();
         }
         static AudioClip Make(string name,float duration,Func<float,int,float> sample){
@@ -33,10 +36,11 @@ namespace TBC.Preview
             if(!driving&&walk>.12f){footTime+=dt;if(footTime>=Mathf.Lerp(.62f,.29f,walk)){footTime=0;fx.PlayOneShot(step,.35f);}}
             else footTime=0;
         }
+        public void Flight(bool active,float dt){rotor.volume=Mathf.MoveTowards(rotor.volume,active?.22f:0,dt*.6f);}
         public void Strike()=>fx.PlayOneShot(strike,.5f);
         public void Contact()=>fx.PlayOneShot(contact,.65f);
         public void Crash()=>fx.PlayOneShot(impact,.7f);
         public void Reward()=>fx.PlayOneShot(chime,.45f);
-        public void Dispose(){foreach(var clip in new[]{motor,step,impact,chime,strike,contact})if(clip)UnityEngine.Object.Destroy(clip);}
+        public void Dispose(){foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip})if(clip)UnityEngine.Object.Destroy(clip);}
     }
 }

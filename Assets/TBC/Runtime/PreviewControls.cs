@@ -24,7 +24,8 @@ namespace TBC.Preview
             actions=a;held=new bool[a.Length];pressed=new bool[a.Length];previous=new bool[a.Length];
             found=new bool[a.Length];edge=new bool[a.Length];actionTouches=new int[a.Length];Array.Fill(actionTouches,-1);
         }
-        bool Visible(int i,bool driving)=>!driving||(i!=2&&i!=4);
+        bool flying;
+        bool Visible(int i,bool driving)=>flying?i!=4&&i!=7:!driving||(i!=2&&i!=4);
         Rect ButtonRect(int i,bool driving){
             float s=Scale;Vector2 anchor=new Vector2(Safe.xMax,Safe.yMax);float x=0,y=0,size=62;
             switch(i){
@@ -42,7 +43,8 @@ namespace TBC.Preview
             return new Rect(anchor.x-(x+size*.5f)*s,anchor.y-(y+size*.5f)*s,size*s,size*s);
         }
         static Vector2 Top(Vector2 p)=>new Vector2(p.x,Screen.height-p.y);
-        public void Poll(bool driving){
+        public void Poll(bool driving,bool flight=false){
+            flying=flight;
             Move=Vector2.zero;Look=Vector2.zero;Array.Clear(held,0,held.Length);Array.Clear(edge,0,edge.Length);
             var k=Keyboard.current;
             if(k!=null){
@@ -82,9 +84,11 @@ namespace TBC.Preview
         }
         void Paint(Rect rect,Texture2D texture,Color tint){GUI.color=tint;GUI.DrawTexture(rect,texture);}
         string Label(int i,bool driving){
+            if(flying){if(i==0)return "EXIT";if(i==1)return "DOWN";if(i==2)return "UP";}
             switch(i){case 0:return driving?"EXIT":"ENTER";case 1:return driving?"BRAKE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return "STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return "USE";default:return actions[i].Label;}
         }
-        public void Draw(bool driving){
+        public void Draw(bool driving,bool flight=false){
+            flying=flight;
             if(!ring){ring=Circle(true);disc=Circle(false);}
             float s=Scale;var old=GUI.color;var c=moveId>=0?moveOrigin:StickCenter;
             var baseRect=new Rect(c.x-StickRadius,c.y-StickRadius,StickRadius*2,StickRadius*2);
@@ -102,7 +106,7 @@ namespace TBC.Preview
                 Paint(r,ring,accent);GUI.color=Color.white;GUI.Label(r,Label(i,driving),r.width<65*s?smallStyle:textStyle);
             }
             GUI.color=Color.white;
-            GUI.Label(new Rect(c.x-70*s,c.y+StickRadius+3*s,140*s,20*s),driving?"STEER / THROTTLE":"MOVE",smallStyle);
+            GUI.Label(new Rect(c.x-70*s,c.y+StickRadius+3*s,140*s,20*s),flying?"FLIGHT":driving?"STEER / THROTTLE":"MOVE",smallStyle);
             GUI.color=old;
         }
         public void Dispose(){if(ring)UnityEngine.Object.Destroy(ring);if(disc)UnityEngine.Object.Destroy(disc);}

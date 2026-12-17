@@ -34,7 +34,8 @@ namespace TBC.Preview
         public float ReloadProgress=>Reloading?Math.Max(0,1-reload/Current.Reload):0;
         public float Bloom{get;private set;}
         int burst;
-        float wait,reload;
+        float wait,reload,overrun;
+        bool continuous;
         public PortArsenal(bool unlocked){
             Carbine=unlocked;
             for(int i=1;i<Catalog.Length;i++){rounds[i]=Catalog[i].Capacity;spare[i]=Catalog[i].Reserve;}
@@ -46,7 +47,7 @@ namespace TBC.Preview
             for(int i=1;i<Catalog.Length;i++)spare[i]=Catalog[i].Capacity*5;
         }
         public void Unlock(){Carbine=true;Select(3);}
-        public void Cancel(){burst=0;reload=0;Bloom=0;}
+        public void Cancel(){burst=0;reload=0;Bloom=overrun=0;continuous=false;}
         public bool Select(int index){
             if(index<0||index>=Count)return false;
             if(Slot!=index){Cancel();Slot=index;wait=.20f;}
@@ -54,10 +55,13 @@ namespace TBC.Preview
         }
         public bool Reload(){
             if(Reloading||Slot==0||Reserve<=0||Loaded>=Current.Capacity)return false;
-            burst=0;reload=Current.Reload;return true;
+            burst=0;overrun=0;continuous=false;reload=Current.Reload;return true;
         }
         public void Advance(float dt){
             dt=Math.Max(0,dt);
+            // Carry only the part of the last trigger interval that fell between frames.
+            // Never bank idle time or emit multiple shots to catch up after a stall.
+            overrun=continuous&&wait>0?Math.Min(.05f,Math.Max(0,dt-wait)):0;
             wait=Math.Max(0,wait-dt);Bloom=Math.Max(0,Bloom-1.9f*dt);
             if(!Reloading)return;
             reload=Math.Max(0,reload-dt);
@@ -67,11 +71,15 @@ namespace TBC.Preview
             }
         }
         public bool TryShot(bool pressed,bool held){
+            bool automatic=Current.FireMode==Trigger.Automatic;
+            if(automatic&&!held){continuous=false;overrun=0;}
             if(Slot==0||Reloading||wait>.00001f)return false;
             if(!pressed&&burst==0&&!(held&&Current.FireMode==Trigger.Automatic))return false;
             if(Loaded==0){burst=0;Reload();return false;}
             if(Current.FireMode==Trigger.Burst&&burst==0)burst=3;
-            rounds[Slot]--;wait=Current.Cycle;
+            rounds[Slot]--;
+            wait=Current.Cycle-(continuous?Math.Min(overrun,Current.Cycle*.5f):0);
+            continuous=automatic&&held||burst>1;overrun=0;
             if(burst>0){burst--;if(burst==0||Loaded==0){burst=0;wait=.34f;}}
             Bloom=Math.Min(1,Bloom+(Slot==3?.30f:.23f));
             if(Loaded==0&&Reserve>0)Reload();

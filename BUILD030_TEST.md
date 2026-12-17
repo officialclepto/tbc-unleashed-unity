@@ -5,7 +5,7 @@
 1. Stop Play and save your scene. In GitHub Desktop choose **tbc-unleashed-unity** and check that the current branch is **build-001/foundation**. Click **Fetch origin**, then **Pull origin** if it appears. Keep your local models and controllers. If GitHub Desktop reports a conflict, save a copy of the affected work before resolving it.
 2. Save the separate **TBC-030-Port-Huron-Art.zip** outside your repository, for example in Downloads. Leave it zipped. In your existing Unity 6000.7.0f1 project, wait for scripts to compile.
 3. Choose **TBC Tools → Import Build 030 art pack**, select that ZIP and wait for **Crossfire installed**. This is a one-time local import. Existing local files stay in place. The menu validates the original archive and creates the meshes and packed maps under the ignored Crossfire030 resource folder.
-4. Choose **TBC Tools → Open Build 030 - Crossfire**. Allow the first material bake and scan of your installed Clepto model to finish. Press **Play**. Check for **030 CROSSFIRE** in the footer.
+4. Choose **TBC Tools → Open Build 030 - Crossfire**. Allow the first material bake and scan of your installed Clepto model to finish. Press **Play**. Look for **030 CROSSFIRE** and **ART 5 / 5** in the footer. That count represents the two ground materials and three weapon models.
 5. Choose **Volt Range**, click inside the Game tab if needed, then press **4** and hold the right mouse button. Look through the scope and fire with the left button. Select **2** for the supplied handgun or **5** for the launcher. There is no purchase requirement in the range.
 
 The project runs with fallback visuals if you skip step 3. If you see simple geometric props, stop Play, import the original ZIP and reopen the scene. Check the Console for errors. The art pack stays local, like the existing owner character models. Rebuild on the computer where you imported the art to include it on a phone.
@@ -33,7 +33,7 @@ The project runs with fallback visuals if you skip step 3. If you see simple geo
 
 ## Check the game
 
-- **Range.** The first shot starts the 45-second round. Center hits earn double base points. After three hits, the target moves. Try a low shot into the solid barrier, pause during a reload, change weapons and retry. Check that the practice rounds never affect your city inventory.
+- **Range.** Check the loadout silhouettes, ejected cases and three reload cues. The first shot starts the 45-second round. Center hits earn double base points. After three hits, the target moves. Try a low shot into the solid barrier, pause during a reload, change weapons and retry. Check that the practice rounds never affect your city inventory.
 - **City.** Travel to Volt Sporting Goods and use the counter to unlock both Breakwater and Atlas for $220 in game. Existing carbine unlocks include both. A supply refill is $30. Walk out to equip. Check that walls and parked vehicles block fire and that switching modes clears aim and buffered input.
 - **Graphics.** Try Afterglow in rain for the new asphalt, then Pine Grove for the grass. In free roam use B for weather and L for time. Compare Balanced with Quality using P. Check surface detail at low camera angles, rain puddles, tire tracks, moving highlights, snow buildup and distant repetition. Quality can use local reflections on supported hardware.
 - **Driving.** In Afterglow drive through all 13 gates. Use Space to brake and T to slide. Check the two-second impact penalty, restart and saved best. Also test exits, helicopter flight and Poplar garage.

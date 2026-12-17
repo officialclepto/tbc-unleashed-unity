@@ -3,6 +3,7 @@
 - Local art import validates the original owner's archive. Packed ground color, roughness, normals and relief feed a weather shader with lane wear, wet highlights and grass variation. Existing fallback art remains available.
 - First-person and shoulder views share aim, recoil, sprint recovery, weapon movement and cover checks. New scoped Breakwater and single-shot Atlas with a moving projectile, travel effects, detonation and visibility-aware game damage. Imported equipment uses packed normal, metallic and smoothness details.
 - Five loadout cards, separate practice inventory, mouse capture, touch fire drag and direct selection. A persisted carbine purchase also unlocks Atlas. Added checks for the launcher, zoom tuning, touch layout, art pack and versioned export paths.
+- Two-handed weapon posing on compatible rigs, reload cues, pooled casing effects and loadout icons from the local mesh geometry. Cadence checks compare 30, 60, 90 and 120 FPS. The menu reports how many of the five art sets are active.
 - Source preview for Unity. See [the setup and test guide](BUILD030_TEST.md) for remaining editor and device checks.
 
 ## 027 · Afterglow (025–027)

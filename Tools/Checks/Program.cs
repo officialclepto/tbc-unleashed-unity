@@ -49,6 +49,19 @@ class PreviewChecks
         Check(count==78&&a.Loaded==0&&a.Reserve==0,"auto reload and exhaustion");
         a.Restock();Check(a.Reload(),"restock");a.Advance(.6f);a.Cancel();a.Advance(3);
         Check(a.Loaded==0&&a.Reserve==130,"cancelled reload duplicated ammo");
+        foreach(int rate in new[]{30,60,90,120}){
+            var cadence=new PortArsenal(true);cadence.Select(3);cadence.Advance(.25f);
+            int shots=0;
+            for(int frame=0;frame<2*rate;frame++){
+                if(cadence.TryShot(frame==0,true))shots++;
+                cadence.Advance(1f/rate);
+            }
+            Check(shots==20&&cadence.Loaded==6,"inconsistent cadence "+rate);
+            cadence.TryShot(false,false);cadence.Advance(10);
+            Check(cadence.TryShot(true,true),"resume after idle");
+            cadence.Advance(.07f);Check(!cadence.TryShot(false,true),"no banked idle shots");
+            Console.WriteLine($"Crossfire two-second hold at {rate} FPS: {shots} rounds.");
+        }
         var locked=new PortArsenal(false);
         Check(!locked.Select(4)&&!locked.Select(5)&&!locked.Select(-1),"invalid/locked loadout");
         locked.Unlock();

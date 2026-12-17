@@ -25,6 +25,7 @@ namespace TBC.Preview.Editor
                     Save(prefix+"Color.asset",tile.albedo,n,false);
                     Save(prefix+"Relief.asset",tile.relief,n,true);
                 }
+                CrossfireImport.PrepareBadges();
                 CaptureActions();
                 AssetDatabase.SaveAssets();
             }finally{if(!Application.isBatchMode)EditorUtility.ClearProgressBar();}

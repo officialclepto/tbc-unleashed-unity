@@ -138,7 +138,11 @@ namespace TBC.Preview
             visual.localPosition=new Vector3(0,bob,0);
             visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,84):Quaternion.identity,delta*7);
         }
+        public void FitWeapon(Quaternion view,int slot,float reload,float raise,float kick){
+            proceduralStrike?.FitGrip(view,slot,reload,raise,kick);
+        }
         public void LatePose(){
+            proceduralStrike?.RestoreGrip();
             street?.Restore();proceduralWalk?.Apply();proceduralStrike?.Apply();street?.Apply(motionMove,motionPhase);
         }
         void SetFloat(string name,float value){if(floats.TryGetValue(name,out int id))animator.SetFloat(id,value);}

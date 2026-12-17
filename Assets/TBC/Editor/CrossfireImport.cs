@@ -48,6 +48,39 @@ namespace TBC.Preview.Editor
                 Debug.LogException(e);EditorUtility.DisplayDialog("Art pack import stopped",e.Message,"OK");
             }finally{EditorUtility.ClearProgressBar();}
         }
+        // Render small side profiles from the installed geometry once, outside the game loop.
+        // Using the mesh keeps local art private and works in headless editor exports.
+        internal static void PrepareBadges(){
+            const int width=384,height=146;
+            foreach(string label in new[]{"Handgun","Rifle","Launcher"}){
+                string name=Folder+"/"+label;
+                if(!File.Exists(name+".asset")||File.Exists(name+"Badge.asset"))continue;
+                var mesh=AssetDatabase.LoadAssetAtPath<Mesh>(name+".asset");
+                if(!mesh||!mesh.isReadable||mesh.vertexCount>65535)continue;
+                var v=mesh.vertices;var tri=mesh.triangles;
+                float scale=Mathf.Min((width-8)/Mathf.Max(.01f,mesh.bounds.size.z),(height-8)/Mathf.Max(.01f,mesh.bounds.size.y));
+                var center=mesh.bounds.center;
+                var points=new Vector2[v.Length];
+                var pixels=new Color32[width*height];
+                for(int i=0;i<v.Length;i++)points[i]=new Vector2((v[i].z-center.z)*scale+width*.5f,(v[i].y-center.y)*scale+height*.5f);
+                for(int i=0;i<tri.Length;i+=3){
+                    var a=points[tri[i]];var b=points[tri[i+1]];var c=points[tri[i+2]];
+                    var min=Vector2.Min(a,Vector2.Min(b,c));var max=Vector2.Max(a,Vector2.Max(b,c));
+                    var ab=b-a;var ac=c-a;
+                    float det=ab.x*ac.y-ab.y*ac.x;
+                    if(Mathf.Abs(det)<.001f)continue;
+                    int right=Mathf.Min(width-1,Mathf.CeilToInt(max.x)),top=Mathf.Min(height-1,Mathf.CeilToInt(max.y));
+                    for(int y=Mathf.Max(0,Mathf.FloorToInt(min.y));y<=top;y++)
+                        for(int x=Mathf.Max(0,Mathf.FloorToInt(min.x));x<=right;x++){
+                            float dx=x+.5f-a.x,dy=y+.5f-a.y;
+                            float u=(dx*ac.y-dy*ac.x)/det,w=(ab.x*dy-ab.y*dx)/det;
+                            if(u>=0&&w>=0&&u+w<=1)pixels[y*width+x]=new Color32(255,255,255,255);
+                        }
+                }
+                var icon=new Texture2D(width,height,TextureFormat.RGBA32,true){name=label+"Badge",wrapMode=TextureWrapMode.Clamp};
+                icon.SetPixels32(pixels);icon.Apply(true,false);AssetDatabase.CreateAsset(icon,name+"Badge.asset");
+            }
+        }
         static bool Existing<T>(string dest) where T:UnityEngine.Object{
             if(!File.Exists(dest))return false;
             if(AssetDatabase.LoadAssetAtPath<T>(dest))return true;

@@ -21,10 +21,12 @@ namespace TBC.Preview
             float size=Mathf.Min(safe.height*.91f,safe.width*.60f),radius=size*.5f;
             var lens=new Rect(c.x-radius,c.y-radius,size,size);var shade=new Color(.01f,.03f,.05f,.95f);
             GUI.DrawTexture(lens,optic);
-            Fill(new Rect(0,0,lens.x,safe.height),shade);
-            Fill(new Rect(lens.xMax,0,safe.width-lens.xMax,safe.height),shade);
-            Fill(new Rect(lens.x,0,size,lens.y),shade);
-            Fill(new Rect(lens.x,lens.yMax,size,safe.height-lens.yMax),shade);
+            // Cover the complete camera view, including the margins outside the touch safe area.
+            float x0=-actual.x/scale,y0=-actual.y/scale,x1=x0+Screen.width/scale,y1=y0+Screen.height/scale;
+            Fill(new Rect(x0,y0,lens.x-x0,y1-y0),shade);
+            Fill(new Rect(lens.xMax,y0,x1-lens.xMax,y1-y0),shade);
+            Fill(new Rect(lens.x,y0,size,lens.y-y0),shade);
+            Fill(new Rect(lens.x,lens.yMax,size,y1-lens.yMax),shade);
             for(int i=0;i<4;i++){
                 float a=i*Mathf.PI*.5f;var d=new Vector2(Mathf.Cos(a),Mathf.Sin(a));var cross=new Vector2(-d.y,d.x);
                 Line(c+d*6,c+d*radius*.92f,1.25f,shade);
@@ -54,11 +56,27 @@ namespace TBC.Preview
                 bool pressed=front.Hit(card);
                 front.Paint(card,chosen?front.Slate:front.Ink,9);
                 var accent=chosen?front.Gold:available?front.Mint:front.Fog;
-                front.Paint(new Rect(card.x+14,y+15,38,3),accent);
-                front.Text(new Rect(card.x+14,y+28,136,20),"0"+(i+1)+"    "+item.Mode.ToUpperInvariant(),12,accent);
-                front.Text(new Rect(card.x+14,y+50,143,30),item.Name,20,Color.white);
-                front.Text(new Rect(card.x+14,y+84,142,32),i==0?"Guard and counter":item.Capacity+(item.Capacity==1?" round   /   ":" rounds   /   ")+item.Reload.ToString("0.0")+" s",13,front.Fog,TextAnchor.MiddleLeft,false);
-                Center(new Rect(card.x,y+123,168,27),chosen?"EQUIPPED":available?"EQUIP":i==0?"CITY ONLY":"VOLT   $220",13,accent);
+                front.Paint(new Rect(card.x+14,y+11,25,2),accent);
+                front.Text(new Rect(card.x+14,y+14,136,20),"0"+(i+1)+"    "+item.Mode.ToUpperInvariant(),12,accent);
+                front.Text(new Rect(card.x+14,y+33,143,26),item.Name,20,Color.white);
+                var badge=gear.Badge(i);
+                if(badge){
+                    var old=GUI.color;GUI.color=available?Color.white:front.Fog;
+                    GUI.DrawTexture(new Rect(card.x+17,y+60,134,48),badge,ScaleMode.ScaleToFit);GUI.color=old;
+                }else if(i==0){
+                    for(int k=0;k<4;k++)front.Paint(new Rect(card.x+57+k*13,y+70-Mathf.Sin(k)*4,11,17),accent,4);
+                    front.Paint(new Rect(card.x+58,y+88,48,13),accent,5);
+                    front.Paint(new Rect(card.x+47,y+82,10,14),accent,5);
+                }else{
+                    front.Paint(new Rect(card.x+31,y+72,88,14),accent,3);
+                    front.Paint(new Rect(card.x+65,y+66,26,6),accent,2);
+                    front.Paint(new Rect(card.x+118,y+75,19,6),accent,2);
+                    front.Paint(new Rect(card.x+62,y+85,10,15),accent,2);
+                    front.Paint(new Rect(card.x+81,y+85,12,17),accent,2);
+                }
+                front.Text(new Rect(card.x+14,y+106,142,22),i==0?"Guard and counter":item.Capacity+(item.Capacity==1?" round   /   ":" rounds   /   ")+item.Reload.ToString("0.0")+" s",13,front.Fog,TextAnchor.MiddleLeft,false);
+                front.Paint(new Rect(card.x+10,y+131,148,1),new Color(1,1,1,.17f));
+                Center(new Rect(card.x,y+133,168,27),chosen?"EQUIPPED":available?"EQUIP":i==0?"CITY ONLY":"VOLT   $220",13,accent);
                 if(pressed&&available){Equip(i);loadout=false;}
             }
             if(front.Button(new Rect(x+352,y+187,176,40),"BACK"))loadout=false;

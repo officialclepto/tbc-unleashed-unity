@@ -6,8 +6,8 @@ namespace TBC.Preview
     public sealed class CityAudio : IDisposable
     {
         readonly AudioSource engine,fx,rotor,weather;
-        readonly AudioClip motor,step,impact,chime,strike,contact,rotorClip,shot,relay,autoShot,heavy,boom,rainClip;
-        float footTime;
+        readonly AudioClip motor,step,impact,chime,strike,contact,rotorClip,shot,relay,autoShot,heavy,boom,rainClip,release,seat,action;
+        float footTime,previousReload;
         public CityAudio(Transform root,Transform car){
             engine=car.gameObject.AddComponent<AudioSource>();engine.playOnAwake=false;engine.loop=true;engine.spatialBlend=.65f;engine.minDistance=2;engine.maxDistance=20;engine.volume=0;
             fx=root.gameObject.AddComponent<AudioSource>();fx.playOnAwake=false;fx.spatialBlend=0;fx.volume=.6f;
@@ -22,6 +22,7 @@ namespace TBC.Preview
             relay=Report("Relay",579,179,.16f);
             autoShot=Report("Breakwater",718,91,.31f);
             heavy=Report("Atlas",260,69,.41f);boom=Noise("Impact pulse",.65f,711,1.44f);
+            release=Mechanism(421,760,.12f);seat=Mechanism(632,390,.16f);action=Mechanism(84,1140,.09f);
             weather=root.gameObject.AddComponent<AudioSource>();weather.playOnAwake=false;weather.loop=true;weather.spatialBlend=0;weather.volume=0;
             var rng=new System.Random(819);float smooth=0;
             rainClip=Make("Rain ambience",2.5f,(t,i)=>{smooth=smooth*.65f+((float)rng.NextDouble()*2-1)*.35f;return smooth*.28f;});
@@ -41,6 +42,20 @@ namespace TBC.Preview
                 float punch=Mathf.Sin(2*Mathf.PI*note*(t+.006f*(1-Mathf.Exp(-t*150))))*.46f;
                 return Mathf.Clamp((n*.48f+punch)*Mathf.Exp(-t*44)+low*Mathf.Exp(-t*3/length),-1,1);
             });
+        }
+        static AudioClip Mechanism(int seed,float pitch,float duration){
+            var rng=new System.Random(seed);
+            return Make("Handling",duration,(t,i)=>{
+                float click=(float)rng.NextDouble()-.5f;
+                float tap=Mathf.Sin(t*pitch*2*Mathf.PI)*.32f+Mathf.Sin(t*pitch*3.05f*Mathf.PI)*.23f;
+                return (tap+click)*Mathf.Exp(-t*65)+(t>.042f?click*.56f*Mathf.Exp(-90*(t-.042f)):0);
+            });
+        }
+        public void ReloadProgress(float phase){
+            if(previousReload<.105f&&phase>=.105f)fx.PlayOneShot(release,.40f);
+            if(previousReload<.61f&&phase>=.61f)fx.PlayOneShot(seat,.57f);
+            if(previousReload<.85f&&phase>=.85f)fx.PlayOneShot(action,.44f);
+            previousReload=phase;
         }
         static AudioClip Noise(string name,float duration,int seed,float volume){
             var random=new System.Random(seed);float low=0;
@@ -64,6 +79,6 @@ namespace TBC.Preview
         public void Crash()=>fx.PlayOneShot(impact,.7f);
         public void Reward()=>fx.PlayOneShot(chime,.45f);
         public void Dispose(){foreach(var source in new[]{engine,fx,rotor,weather})if(source){source.Stop();UnityEngine.Object.Destroy(source);}
-            foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip,shot,relay,autoShot,heavy,boom,rainClip})if(clip)UnityEngine.Object.Destroy(clip);}
+            foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip,shot,relay,autoShot,heavy,boom,rainClip,release,seat,action})if(clip)UnityEngine.Object.Destroy(clip);}
     }
 }

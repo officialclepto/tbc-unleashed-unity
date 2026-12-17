@@ -15,6 +15,8 @@ namespace TBC.Preview
         readonly Dictionary<Material,Color> snowSurfaces=new Dictionary<Material,Color>();
         readonly Dictionary<string,Material> cache=new Dictionary<string,Material>();
         readonly Material lit;readonly bool detailed;
+        bool hasAsphalt,hasGrass;
+        public int PackSurfaces=>(hasAsphalt?1:0)+(hasGrass?1:0);
         readonly Color cream=new Color(.79f,.73f,.61f), red=new Color(.51f,.055f,.080f), metal=new Color(.10f,.13f,.15f), gold=new Color(.96f,.67f,.25f);
         readonly Color glass=new Color(.12f,.24f,.32f), warmGlass=new Color(.64f,.47f,.26f);
         public DowntownArt(PreviewStage stage,bool detailed=false){s=stage;this.detailed=detailed;lit=Resources.Load<Material>("PreviewSurface");}
@@ -23,6 +25,7 @@ namespace TBC.Preview
             if(cache.TryGetValue(key,out var m))return m;
             // Optional owner PBR material slots override generated surface textures without editing original assets.
             bool packed=detailed&&(kind=="grass"||kind=="asphalt")&&Resources.Load<Texture2D>("Crossfire030/"+kind+"Color")&&Resources.Load<Texture2D>("Crossfire030/"+kind+"Relief");
+            if(packed){if(kind=="asphalt")hasAsphalt=true;else hasGrass=true;}
             var supplied=packed?null:Resources.Load<Material>("Materials/City/"+kind);
             bool terrain=kind=="asphalt"||kind=="pavers"||kind=="grass"||kind=="roof";
             bool structure=kind=="brick"||kind=="cedar"||kind=="siding";

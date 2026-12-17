@@ -13,7 +13,11 @@ namespace TBC.Preview
         GUIStyle type;
         public bool Settings;
         static Texture2D Solid(Color c){var t=new Texture2D(1,1);t.SetPixel(0,0,c);t.Apply();return t;}
-        public SurveyFrontEnd(){button=Solid(Slate);hover=Solid(new Color(.10f,.32f,.37f));}
+        readonly string artStatus;
+        public SurveyFrontEnd(int packCount=0){
+            button=Solid(Slate);hover=Solid(new Color(.10f,.32f,.37f));
+            artStatus=packCount==0?"FALLBACK ART":"ART  "+packCount+" / 5";
+        }
         public GUIStyle ButtonStyle(){
             var s=new GUIStyle(GUI.skin.button){fontStyle=FontStyle.Bold,fontSize=12,border=new RectOffset(),padding=new RectOffset(4,4,1,1)};
             s.normal.background=button;s.hover.background=s.active.background=hover;
@@ -90,7 +94,7 @@ namespace TBC.Preview
             }
             Paint(new Rect(0,r.yMax-36,r.width,36),Ink);
             if(icon)GUI.DrawTexture(new Rect(30,r.yMax-31,26,26),icon,ScaleMode.ScaleToFit);
-            Text(new Rect(icon?69:32,r.yMax-36,420,36),pause?"PAUSED   /   CROSSFIRE":"UNLEASHED     /     030     CROSSFIRE",12,Fog);
+            Text(new Rect(icon?69:32,r.yMax-36,420,36),(pause?"PAUSED   /   CROSSFIRE":"UNLEASHED     /     030     CROSSFIRE")+"     /     "+artStatus,12,Fog);
             Text(new Rect(r.xMax-434,r.yMax-36,400,36),clock+"      "+climate+"      /      "+quality.ToUpperInvariant(),12,Mint,TextAnchor.MiddleRight);
             return -1;
         }

@@ -20,6 +20,42 @@ namespace TBC.Preview
             left=GetArm(bones,"left");right=GetArm(bones,"right");
             spine=RigWalkFallback.Find(bones,"chest","spine2","spine02","spine");
         }
+        // This last layer follows both sockets while preserving the animation below it.
+        // Unwind before StreetMotion restores its own layer, including on rigs without an Animator.
+        readonly Quaternion[] priorGrip=new Quaternion[4],lastGrip=new Quaternion[4];
+        bool fitted;
+        Transform Joint(int index)=>index==0?right.upper:index==1?right.elbow:index==2?left.upper:left.elbow;
+        public void RestoreGrip(){
+            if(!fitted)return;
+            for(int i=0;i<4;i++){
+                var t=Joint(i);
+                if(t&&Quaternion.Angle(t.localRotation,lastGrip[i])<.05f)t.localRotation=priorGrip[i];
+            }
+            fitted=false;
+        }
+        static float Reach(Arm a)=>Vector3.Distance(a.upper.position,a.elbow.position)+Vector3.Distance(a.elbow.position,a.hand.position);
+        public void FitGrip(Quaternion view,int slot,float reload,float raise,float kick){
+            if(!Ready)return;
+            float length=Reach(right),other=Reach(left);
+            if(Mathf.Min(length,other)<.22f)return;
+            for(int i=0;i<4;i++)priorGrip[i]=Joint(i).localRotation;
+            var middle=(left.upper.position+right.upper.position)*.5f;
+            float reach=slot==1?.77f:slot==2?.60f:.51f;
+            var offset=slot==1?new Vector3(-.052f,-.017f,.029f):
+                slot==4?new Vector3(-.055f,.012f,.17f):new Vector3(-.032f,.014f,slot==2?.127f:.203f);
+            var target=middle+root.right*length*(slot==4?.30f:.185f)
+                +view*new Vector3(0,-.11f-.135f*reload-.12f*raise,reach*length-kick*.033f);
+            // Keep both grips within reach on shorter arms. Release the front grip during the reload.
+            var support=view*offset;
+            var extra=target+support-left.upper.position;
+            target-=(extra-Vector3.ClampMagnitude(extra,other*.975f))*(1-reload);
+            Solve(right,1,target);
+            var handGoal=right.hand.position+support;
+            var low=middle-root.right*.13f-root.up*.36f+root.forward*.21f;
+            Solve(left,-1,Vector3.Lerp(handGoal,low,reload*reload));
+            for(int i=0;i<4;i++)lastGrip[i]=Joint(i).localRotation;
+            fitted=true;
+        }
         static Arm GetArm(Transform[] bones,string side){
             var a=RigWalkFallback.Find(bones,side+"arm",side+"upperarm");
             var b=RigWalkFallback.Find(bones,side+"forearm",side+"lowerarm");
@@ -57,6 +93,13 @@ namespace TBC.Preview
             Vector3 end=shoulder+root.forward*reach*(hook?.77f:.94f)+root.up*reach*(uppercut?.45f:.05f)-root.right*side*reach*(hook?.53f:.12f);
             Vector3 arc=hook?root.right*side*reach*.42f*Mathf.Sin(extension*Mathf.PI):uppercut?-root.up*reach*.28f*Mathf.Sin(extension*Mathf.PI):Vector3.zero;
             Vector3 goal=Vector3.Lerp(hand,strike?Vector3.Lerp(guard,end,extension)+arc:guard,weight);
+            Solve(arm,side,goal);
+        }
+        void Solve(Arm arm,int side,Vector3 goal){
+            Vector3 shoulder=arm.upper.position,elbow=arm.elbow.position,hand=arm.hand.position;
+            float upper=Vector3.Distance(shoulder,elbow),lower=Vector3.Distance(elbow,hand);
+            float reach=upper+lower;
+            if(Mathf.Min(upper,lower)<.005f)return;
             Vector3 line=goal-shoulder;float raw=line.magnitude;if(raw<.001f)return;line/=raw;
             float d=Mathf.Clamp(raw,Mathf.Abs(upper-lower)+.001f,reach-.001f);
             float along=(upper*upper+d*d-lower*lower)/(2*d);

@@ -86,7 +86,7 @@ namespace TBC.Preview
             heli=new PreviewHelicopter(stage,heliStart,roads.Min+Vector2.one*3,roads.Max-Vector2.one*3,105,36,roads.Unsafe);
             traffic=new SurveyTraffic(roads,stage);
             var cameraObj=new GameObject("Survey gameplay camera");cameraObj.transform.SetParent(transform,false);cam=cameraObj.AddComponent<Camera>();cam.tag="MainCamera";cam.nearClipPlane=.13f;cam.fieldOfView=62;cameraObj.AddComponent<AudioListener>();
-            gear=new SurveyGear(stage,player,avatar,cam);front=new SurveyFrontEnd();reflections=new HarborReflections(transform);
+            gear=new SurveyGear(stage,player,avatar,cam);front=new SurveyFrontEnd(gear.PackWeapons+art.PackSurfaces);reflections=new HarborReflections(transform);
             var light=new GameObject("Port Huron sun");light.transform.SetParent(transform,false);sun=light.AddComponent<Light>();sun.type=LightType.Directional;RenderSettings.sun=sun;RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;
             visuals=new CityVisuals(sun,cam,true,true);weather=new CityWeather(stage);climate=new SurveyClimate(visuals,weather,art,waterfront);audio=new CityAudio(transform,car.Root);
             people=new Crowd(stage,roads,progress);
@@ -155,6 +155,7 @@ namespace TBC.Preview
             }
             bool firing=input.IsHeld(4)||mouseCaptured&&Mouse.current?.leftButton.isPressed==true||triggerBuffer>Time.time;
             gear.Tick(dt,ArmedOutside&&(focusAim||Mouse.current?.rightButton.isPressed==true),input.Move.magnitude,input.IsHeld(2)&&!firing&&stamina>3);
+            audio.ReloadProgress(ArmedOutside?gear.ReloadPhase:0);
             if(gear.AdvanceRocket(dt,out var rocketHit,out var blast)){
                 audio.Detonate();impactShake=Mathf.Max(impactShake,Mathf.Clamp01(1-Vector3.Distance(blast,Focus)/28)*.38f);
                 Contact(rocketHit,true,blast);
@@ -177,7 +178,7 @@ namespace TBC.Preview
             if(mode!=Mode.Flight)heli.Tick(false,Vector2.zero,false,false,dt);
             focus=Focus;
             if(Time.time>streetRefresh){streetRefresh=Time.time+.7f;int nearby=roads.NearestEdge(focus);streetName=nearby<0?"Free roam":roads.Edges[nearby].name;}
-            if(mode!=Mode.Flight&&mode!=Mode.Parachute&&(roads.Unsafe(focus)||focus.y<-4)){Recover("Recovered from water or map boundary.");return;}
+            if(!rangeActive&&mode!=Mode.Flight&&mode!=Mode.Parachute&&(roads.Unsafe(focus)||focus.y<-4)){Recover("Recovered from water or map boundary.");return;}
             if(mode==Mode.Foot&&inside>=0&&Vector3.Distance(Flat(focus),locations.Places[inside].Lot)>8.8f){inside=-1;message="Back outside.";}
             if(mode==Mode.Foot&&inside<0&&!rangeActive)for(int i=SurveyDistrictArt.Hospital;i<=SurveyDistrictArt.Armory;i++){
                 var room=locations.Places[i];if(!room.HasLot||Vector3.Distance(Flat(focus),room.Lot)>7.5f)continue;
@@ -518,6 +519,7 @@ namespace TBC.Preview
             DrawPortHUD(safe,actual,scale);
             GUI.matrix=previous;if(showTouch)input.Draw(mode==Mode.Car,mode==Mode.Flight);
         }
+        void OnDisable(){Capture(false);SyncPause(false);}
         void OnDestroy(){Capture(false);DisposeScope();SyncPause(false);DisposeRun();gear?.Dispose();reflections?.Dispose();input?.Dispose();front?.Dispose();audio?.Dispose();car?.Dispose();weather?.Dispose();visuals?.Dispose();world?.Dispose();waterfront?.Dispose();map?.Dispose();art?.Dispose();stage?.Dispose();}
     }
 }

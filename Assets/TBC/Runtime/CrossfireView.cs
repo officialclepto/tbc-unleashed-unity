@@ -6,6 +6,9 @@ namespace TBC.Preview
     public sealed partial class SurveyGear
     {
         readonly Material[] finishes=new Material[5];
+        readonly Texture2D[] badges=new Texture2D[5];
+        public Texture2D Badge(int slot)=>badges[slot];
+        public int PackWeapons{get;private set;}
         Transform hands,support,rocket,burstFX;
         Light pulse;
         Vector3 flightDirection;
@@ -20,6 +23,7 @@ namespace TBC.Preview
             if(!mesh||!color||!detail)return false;
             var shader=Resources.Load<Shader>("SurveyWeatherSurface");
             var finish=shader&&shader.isSupported?new Material(shader):new Material(stage.Paint(Color.white));
+            PackWeapons++;badges[id]=Resources.Load<Texture2D>(path+"Badge");
             finishes[id]=finish;finish.SetTexture("_BaseMap",color);
             if(finish.HasProperty("_Relief")){
                 finish.SetTexture("_Relief",detail);finish.SetFloat("_SurfaceType",5);finish.SetFloat("_SourceMode",3);
@@ -47,6 +51,41 @@ namespace TBC.Preview
                     Piece("Fingers",new Vector3(-side*.018f,.03f-i*.018f,.033f),new Vector3(.072f,.019f,.028f),new Vector3(0,side*14,0),grip);
                 }
                 Piece("Thumb",new Vector3(-side*.023f,.033f,-.021f),new Vector3(.027f,.032f,.082f),new Vector3(-18,side*31,0),grip);
+            }
+        }
+        // A small fixed pool avoids Rigidbody, contact and allocation costs per shot.
+        struct Case {public Transform body;public Vector3 velocity;public float age,spin;}
+        readonly Case[] cases=new Case[10];
+        int nextCase;
+        Material brass;
+        void BuildCases(PreviewStage stage){
+            brass=Finish(stage,new Color(.89f,.60f,.25f),.76f,.61f);
+            for(int i=0;i<cases.Length;i++){
+                var part=stage.Part("Ejected case",PrimitiveType.Cylinder,Vector3.zero,new Vector3(.012f,.012f,.012f),Color.white,false);
+                var renderer=part.GetComponent<Renderer>();renderer.sharedMaterial=brass;renderer.shadowCastingMode=ShadowCastingMode.Off;
+                part.layer=2;part.SetActive(false);cases[i].body=part.transform;
+            }
+        }
+        void ClearCases(){foreach(var item in cases)if(item.body)item.body.gameObject.SetActive(false);}
+        void Eject(){
+            int i=nextCase++%cases.Length;
+            ref Case item=ref cases[i];
+            item.age=0;item.spin=670+41*i;
+            var socket=model.TransformPoint(.034f,.064f,Selected==1?.023f:.085f);
+            item.body.SetPositionAndRotation(socket,model.rotation*Quaternion.Euler(92,0,0));
+            item.velocity=model.right*(1.48f+.13f*(i%4))+Vector3.up*(.84f+.13f*(i%5))-model.forward*.16f;
+            item.body.gameObject.SetActive(true);
+        }
+        void StepCases(float dt){
+            for(int i=0;i<cases.Length;i++){
+                ref Case item=ref cases[i];
+                if(!item.body.gameObject.activeSelf)continue;
+                item.age+=dt;item.velocity+=Physics.gravity*dt;
+                Vector3 delta=item.velocity*dt;
+                if(item.age>.76f||Physics.Raycast(item.body.position,delta.normalized,delta.magnitude,~(1<<2),QueryTriggerInteraction.Ignore)){
+                    item.body.gameObject.SetActive(false);continue;
+                }
+                item.body.position+=delta;item.body.Rotate(item.spin*dt,item.spin*.38f*dt,0,Space.Self);
             }
         }
         void BuildRocket(PreviewStage stage){

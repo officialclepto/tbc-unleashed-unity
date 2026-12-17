@@ -1,12 +1,13 @@
-# Twin Bridge City Unleashed · Riverfront 034
+# Twin Bridge City Unleashed · Cinematic 035
 
-Unity 6000.7.0f1 on branch **build-001/foundation**. Choose **TBC Tools > Open Build 034 - Riverfront**, Play. The scene is shared with 033 and uses the owner's installed models and Build 030 material pack.
+Unity 6000.7.0f1, branch **build-001/foundation**. Choose **TBC Tools > Open Build 035 - Cinematic**. Preserve your successful 033 iPhone package. Source preview only: Unity/device validation pending.
 
-- Pine Grove compact batting challenge, longer promenade, hotel/restaurant, depot and statue details, hospital near Pine Grove Avenue and fictional booking building in the southwest.
-- Last Signal: transport drop, guided parachute, 15 offline rivals, collectible equipment, armor and open supply shelters.
-- Fog correction for the green terrain, improved clouds and atmospheric palette, richer facade details, procedural firearm presentation, pursuit patrol vehicle and jail/hospital recovery.
+- Native URP rendering quality pass: near-field moving grass geometry, improved shadow and post-processing presets, surface and sky shading.
+- Data-driven fictional weapon balance, first/third person aiming, movement accuracy, recoil, crouch/slide, optional mobile assists and feedback.
+- Local importer for the owner's four gun/animation ZIPs (models and compatible Humanoid animation clips); existing fallback assets remain.
+- Expanded weapon shop and Last Signal loot. Separate 035 APK and iOS handoff.
 
-[Build 034 test and iPhone handoff instructions](BUILD034_TEST.md). Keep the successfully tested 033.1 IPA and handoff unchanged. New source must compile and be playtested in Unity before exporting it.
+[Build 035 installation, Inspector setup, playtest and mobile handoff](BUILD035_TEST.md).
 
 ## Previous development notes
 ## Build 021 — City Alive (combined 019–021)

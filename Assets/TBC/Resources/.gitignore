@@ -5,3 +5,9 @@
 # Local owner art installed from the Build 030 ZIP.
 /Crossfire030/
 /Crossfire030.meta
+
+# Build 035 local importer outputs (source configuration/shader remains versioned).
+/Combat035/Prefabs/
+/Combat035/Prefabs.meta
+/Combat035/MotionSet.asset
+/Combat035/MotionSet.asset.meta

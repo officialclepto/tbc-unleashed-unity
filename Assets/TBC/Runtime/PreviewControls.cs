@@ -31,7 +31,7 @@ namespace TBC.Preview
             if(i==5||i==6)return false; // time/recovery moved into the menu
             if(flying)return i<4;
             if(driving)return i==0||i==1||i==2||i==3||i==4||i==7||i==8;
-            if(i==10)return Armed;
+            if(i==10||i==11)return Armed;
             return true;
         }
         Rect ButtonRect(int i,bool driving){
@@ -58,6 +58,7 @@ namespace TBC.Preview
                     case 8:x=239;y=139;size=58;break;
                     case 9:x=204;y=226;size=54;break;
                     case 10:x=271;y=226;size=54;break;
+                    case 11:x=242;y=57;size=58;break;
                 }
             }
             if(driving&&i==1){size=94;x=70;y=82;}
@@ -157,6 +158,7 @@ namespace TBC.Preview
             if(flying){if(i==0)return "EXIT";if(i==1)return "DOWN";if(i==2)return "UP";}
             if(SurveyTheme&&driving){if(i==2)return "GAS";if(i==4)return "REVERSE";if(i==8)return "SLIDE";}
             if(SurveyTheme&&Armed&&i==8)return "AIM";
+            if(SurveyTheme&&Armed&&i==11)return "CROUCH";
             switch(i){case 0:return driving?"EXIT":"ENTER";case 1:return driving?"BRAKE":SurveyTheme&&Locked?"EVADE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return SurveyTheme&&Armed?"FIRE":"STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return SurveyTheme&&!driving&&Locked?"GUARD":"USE";default:return actions[i].Label;}
         }
         public void Draw(bool driving,bool flight=false){
@@ -176,7 +178,7 @@ namespace TBC.Preview
                 Color accent=SurveyTheme?(primary?new Color(.19f,.92f,.87f,.98f):new Color(.20f,.87f,.82f,.92f)):primary?new Color(1,.67f,.25f,.95f):new Color(.74f,.86f,.94f,.65f);
                 Paint(r,disc,held[i]?new Color(.63f,.35f,.12f,.94f):SurveyTheme?new Color(.015f,.037f,.060f,.82f):new Color(.035f,.055f,.08f,.68f));
                 Paint(r,ring,accent);GUI.color=Color.white;
-                if(SurveyTheme&&glyphs!=null&&i<glyphs.Length&&glyphs[i]&&!(driving&&(i==2||i==4))){
+                if(SurveyTheme&&glyphs!=null&&i<glyphs.Length&&i!=11&&glyphs[i]&&!(driving&&(i==2||i==4))){
                     // Visible labels remain; action-specific pictograms are sized within the same hitbox.
                     float size=r.width*.41f;
                     GUI.DrawTexture(new Rect(r.center.x-size*.5f,r.y+r.height*.15f,size,size),glyphs[Armed&&i==4?11:i]);

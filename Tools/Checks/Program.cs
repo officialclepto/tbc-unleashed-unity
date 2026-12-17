@@ -63,9 +63,9 @@ class PreviewChecks
             Console.WriteLine($"Crossfire two-second hold at {rate} FPS: {shots} rounds.");
         }
         var locked=new PortArsenal(false);
-        Check(!locked.Select(4)&&!locked.Select(5)&&!locked.Select(-1),"invalid/locked loadout");
+        Check(!locked.Select(4)&&!locked.Select(8)&&!locked.Select(-1),"invalid/locked loadout");
         locked.Unlock();
-        Check(locked.Slot==3&&locked.Count==5&&locked.FocusFov<30,"optic unlock");
+        Check(locked.Slot==3&&locked.Count==8&&locked.FocusFov<45,"optic unlock");
         var rifleKick=locked.Impulse;
         var rifleAim=locked.FocusTime;
         locked.Advance(.25f);
@@ -83,6 +83,12 @@ class PreviewChecks
         Check(locked.Reload(),"resume heavy reload");
         locked.Advance(3);Check(locked.Loaded==1&&locked.Reserve==3,"heavy reload accounting");
         Check(locked.Select(3)&&locked.Loaded==25,"weapon magazines stay separate");
+        Check(locked.Select(6),"marksman unlock");
+        Check(locked.DamageAt(0,false)>locked.DamageAt(locked.Current.Range,false),"damage falloff");
+        Check(locked.DamageAt(0,true)>locked.DamageAt(0,false),"critical hit multiplier");
+        Check(locked.Select(7)&&locked.Current.FireMode==PortArsenal.Trigger.Automatic,"compact auto unlock");
+        Check(locked.Select(5)&&locked.Loaded==6,"scatter weapon magazine");
+        Console.WriteLine("Expanded arsenal, virtual damage curve, critical hits and seven weapon slots passed.");
         Console.WriteLine("Crossfire optic tuning, launcher input, reserve transfer and spread recovery passed.");
         Console.WriteLine("Arsenal triggers, reloads, cooldowns, cancellation, unlock and ammo tests passed.");
     }

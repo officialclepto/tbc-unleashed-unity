@@ -171,6 +171,14 @@ Shader "TBC/WeatherSurface"
                 albedo=lerp(albedo,float3(.70,.77,.86)+snowGrain,cover);
                 rough=clamp(lerp(lerp(rough,rough*.63,wet),.16,puddle)+cover*.47,.14,.97);
                 if(grass)rough=max(rough,.68);
+                // Camera-distance limited microtexture, independent of repeating base maps.
+                float nearDetail=1-smoothstep(9,35,length(GetCameraPositionWS()-i.world));
+                if(_TBCHigh>.5&&!equipment&&nearDetail>.02){
+                    float grit=Noise(i.world.xz*22+i.world.y*17);
+                    float micro=Noise(i.world.xz*53+i.world.y*41);
+                    albedo*=1+nearDetail*(grit-.5)*.18;
+                    rough=saturate(rough+nearDetail*(micro-.5)*.11);
+                }
                 float3 refl=reflect(-v,n);
                 float3 sky=lerp(_TBCHorizon.rgb,_TBCSky.rgb,saturate(refl.y));
                 if(road&&puddle>.05){

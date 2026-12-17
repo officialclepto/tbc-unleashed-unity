@@ -48,7 +48,7 @@ assert 'WeatherIndex==3?.085f' in climate and ':.0035f' in climate and 'Shader.S
 shader=(root/'Assets/TBC/Resources/SurveyWeatherSurface.shader').read_text()
 assert all(x in shader for x in ('_TBCSnow','_TBCWet','snowGrain','puddle','reflect(-v,n)','GetMainLight','MixFog','Noise(p*.47)'))
 assert 'Build021PortHuron.unity' in (root/'Assets/TBC/Editor/Build001Tools.cs').read_text()
-assert 'Builds/Build034/Build034.apk' in (root/'Assets/TBC/Editor/MobileHandoff.cs').read_text()
+assert 'Builds/Build035/Build035.apk' in (root/'Assets/TBC/Editor/MobileHandoff.cs').read_text()
 assert (root/'Assets/Scenes/Build021PortHuron.unity.meta').is_file()
 print(f'Build 021 static QA: {len(lots)} connected concept lots, {len(spans)} candidate festoon spans before pole-spacing rejection, nonoverlapping touch positions; branding/gear/weather/interior wiring verified. Unity and devices pending.')
 

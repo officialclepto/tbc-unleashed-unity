@@ -5,8 +5,8 @@ namespace TBC.Preview
 {
     public sealed partial class SurveyGear
     {
-        readonly Material[] finishes=new Material[5];
-        readonly Texture2D[] badges=new Texture2D[5];
+        readonly Material[] finishes=new Material[PortArsenal.Catalog.Length];
+        readonly Texture2D[] badges=new Texture2D[PortArsenal.Catalog.Length];
         public Texture2D Badge(int slot)=>badges[slot];
         public int PackWeapons{get;private set;}
         Transform hands,support,rocket,burstFX;
@@ -15,7 +15,7 @@ namespace TBC.Preview
         float lift,sideKick,sprintOut,flightLeft,burstEnd;
         bool sprinting,launched;
         bool InstallModel(PreviewStage stage,Transform root,int id){
-            if(id==2)return false;
+            if(id==2||id>4)return false;
             string path="Crossfire030/"+(id==1?"Handgun":id==3?"Rifle":"Launcher");
             var mesh=Resources.Load<Mesh>(path);
             var color=Resources.Load<Texture2D>(path+"Base");

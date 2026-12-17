@@ -12,7 +12,7 @@ namespace TBC.Preview.Editor
         const string ScenePath="Assets/Scenes/Build001.unity";
         const string SurveyScenePath="Assets/Scenes/Build033PortHuron.unity";
         const string EdisonScenePath="Assets/Scenes/Build003Edison.unity";
-        [MenuItem("TBC Tools/Open Build 034 - Riverfront",priority=0)]
+        [MenuItem("TBC Tools/Open Build 035 - Cinematic",priority=0)]
         public static void OpenSurvey(){
             if(EditorApplication.isPlayingOrWillChangePlaymode||!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             PortAssetSetup.Prepare();
@@ -64,19 +64,19 @@ namespace TBC.Preview.Editor
             if(!MobileHandoff.Preflight())return false;
             if(target==BuildTarget.iOS&&Directory.Exists(output)&&Directory.GetFileSystemEntries(output).Length>0){
                 if(Application.isBatchMode)throw new IOException("Move prior iOS export directory before building: "+output);
-                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build034/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
+                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build035/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
             }
             PortAssetSetup.Prepare();
             // Keep preview identity separate without committing the entire PlayerSettings template.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
-            PlayerSettings.bundleVersion="0.34.0";
+            PlayerSettings.bundleVersion="0.35.0";
             if(target==BuildTarget.Android){
                 EditorUserBuildSettings.buildAppBundle=false;
-                PlayerSettings.Android.bundleVersionCode=34;
+                PlayerSettings.Android.bundleVersionCode=35;
             }
             if(target==BuildTarget.iOS){
-                PlayerSettings.iOS.buildNumber="34";
+                PlayerSettings.iOS.buildNumber="35";
                 PlayerSettings.iOS.sdkVersion=iOSSdkVersion.DeviceSDK;
             }
             AssetDatabase.SaveAssets();

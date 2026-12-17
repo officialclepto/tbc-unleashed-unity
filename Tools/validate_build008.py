@@ -8,7 +8,7 @@ handoff=(root/'Assets/TBC/Editor/MobileHandoff.cs').read_text()
 assert 'Build(BuildTarget.Android,MobileHandoff.AndroidPath)' in editor
 assert 'Build(BuildTarget.iOS,MobileHandoff.IOSPath))MobileHandoff.MarkExport()' in editor
 assert 'new[]{SurveyScenePath,ScenePath,EdisonScenePath}' in editor
-assert 'Builds/Build034/Build034.apk' in handoff and 'Builds/Build034/iOS' in handoff
+assert 'Builds/Build035/Build035.apk' in handoff and 'Builds/Build035/iOS' in handoff
 assert 'System.IO.Compression.CompressionLevel.Fastest' in handoff
 assert 'ZipArchiveMode.Create' in handoff and 'SHA256.Create()' in handoff and 'installedSlots=Installed()' in handoff
 assert 'Application.isMobilePlatform?0:1' in (root/'Assets/TBC/Runtime/CityVisuals.cs').read_text()
@@ -44,3 +44,4 @@ with tempfile.TemporaryDirectory() as folder:
             except ValueError: pass
             else: raise AssertionError(f'Accepted invalid handoff: {name}')
 print('Build 008 static QA: local build paths, asset preflight, workflow guards, Bash syntax, valid/invalid export fixtures OK. Native compilation and signing not tested.')
+

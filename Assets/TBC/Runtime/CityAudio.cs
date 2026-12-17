@@ -5,12 +5,14 @@ namespace TBC.Preview
     // Original generated preview audio, no licensed sound pack or external dependencies.
     public sealed class CityAudio : IDisposable
     {
-        readonly AudioSource engine,fx,rotor,weather;
+        readonly AudioSource engine,fx,rotor,weather,gunFx;
+        readonly System.Random shotPitch=new System.Random(1985);
         readonly AudioClip motor,step,impact,chime,strike,contact,rotorClip,shot,relay,autoShot,heavy,boom,rainClip,release,seat,action;
         float footTime,previousReload;
         public CityAudio(Transform root,Transform car){
             engine=car.gameObject.AddComponent<AudioSource>();engine.playOnAwake=false;engine.loop=true;engine.spatialBlend=.65f;engine.minDistance=2;engine.maxDistance=20;engine.volume=0;
             fx=root.gameObject.AddComponent<AudioSource>();fx.playOnAwake=false;fx.spatialBlend=0;fx.volume=.6f;
+            gunFx=root.gameObject.AddComponent<AudioSource>();gunFx.playOnAwake=false;gunFx.spatialBlend=0;gunFx.volume=.67f;
             motor=Make("Preview engine",1f,(t,i)=>.32f*Mathf.Sin(2*Mathf.PI*42*t)+.18f*Mathf.Sin(2*Mathf.PI*84*t)+.07f*Mathf.Sin(2*Mathf.PI*126*t));
             step=Noise("Footstep",.12f,138,.34f);impact=Noise("Vehicle impact",.19f,251,.65f);
             chime=Make("Reward",.28f,(t,i)=>.28f*(1-t/.28f)*Mathf.Sin(2*Mathf.PI*(t<.12f?620:830)*t));
@@ -74,13 +76,14 @@ namespace TBC.Preview
         public void Weather(float rain,float dt){weather.volume=Mathf.MoveTowards(weather.volume,rain*.35f,dt*.24f);}
         public void ResumeEngine(){if(!engine.isPlaying)engine.Play();}
         public void DistantShot(float range){fx.PlayOneShot(relay,Mathf.Lerp(.22f,.025f,range/52));}
-        public void Shot(int slot=1)=>fx.PlayOneShot(slot==2?relay:slot==3?autoShot:slot==4?heavy:shot,.70f);
+        public void Shot(int slot=1){gunFx.pitch=.94f+(float)shotPitch.NextDouble()*.12f;gunFx.PlayOneShot(slot==2||slot==7?relay:slot==3||slot==6?autoShot:slot==4||slot==5?heavy:shot,.70f);}
         public void Detonate(){fx.PlayOneShot(boom,.87f);fx.PlayOneShot(heavy,.64f);}
         public void Strike()=>fx.PlayOneShot(strike,.5f);
         public void Contact()=>fx.PlayOneShot(contact,.65f);
         public void Crash()=>fx.PlayOneShot(impact,.7f);
         public void Reward()=>fx.PlayOneShot(chime,.45f);
-        public void Dispose(){foreach(var source in new[]{engine,fx,rotor,weather})if(source){source.Stop();UnityEngine.Object.Destroy(source);}
+        public void Dispose(){foreach(var source in new[]{engine,fx,rotor,weather,gunFx})if(source){source.Stop();UnityEngine.Object.Destroy(source);}
             foreach(var clip in new[]{motor,step,impact,chime,strike,contact,rotorClip,shot,relay,autoShot,heavy,boom,rainClip,release,seat,action})if(clip)UnityEngine.Object.Destroy(clip);}
     }
 }
+

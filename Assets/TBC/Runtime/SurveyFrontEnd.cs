@@ -49,7 +49,7 @@ namespace TBC.Preview
             Text(new Rect(r.x+61,r.y+30,r.width-68,22),details,12,Fog,TextAnchor.MiddleLeft,false);
             return hit;
         }
-        public int Draw(Rect r,bool pause,string quality,string climate,string clock,bool auto,bool touch,System.Action changeQuality,System.Action changeWeather,System.Action changeTime,System.Action changeAuto,System.Action changeTouch){
+        public int Draw(Rect r,bool pause,string quality,string climate,string clock,bool auto,bool touch,System.Action changeQuality,System.Action changeWeather,System.Action changeTime,System.Action changeAuto,System.Action changeTouch,bool aimAssist=false,string fireStyle="MANUAL",System.Action toggleAssist=null,System.Action cycleFireStyle=null){
             float x=r.x+32,w=340,cy=r.center.y,y=cy-208;
             if(background)GUI.DrawTexture(r,background,ScaleMode.ScaleAndCrop);
             Paint(r,new Color(.014f,.032f,.054f,pause?.48f:.19f));
@@ -76,6 +76,8 @@ namespace TBC.Preview
                 Text(new Rect(panel.x+20,panel.y+14,350,30),quality.ToUpperInvariant()+"   /   "+(quality=="Performance"?"30 FPS TARGET":"60 FPS TARGET"),16,Mint);
                 string hint=quality=="Performance"?"Lower resolution and simpler lighting for slower phones.":quality=="Quality"?"Full resolution with local reflections where supported. Switch to Balanced if turns start to stutter.":"Reduced resolution with bloom, color grading and surface detail. A good starting point on a newer phone.";
                 Text(new Rect(panel.x+20,panel.y+44,350,84),hint,15,Color.white,TextAnchor.MiddleLeft,false,true);
+                if(toggleAssist!=null&&Button(new Rect(panel.x,panel.y-90,390,38),"AIM ASSIST / "+(aimAssist?"ON":"OFF")))toggleAssist();
+                if(cycleFireStyle!=null&&Button(new Rect(panel.x,panel.y-45,390,38),"FIRE MODE / "+fireStyle))cycleFireStyle();
             }else{
                 if(Button(new Rect(x,y,w,52),pause?"RESUME":"PLAY DOWNTOWN",true))return pause?4:0;
                 Text(new Rect(x,y+66,w,25),"NEW START",12,Fog);
@@ -89,14 +91,14 @@ namespace TBC.Preview
                 Text(new Rect(right+12,top-38,193,28),"QUICK START     /     EVENTS",12,Mint);
                 if(EventCard(new Rect(right,top,380,61),"01","Afterglow","Rain • Huron Ave to Edison Pkwy",Gold))return 5;
                 if(EventCard(new Rect(right,top+70,380,61),"02","Pine Grove","Batting • 10-pitch challenge",Mint))return 6;
-                if(EventCard(new Rect(right,top+140,380,61),"03","Volt Range","45 seconds • Four weapons",Mint))return 7;
+                if(EventCard(new Rect(right,top+140,380,61),"03","Volt Range","45 seconds • Seven weapons",Mint))return 7;
                 if(EventCard(new Rect(right,top+210,380,61),"04","Last Signal","Aircraft drop • 15 rivals • Loot & survive",Gold))return 8;
                 if(EventCard(new Rect(right,top+280,380,61),"05","Blue Water Run","Free drive • Both spans at sunset",Mint))return 9;
                 if(pause)Text(new Rect(right,top+342,388,23),"A new session ends this activity.",12,Color.white);
             }
             Paint(new Rect(0,r.yMax-36,r.width,36),Ink);
             if(icon)GUI.DrawTexture(new Rect(30,r.yMax-31,26,26),icon,ScaleMode.ScaleToFit);
-            Text(new Rect(icon?69:32,r.yMax-36,420,36),(pause?"PAUSED   /   RIVERFRONT":"UNLEASHED     /     034     RIVERFRONT")+"     /     "+artStatus,12,Fog);
+            Text(new Rect(icon?69:32,r.yMax-36,420,36),(pause?"PAUSED   /   CINEMATIC":"UNLEASHED     /     035     CINEMATIC")+"     /     "+artStatus,12,Fog);
             Text(new Rect(r.xMax-434,r.yMax-36,400,36),clock+"      "+climate+"      /      "+quality.ToUpperInvariant(),12,Mint,TextAnchor.MiddleRight);
             return -1;
         }

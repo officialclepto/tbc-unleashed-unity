@@ -3,7 +3,7 @@ namespace TBC.Preview
 {
     public sealed partial class SurveyGear : System.IDisposable
     {
-        readonly Transform model,flash;readonly Transform[] visuals=new Transform[5];
+        readonly Transform model,flash;readonly Transform[] visuals=new Transform[PortArsenal.Catalog.Length];
         readonly PreviewAvatar avatar;readonly Transform player;readonly Camera camera;
         PortArsenal state;readonly PortArsenal freeRoam;
         readonly ShotTrail effects;
@@ -11,6 +11,27 @@ namespace TBC.Preview
         readonly System.Random rng=new System.Random(720);
         readonly Material shell,steel,accent,grip;
         float flashUntil,recoil,draw,walk,travel,aim,recoilVelocity;
+        bool crouch,slide;
+        float sprintRelease;
+        public bool Assist=>PlayerPrefs.GetInt("TBC.Combat.Assist",Application.isMobilePlatform?1:0)==1;
+        public int FireStyle=>Mathf.Clamp(PlayerPrefs.GetInt("TBC.Combat.FireStyle",0),0,2);
+        public string FireStyleName=>FireStyle==0?"MANUAL":FireStyle==1?"HIP → ADS":"AUTO ON TARGET";
+        public void ToggleAssist(){PlayerPrefs.SetInt("TBC.Combat.Assist",Assist?0:1);PlayerPrefs.Save();}
+        public void CycleFireStyle(){PlayerPrefs.SetInt("TBC.Combat.FireStyle",(FireStyle+1)%3);PlayerPrefs.Save();}
+        public bool HeadHit{get;private set;}
+        public int DamageFor(RaycastHit hit){return hit.collider?state.DamageAt(Vector3.Distance(player.position,hit.point),HeadHit):state.Current.Damage;}
+        public float MoveScalar=>Mathf.Lerp(1,.56f,aim)*(crouch?.65f:1);
+        public void Stance(bool crouched,bool sliding){crouch=crouched;slide=sliding;}
+        public bool AimOnTarget(Transform target){
+            if(!target||!Trace(camera.transform.position,camera.transform.position+camera.transform.forward*state.Current.Range,out var h))return false;
+            return h.transform==target||h.transform.IsChildOf(target);
+        }
+        public bool TargetInView(Transform candidate){
+            if(!candidate)return false;
+            var delta=candidate.position+Vector3.up*1.28f-camera.transform.position;
+            if(delta.sqrMagnitude>state.Current.Range*state.Current.Range||Vector3.Dot(delta.normalized,camera.transform.forward)<.9978f)return false;
+            return Trace(camera.transform.position,candidate.position+Vector3.up*1.28f,out var h)&&(h.transform==candidate||h.transform.IsChildOf(candidate));
+        }
         public int Selected=>state.Slot;
         public int Available=>state.Count;
         public bool Armed=>Selected!=0;
@@ -18,12 +39,12 @@ namespace TBC.Preview
         public float ReloadPhase=>state.ReloadProgress;
         public float Aim=>aim;
         public float Kick=>recoil;
-        public float Spread=>(state.Current.Spread+state.Bloom*1.38f+travel*.61f)*Mathf.Lerp(1,Selected==3?.075f:.17f,aim);
+        public float Spread=>(state.Current.Spread+state.Bloom*1.55f+travel*state.Current.MovePenalty+(slide?1.8f:0)+sprintOut*.85f)*(crouch?.78f:1)*Mathf.Lerp(1,.16f,aim);
         public float FieldOfView=>Mathf.Lerp(64,state.FocusFov,Mathf.SmoothStep(0,1,aim));
-        public bool Scoped=>Selected==3&&aim>.89f&&!Reloading;
+        public bool Scoped=>Selected==6&&aim>.95f&&!Reloading;
         public float Lift=>lift;
         public float SideKick=>sideKick;
-        public bool TriggerReady=>!sprinting&&sprintOut<=.001f;
+        public bool TriggerReady=>!sprinting&&sprintRelease<=.001f;
         public int Damage=>state.Current.Damage;
         public string Label=>state.Current.Name;
         public string Mode=>state.Current.Mode;
@@ -38,9 +59,10 @@ namespace TBC.Preview
             if(active)state.Restock();
         }
         public void Cycle()=>Select((Selected+1)%state.Count);
-        public void Holster(){state.Cancel();aim=recoil=recoilVelocity=lift=sideKick=sprintOut=0;sprinting=false;flashUntil=0;ClearRocket();ClearCases();}
+        public void Holster(){state.Cancel();sprintRelease=0;crouch=slide=false;aim=recoil=recoilVelocity=lift=sideKick=sprintOut=0;sprinting=false;flashUntil=0;ClearRocket();ClearCases();}
         public SurveyGear(PreviewStage s,Transform player,PreviewAvatar avatar,Camera camera){
             this.player=player;this.avatar=avatar;this.camera=camera;
+            CombatTuning.Load();
             freeRoam=state=new PortArsenal(PlayerPrefs.GetInt("TBC.Survey.Carbine",0)!=0);
             model=s.Group("Hand socket",Vector3.zero,player);effects=new ShotTrail(s);
             shell=Finish(s,new Color(.115f,.145f,.18f),.72f,.52f);
@@ -61,7 +83,7 @@ namespace TBC.Preview
         }
         Transform Build(PreviewStage s,int id){
             var root=s.Group(PortArsenal.Catalog[id].Name,Vector3.zero,model);
-            if(InstallModel(s,root,id))return root;
+            if(InstallLocalModel(s,root,id)||InstallModel(s,root,id))return root;
             var prefab=Resources.Load<GameObject>(id==1?"Gear/Sidearm":id==2?"Gear/Relay":id==4?"Gear/Launcher":"Gear/Carbine");
             if(prefab){
                 var obj=Object.Instantiate(prefab,root,false);
@@ -101,14 +123,16 @@ namespace TBC.Preview
         }
         public string Purchase(CityProgress progress){
             if(state.Carbine)return Refill(progress);
-            if(!progress.Spend(220))return "Breakwater and Atlas cost $220 together.";
-            state.Unlock();PlayerPrefs.SetInt("TBC.Survey.Carbine",1);PlayerPrefs.Save();return "Breakwater and Atlas unlocked.";
+            if(!progress.Spend(220))return "Full Volt armory access costs $220.";
+            state.Unlock();PlayerPrefs.SetInt("TBC.Survey.Carbine",1);PlayerPrefs.Save();return "Volt armory unlocked: rifle, heavy, scatter, marksman and compact.";
         }
         public string Refill(CityProgress progress){
             if(!progress.Spend(30))return "A refill costs $30.";
             state.Restock();return "Supplies restocked.";
         }
         public bool CopyEventRifle(Transform rig){
+            var local=Resources.Load<GameObject>("Combat035/Prefabs/Slot3");
+            if(local){var item=Object.Instantiate(local,rig,false);foreach(var c in item.GetComponentsInChildren<Collider>(true))c.enabled=false;return true;}
             if(!finishes[3])return false;
             var source=visuals[3].GetComponent<MeshFilter>();if(!source||!source.sharedMesh)return false;
             rig.gameObject.AddComponent<MeshFilter>().sharedMesh=source.sharedMesh;
@@ -117,14 +141,17 @@ namespace TBC.Preview
         public void Scavenge(){if(state!=freeRoam)state.Scavenge();}
         public bool Reload()=>state.Reload();
         public void Tick(float dt,bool focus,float movement,bool run=false){
-            sprinting=Armed&&run&&!focus&&movement>.1f&&!Reloading;
+            bool wasSprinting=sprinting;
+            sprinting=Armed&&run&&!focus&&movement>.1f&&!Reloading&&!crouch&&!slide;
+            if(wasSprinting&&!sprinting)sprintRelease=state.Current.SprintDelay;
+            sprintRelease=Mathf.Max(0,sprintRelease-dt);
             sprintOut=Mathf.MoveTowards(sprintOut,sprinting?1:0,dt*(sprinting?7:9));
             lift=Mathf.Lerp(lift,0,1-Mathf.Exp(-dt*8.4f));
             sideKick=Mathf.Lerp(sideKick,0,1-Mathf.Exp(-dt*12));
             effects.Tick();StepCases(dt);state.Advance(dt);
             travel=Mathf.Clamp01(movement);walk+=dt*(3+travel*9);
             draw=Mathf.MoveTowards(draw,0,dt*5);recoil=Mathf.SmoothDamp(recoil,0,ref recoilVelocity,.095f,100,dt);
-            aim=Mathf.MoveTowards(aim,Armed&&focus&&!Reloading?1:0,dt/state.FocusTime);
+            aim=Mathf.MoveTowards(aim,Armed&&focus&&!Reloading?1:0,dt/Mathf.Max(.05f,state.FocusTime));
         }
         // Exclude only the firing actor and its equipped model, so the player's parked coupe also stops shots.
         bool Trace(Vector3 from,Vector3 to,out RaycastHit hit){
@@ -139,27 +166,36 @@ namespace TBC.Preview
             }
             return nearest<float.MaxValue;
         }
-        public bool Fire(bool press,bool hold,out RaycastHit contact){
-            contact=default;
+        public bool Fire(bool press,bool hold,out RaycastHit contact,Transform softTarget=null){
+            contact=default;HeadHit=false;
             float cone=Spread;
             if(!TriggerReady||Selected==4&&launched||!state.TryShot(press,hold))return false;
             var view=camera.transform;
             float theta=(float)rng.NextDouble()*Mathf.PI*2;
             float radius=Mathf.Sqrt((float)rng.NextDouble())*Mathf.Tan(cone*Mathf.Deg2Rad);
             var dir=(view.forward+radius*(Mathf.Cos(theta)*view.right+Mathf.Sin(theta)*view.up)).normalized;
-            var goal=view.position+dir*72;
+            // Optional soft game assist pulls only toward a visible actor near the camera center.
+            if(Assist&&aim>.45f&&TargetInView(softTarget)){
+                var assist=(softTarget.position+Vector3.up*1.30f-view.position).normalized;
+                dir=Vector3.Slerp(dir,assist,.12f*aim).normalized;
+            }
+            var goal=view.position+dir*state.Current.Range;
             if(Trace(view.position,goal,out var center))goal=center.point;
             var chest=player.position+Vector3.up*1.32f;
             Vector3 muzzle=flash.position;
             if(Trace(chest,muzzle,out var obstruction)){contact=obstruction;muzzle=chest;}
             else if(Trace(muzzle,goal+(goal-muzzle).normalized*.045f,out var actual))contact=actual;
             Vector3 end=contact.collider?contact.point:goal;
+            if(contact.collider is CharacterController body){
+                float normalized=(body.transform.InverseTransformPoint(contact.point).y-(body.center.y-body.height*.5f))/Mathf.Max(.1f,body.height);
+                HeadHit=normalized>.81f;
+            }
             if(Selected==4)Launch(muzzle,end);
             else {effects.Draw(muzzle,end,contact.collider!=null);if(!Scoped)Eject();}
             lift=Mathf.Min(6,lift+state.Impulse*(1-.25f*aim));
             sideKick=Mathf.Clamp(sideKick+((float)rng.NextDouble()-.48f)*state.Impulse*.85f,-2,2);
             recoil=Mathf.Min(1,recoil+.88f);recoilVelocity=0;flashUntil=Time.time+.048f;
-            flash.gameObject.SetActive(!Scoped);return true;
+            flash.gameObject.SetActive(!Scoped);avatar.CombatShot(Selected);return true;
         }
         public void Show(bool active,bool first=false){
             bool visible=active&&Armed;
@@ -190,7 +226,8 @@ namespace TBC.Preview
             }
             for(int i=1;i<visuals.Length;i++)if(visuals[i].gameObject.activeSelf!=(Selected==i&&!Scoped))visuals[i].gameObject.SetActive(Selected==i&&!Scoped);
             flash.localPosition=new Vector3(0,Selected==4?.101f:Selected==2?.055f:.08f,
-                Selected==1?.197f:Selected==2?.346f:Selected==4?.395f:.516f);
+                Selected==1?.197f:Selected==2?.346f:Selected==4?.395f:Selected==5?.62f:Selected==6?.79f:Selected==7?.35f:.516f);
+            if(localMuzzles[Selected]!=null)flash.position=localMuzzles[Selected].position;
             flash.gameObject.SetActive(!Scoped&&Time.time<flashUntil);
         }
         public void Dispose(){

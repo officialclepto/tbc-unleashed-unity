@@ -9,6 +9,10 @@ namespace TBC.Preview
         public readonly Transform Root;
         readonly Transform visual,leftArm,rightArm,leftElbow,rightElbow,leftLeg,rightLeg,leftKnee,rightKnee,torso;
         readonly Animator animator;
+        readonly CombatMotion combat;
+        public void CombatState(float dt,bool armed,int slot,Vector2 input,float speed,bool sprint,bool crouch,bool air)=>combat?.Tick(dt,armed,slot,input,speed,sprint,crouch,air);
+        public void CombatShot(int slot)=>combat?.Shot(slot);
+        public void ReleaseCombat()=>combat?.Dispose();
         Transform weaponHand;
         public Vector3 WeaponHandPosition=>weaponHand?weaponHand.position:Root.TransformPoint(new Vector3(.27f,1.06f,.31f));
         readonly Animation legacy;
@@ -35,6 +39,7 @@ namespace TBC.Preview
                 foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;
                 if(resource=="Characters/Clepto")street=new StreetMotion(prefab,model.transform,Root);
                 animator=model.GetComponentInChildren<Animator>();
+                if(resource=="Characters/Clepto")combat=new CombatMotion(animator);
                 if(animator&&animator.isHuman&&animator.avatar&&animator.avatar.isValid)weaponHand=animator.GetBoneTransform(HumanBodyBones.RightHand);
                 if(!weaponHand)foreach(var bone in model.GetComponentsInChildren<Transform>(true)){string n=bone.name.ToLowerInvariant().Replace("_","").Replace(" ","");if(n.EndsWith("righthand")||n.EndsWith("handr")){weaponHand=bone;break;}}
                 if(animator&&animator.runtimeAnimatorController){
@@ -139,11 +144,13 @@ namespace TBC.Preview
             visual.localRotation=Quaternion.Slerp(visual.localRotation,knocked?Quaternion.Euler(0,0,84):Quaternion.identity,delta*7);
         }
         public void FitWeapon(Quaternion view,int slot,float reload,float raise,float kick){
-            proceduralStrike?.FitGrip(view,slot,reload,raise,kick);
+            if(combat==null||!combat.Active)proceduralStrike?.FitGrip(view,slot,reload,raise,kick);
         }
         public void LatePose(){
             proceduralStrike?.RestoreGrip();
-            street?.Restore();proceduralWalk?.Apply();proceduralStrike?.Apply();street?.Apply(motionMove,motionPhase);
+            street?.Restore();
+            if(combat!=null&&combat.Active)return;
+            proceduralWalk?.Apply();proceduralStrike?.Apply();street?.Apply(motionMove,motionPhase);
         }
         void SetFloat(string name,float value){if(floats.TryGetValue(name,out int id))animator.SetFloat(id,value);}
         void SetBool(string name,bool value){if(bools.TryGetValue(name,out int id))animator.SetBool(id,value);}

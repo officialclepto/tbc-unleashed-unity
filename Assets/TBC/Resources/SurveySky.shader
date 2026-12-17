@@ -42,9 +42,13 @@ Shader "TBC/SurveySky"
                 float opacity=smoothstep(threshold,threshold+.16,clouds)*smoothstep(0,.20,d.y)*saturate(.35+_Cloud*1.5);
                 float3 cloudColor=lerp(float3(.12,.15,.21),lerp(float3(.38,.43,.50),_SunColor.rgb*.83,nearSun*.53),_Day);
                 float lightEdge=smoothstep(threshold+.03,threshold+.23,clouds);
+                float2 sunward=normalize(s.xz+float2(.001,.001))*.12;
+                float shadowNoise=noise(uv+sunward)*.54+noise((uv+sunward)*2.02)*.26+noise((uv+sunward)*4.05)*.13;
+                float silver=saturate((clouds-shadowNoise)*4);
+                cloudColor*=lerp(.70,1.15,saturate(shadowNoise*1.7));
                 float3 lit=lerp(float3(.68,.74,.81),_SunColor.rgb,nearSun*.75);
                 cloudColor=lerp(cloudColor,lit*_Day,lightEdge*.66);
-                sky=lerp(sky,cloudColor,opacity*.94);
+                sky=lerp(sky,cloudColor+lit*silver*.32*_Day,opacity*.94);
                 return float4(sky,1);
             }
             ENDCG

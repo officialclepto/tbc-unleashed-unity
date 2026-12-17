@@ -1,3 +1,10 @@
+## 035 · Cinematic (source preview)
+
+- Native URP quality changes: shadow cascades and reach, HDR/post processing, surface microdetail and real bounded moving grass geometry. No claim of finished photorealism.
+- Seven configurable fictional gun slots plus fists; data-driven range/damage/cadence, recoil/ADS, stance & movement spread, optional assist and fire modes, hit feedback. Revised shop and battle-royale loot.
+- Owner-local weapon/animation importer, Humanoid motion layer with fallback for incomplete/invalid clips; no binary packs redistributed.
+- Separate Build035 iOS and Android paths; test instructions in BUILD035_TEST.md. Unity/device validation pending.
+
 ## 034 · Riverfront Reborn (source preview)
 
 - Photo-inspired original procedural architecture, longer waterfront promenade, ballfield and ten-pitch batting activity, hotel restaurant, bronze-style Edison fallback, richer brick façade ornament, glass-tower medical and civic booking exterior. Source street graph unchanged.

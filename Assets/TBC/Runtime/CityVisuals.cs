@@ -9,6 +9,7 @@ namespace TBC.Preview
     {
         readonly Light sun;readonly Camera camera;readonly bool edison;readonly bool survey;
         readonly Material previousSky,sky;readonly UniversalRenderPipelineAsset pipeline;readonly float previousScale;
+        readonly float previousShadowDistance;readonly int previousCascades,previousMsaa;readonly bool previousHdr;readonly float previousQualityShadow;
         readonly VolumeProfile postProfile;readonly Volume volume;readonly ColorAdjustments grading;readonly Bloom bloom;readonly Vignette vignette;readonly UniversalAdditionalCameraData cameraData;
         int quality=1,weather;bool night;float hour=8.2f,cloud=.08f,wet,snow,nextEnvironment;
         public Color SkyColor{get;private set;}=new Color(.28f,.48f,.71f);
@@ -19,6 +20,7 @@ namespace TBC.Preview
         public bool AllowAuxiliaryLights=>quality>0;
         public CityVisuals(Light sun,Camera camera,bool edison,bool survey=false){
             this.sun=sun;this.camera=camera;this.edison=edison;this.survey=survey;previousSky=RenderSettings.skybox;pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;previousScale=pipeline?pipeline.renderScale:1;
+            previousShadowDistance=pipeline?pipeline.shadowDistance:50;previousCascades=pipeline?pipeline.shadowCascadeCount:1;previousMsaa=pipeline?pipeline.msaaSampleCount:1;previousHdr=pipeline&&pipeline.supportsHDR;previousQualityShadow=QualitySettings.shadowDistance;
             var shader=survey?Resources.Load<Shader>("SurveySky"):null;if(!shader||!shader.isSupported)shader=Shader.Find("Skybox/Procedural");
             if(shader){sky=new Material(shader){name="Runtime TBC sky"};RenderSettings.skybox=sky;}
             cameraData=camera.GetUniversalAdditionalCameraData();
@@ -34,11 +36,19 @@ namespace TBC.Preview
         public void SetWeather(int value){weather=value;Apply();}
         void Apply(){
             Application.targetFrameRate=quality==0?30:60;
-            if(survey&&pipeline)pipeline.renderScale=quality==0?.70f:quality==1?.88f:1f;
+            if(survey&&pipeline){
+                pipeline.renderScale=quality==0?.75f:quality==1?.90f:1f;
+                pipeline.shadowDistance=quality==0?0:quality==1?58:115;
+                pipeline.shadowCascadeCount=quality==2?4:quality==1?2:1;
+                pipeline.msaaSampleCount=quality==0?1:2;
+                pipeline.supportsHDR=quality>0;
+            }
+            camera.allowHDR=quality>0;camera.allowMSAA=quality>0;
+            if(survey){QualitySettings.shadowDistance=quality==0?0:quality==1?58:115;}
             cameraData.renderPostProcessing=quality>0;
             cameraData.antialiasing=quality==0?AntialiasingMode.None:AntialiasingMode.FastApproximateAntialiasing;
             volume.enabled=quality>0;grading.postExposure.Override(night?.08f:-.14f);grading.contrast.Override(survey?14f:9f);grading.saturation.Override(survey?-3f:-6f);
-            bloom.active=quality>0;bloom.threshold.Override(.95f);bloom.intensity.Override(night?.32f:.13f);
+            bloom.active=quality>0;bloom.threshold.Override(1.08f);bloom.intensity.Override(night?.37f:.17f);
             vignette.intensity.Override(.12f);vignette.smoothness.Override(.42f);
             var fog=night?new Color(.075f,.115f,.21f):new Color(.58f,.69f,.77f);
             if(weather!=0)fog=Color.Lerp(fog,night?new Color(.12f,.17f,.24f):new Color(.49f,.56f,.60f),.65f);
@@ -112,15 +122,19 @@ namespace TBC.Preview
                     if(sky.HasProperty("_Exposure"))sky.SetFloat("_Exposure",Mathf.Lerp(.23f,1.05f,day));
                 }
             }
-            grading.postExposure.Override(Mathf.Lerp(.68f,.10f,day));grading.contrast.Override(11);grading.saturation.Override(6-cloud*12);
-            bloom.intensity.Override(Mathf.Lerp(.42f,.14f,day));
+            grading.postExposure.Override(Mathf.Lerp(.46f,.10f,day));grading.contrast.Override(15);grading.saturation.Override(8-cloud*12);
+            bloom.intensity.Override(Mathf.Lerp(.42f,.18f,day));
             // Throttle actual environment refresh to quality desktop only, not every frame or phone GPU.
             if(quality==2&&!Application.isMobilePlatform&&Time.unscaledTime>=nextEnvironment){
                 nextEnvironment=Time.unscaledTime+18f;DynamicGI.UpdateEnvironment();
             }
         }
         public void Dispose(){
-            if(survey&&pipeline)pipeline.renderScale=previousScale;
+            if(survey&&pipeline){
+                pipeline.renderScale=previousScale;pipeline.shadowDistance=previousShadowDistance;
+                pipeline.shadowCascadeCount=previousCascades;pipeline.msaaSampleCount=previousMsaa;pipeline.supportsHDR=previousHdr;
+            }
+            if(survey)QualitySettings.shadowDistance=previousQualityShadow;
             if(volume)volume.sharedProfile=null;
             if(postProfile){foreach(var component in postProfile.components)if(component)UnityEngine.Object.Destroy(component);UnityEngine.Object.Destroy(postProfile);}
             if(sky){if(RenderSettings.skybox==sky)RenderSettings.skybox=previousSky;UnityEngine.Object.Destroy(sky);}

@@ -150,6 +150,16 @@ namespace TBC.Preview
             }
             if(hit)Report(actor.position);return hit;
         }
+        public Transform AimCandidate(Camera cam,SurveyGear gear){
+            Transform best=null;float bestDot=.9978f;
+            foreach(var r in residents){
+                if(!r.active||r.health<=0||r==sparring)continue;
+                var toward=r.root.position+Vector3.up*1.28f-cam.transform.position;
+                float dot=Vector3.Dot(toward.normalized,cam.transform.forward);
+                if(dot>bestDot&&gear.TargetInView(r.root)){bestDot=dot;best=r.root;}
+            }
+            return best;
+        }
         public float TouchDrag(Camera cam){
             // Slow the drag near a visible subject. Never pull the view onto a hidden target.
             var t=cam.transform;

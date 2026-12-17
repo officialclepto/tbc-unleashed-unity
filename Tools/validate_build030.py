@@ -15,14 +15,14 @@ assert '2L*1024*1024*1024' in read('Assets/TBC/Editor/MobileHandoff.cs')
 controls=read('Assets/TBC/Runtime/PreviewControls.cs')
 ui=read('Assets/TBC/Runtime/PortInterface.cs')
 assert 'i==4&&SurveyTheme&&Armed' in controls
-step,width,height=map(int,re.search(r'card=new Rect\(x\+i\*(\d+),y,(\d+),(\d+)\)',ui).groups())
-assert step>width and height<187
+step,width,height=map(int,re.search(r'card=new Rect\(x\+\(i%4\)\*(\d+),y\+\(i/4\)\*172,(\d+),(\d+)\)',ui).groups())
+assert step>width and height<172
 # Safe-area landscape and tablet cases. Optic center follows the camera even on asymmetrical screens.
 for w,h,left,right,top,bottom in [(960,500,0,0,0,0),(1280,720,0,0,0,0),(2796,1290,126,50,0,62),(2400,1080,0,70,0,32),(2048,1536,0,0,0,48)]:
     scale=max(.35,min((w-left-right)/960,(h-top-bottom)/500))
     sx,sy=(w-left-right)/scale,(h-top-bottom)/scale
-    x,y=sx/2-440,sy/2-110
-    assert 0<=x and x+4*step+width<=sx and 0<=y-36 and y+187+40<=sy
+    x,y=sx/2-352,sy/2-184
+    assert 0<=x and x+3*step+width<=sx and 0<=y-36 and y+349+36<=sy
     radius=min(sy*.91,sx*.6)/2
     cx,cy=(w/2-left)/scale,(h/2-top)/scale
     assert radius<=min(cx,sx-cx,cy,sy-cy)
@@ -66,3 +66,4 @@ if len(sys.argv)==2:
         assert z.testzip() is None
         print('Owner art passed SHA-256, CRC, 10 texture buffers and 57,500 triangle checks.')
 print('Build 030 scene, layout, shader wiring and export fixtures passed. Unity playtest pending.')
+

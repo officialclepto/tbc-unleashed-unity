@@ -46,40 +46,40 @@ namespace TBC.Preview
         void Center(Rect r,string label,int size,Color color)=>front.Text(r,label,size,color,TextAnchor.MiddleCenter);
         void DrawLoadout(Rect safe){
             front.Paint(safe,new Color(.01f,.02f,.04f,.82f));
-            float x=safe.center.x-440,y=safe.center.y-110;
+            float x=safe.center.x-352,y=safe.center.y-184;
             front.Text(new Rect(x,y-36,400,26),"LOADOUT",20,Color.white);
-            front.Text(new Rect(x+588,y-36,292,26),Competitive?"EVENT AMMO":$"${progress.Credits:N0}",15,front.Mint,TextAnchor.MiddleRight);
+            front.Text(new Rect(x+420,y-36,284,26),Competitive?"EVENT AMMO":$"${progress.Credits:N0}",15,front.Mint,TextAnchor.MiddleRight);
             for(int i=0;i<PortArsenal.Catalog.Length;i++){
-                var item=PortArsenal.Catalog[i];var card=new Rect(x+i*178,y,168,166);
+                var item=PortArsenal.Catalog[i];var card=new Rect(x+(i%4)*178,y+(i/4)*172,168,166);float cardY=card.y;
                 bool available=i<gear.Available&&(signalActive?SignalHasKit(i):!Competitive||i>0);
                 bool chosen=gear.Selected==i;
                 bool pressed=front.Hit(card);
                 front.Paint(card,chosen?front.Slate:front.Ink,9);
                 var accent=chosen?front.Gold:available?front.Mint:front.Fog;
-                front.Paint(new Rect(card.x+14,y+11,25,2),accent);
-                front.Text(new Rect(card.x+14,y+14,136,20),"0"+(i+1)+"    "+item.Mode.ToUpperInvariant(),12,accent);
-                front.Text(new Rect(card.x+14,y+33,143,26),item.Name,20,Color.white);
+                front.Paint(new Rect(card.x+14,cardY+11,25,2),accent);
+                front.Text(new Rect(card.x+14,cardY+14,136,20),"0"+(i+1)+"    "+item.Mode.ToUpperInvariant(),12,accent);
+                front.Text(new Rect(card.x+14,cardY+33,143,26),item.Name,20,Color.white);
                 var badge=gear.Badge(i);
                 if(badge){
                     var old=GUI.color;GUI.color=available?Color.white:front.Fog;
-                    GUI.DrawTexture(new Rect(card.x+17,y+60,134,48),badge,ScaleMode.ScaleToFit);GUI.color=old;
+                    GUI.DrawTexture(new Rect(card.x+17,cardY+60,134,48),badge,ScaleMode.ScaleToFit);GUI.color=old;
                 }else if(i==0){
-                    for(int k=0;k<4;k++)front.Paint(new Rect(card.x+57+k*13,y+70-Mathf.Sin(k)*4,11,17),accent,4);
-                    front.Paint(new Rect(card.x+58,y+88,48,13),accent,5);
-                    front.Paint(new Rect(card.x+47,y+82,10,14),accent,5);
+                    for(int k=0;k<4;k++)front.Paint(new Rect(card.x+57+k*13,cardY+70-Mathf.Sin(k)*4,11,17),accent,4);
+                    front.Paint(new Rect(card.x+58,cardY+88,48,13),accent,5);
+                    front.Paint(new Rect(card.x+47,cardY+82,10,14),accent,5);
                 }else{
-                    front.Paint(new Rect(card.x+31,y+72,88,14),accent,3);
-                    front.Paint(new Rect(card.x+65,y+66,26,6),accent,2);
-                    front.Paint(new Rect(card.x+118,y+75,19,6),accent,2);
-                    front.Paint(new Rect(card.x+62,y+85,10,15),accent,2);
-                    front.Paint(new Rect(card.x+81,y+85,12,17),accent,2);
+                    front.Paint(new Rect(card.x+31,cardY+72,88,14),accent,3);
+                    front.Paint(new Rect(card.x+65,cardY+66,26,6),accent,2);
+                    front.Paint(new Rect(card.x+118,cardY+75,19,6),accent,2);
+                    front.Paint(new Rect(card.x+62,cardY+85,10,15),accent,2);
+                    front.Paint(new Rect(card.x+81,cardY+85,12,17),accent,2);
                 }
-                front.Text(new Rect(card.x+14,y+106,142,22),i==0?"Guard and counter":item.Capacity+(item.Capacity==1?" round   /   ":" rounds   /   ")+item.Reload.ToString("0.0")+" s",13,front.Fog,TextAnchor.MiddleLeft,false);
-                front.Paint(new Rect(card.x+10,y+131,148,1),new Color(1,1,1,.17f));
-                Center(new Rect(card.x,y+133,168,27),chosen?"EQUIPPED":available?"EQUIP":signalActive?"FIND LOOT":i==0?"CITY ONLY":"VOLT   $220",13,accent);
+                front.Text(new Rect(card.x+14,cardY+106,142,22),i==0?"Guard and counter":item.Capacity+(item.Capacity==1?" round   /   ":" rounds   /   ")+item.Reload.ToString("0.0")+" s",13,front.Fog,TextAnchor.MiddleLeft,false);
+                front.Paint(new Rect(card.x+10,cardY+131,148,1),new Color(1,1,1,.17f));
+                Center(new Rect(card.x,cardY+133,168,27),chosen?"EQUIPPED":available?"EQUIP":signalActive?"FIND LOOT":i==0?"CITY ONLY":"VOLT   $220",13,accent);
                 if(pressed&&available){Equip(i);loadout=false;}
             }
-            if(front.Button(new Rect(x+352,y+187,176,40),"BACK"))loadout=false;
+            if(front.Button(new Rect(x+264,y+349,176,36),"BACK"))loadout=false;
         }
         void RangeResults(Rect safe){
             front.Paint(safe,new Color(.01f,.03f,.05f,.83f));float x=safe.center.x-214,y=safe.center.y-125;
@@ -208,9 +208,10 @@ namespace TBC.Preview
                     float angle=i*Mathf.PI*.5f;var d=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
                     if(!gear.Reloading&&!gear.Scoped){Line(c+d*(radius-1),c+d*(radius+8),4,ink);Line(c+d*radius,c+d*(radius+7),1.8f,white);}
                     var diagonal=new Vector2(d.x-d.y,d.x+d.y);
-                    if(Time.time<hitUntil)Line(c+diagonal*5,c+diagonal*11,2.8f,downHit?red:amber);
+                    if(Time.time<hitUntil)Line(c+diagonal*5,c+diagonal*11,2.8f,downHit?red:headHit?amber:white);
                 }
                 if(!gear.Scoped)Marker(c,3,white);
+                if(Time.time<hitUntil&&headHit)Center(new Rect(c.x-65,c.y+27,130,19),downHit?"ELIMINATED":"CRITICAL",12,downHit?red:amber);
             }
             if(lastToast!=message){lastToast=message;toastUntil=Time.time+3.6f;}
             if(Time.time<toastUntil){

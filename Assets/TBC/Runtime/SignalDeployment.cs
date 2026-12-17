@@ -51,8 +51,8 @@ namespace TBC.Preview
             for(int i=0;i<starts.Count;i++){
                 var at=starts[i]+Vector3.up*.14f;
                 // Displace from the sampled junction, but keep the pickup on dry walkable ground.
-                SpawnSupply(at,1+i%3);
-                if(i%2==0)SpawnSupply(at+Vector3.right*1.1f,5);
+                SpawnSupply(at,1+i%(PortArsenal.Catalog.Length-1));
+                if(i%2==0)SpawnSupply(at+Vector3.right*1.1f,-1);
                 TrySupplyHut(starts[i],i);
             }
             transport.gameObject.SetActive(true);transport.SetPositionAndRotation(TransportAt(0),Quaternion.Euler(0,90,0));
@@ -74,14 +74,14 @@ namespace TBC.Preview
                 stage.Box("Rear wall",new Vector3(0,1.35f,2.1f),new Vector3(4.3f,2.7f,.18f),wall,true,r);
                 stage.Box("Roof",new Vector3(0,2.85f,0),new Vector3(4.5f,.18f,4.5f),new Color(.16f,.21f,.23f),true,r);
                 stage.Sign("SUPPLIES",new Vector3(0,2.55f,-2.17f),Vector3.zero,.5f,Color.white,r);
-                SpawnSupply(p+Vector3.up*.13f,index%4==0?3:2);SpawnSupply(p+Vector3.right*1.2f+Vector3.up*.13f,5);return;
+                SpawnSupply(p+Vector3.up*.13f,1+(index+3)%(PortArsenal.Catalog.Length-1));SpawnSupply(p+Vector3.right*1.2f+Vector3.up*.13f,-1);return;
             }
         }
         void SpawnSupply(Vector3 pos,int kit){
             if(roads.InWater(pos)||roads.Unsafe(pos))return;
             var r=stage.Group("Signal supply cache",pos,signalRoot);
-            var tint=kit==5?new Color(.16f,.65f,.77f):new Color(.75f,.56f,.20f);
-            stage.Box(kit==5?"Armor case":"Equipment case",new Vector3(0,.16f,0),new Vector3(.62f,.30f,.42f),tint,false,r);
+            var tint=kit==-1?new Color(.16f,.65f,.77f):new Color(.75f,.56f,.20f);
+            stage.Box(kit==-1?"Armor case":"Equipment case",new Vector3(0,.16f,0),new Vector3(.62f,.30f,.42f),tint,false,r);
             stage.Box("Case band",new Vector3(0,.32f,0),new Vector3(.12f,.025f,.43f),new Color(.09f,.13f,.16f),false,r);
             stage.Part("Pickup beacon",PrimitiveType.Cylinder,new Vector3(0,.7f,0),new Vector3(.065f,.6f,.065f),tint,false,r);
             supplies.Add(new SignalSupply{root=r,kit=kit});
@@ -130,11 +130,11 @@ namespace TBC.Preview
             foreach(var supply in supplies){
                 if(supply.taken||!supply.root||Vector3.Distance(player.position,supply.root.position)>2.0f)continue;
                 supply.taken=true;supply.root.gameObject.SetActive(false);
-                if(supply.kit==5){signalArmor=Mathf.Min(100,signalArmor+50);signalNotice="ARMOR   /   "+signalArmor.ToString("0");}
+                if(supply.kit==-1){signalArmor=Mathf.Min(100,signalArmor+50);signalNotice="ARMOR   /   "+signalArmor.ToString("0");}
                 else{
                     lootMask|=1<<supply.kit;
                     if(!gear.Armed)Equip(supply.kit);else gear.Scavenge();
-                    signalNotice="EQUIPMENT RECOVERED   /   "+gear.Label.ToUpperInvariant();
+                    signalNotice="EQUIPMENT RECOVERED   /   "+PortArsenal.Catalog[supply.kit].Name.ToUpperInvariant();
                 }
                 signalNoticeUntil=Time.time+2;
             }

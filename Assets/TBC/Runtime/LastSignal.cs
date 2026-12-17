@@ -163,7 +163,7 @@ namespace TBC.Preview
             if(signalDone||r.hp<=0||amount<=0)return;
             r.hp=Mathf.Max(0,r.hp-amount);
             if(credit){
-                hitUntil=Time.time+.2f;downHit=r.hp<=0;audio.Contact();
+                hitUntil=Time.time+.2f;downHit=r.hp<=0;headHit=gear.HeadHit;audio.Contact();
                 r.stagger=.16f;
             }
             if(r.hp>0)return;
@@ -177,7 +177,7 @@ namespace TBC.Preview
             foreach(var r in rivals){
                 if(r.hp<=0)continue;
                 bool direct=hit.collider&&(hit.transform==r.root||hit.transform.IsChildOf(r.root));
-                if(!area){if(direct)HurtRival(r,gear.Damage,true);continue;}
+                if(!area){if(direct)HurtRival(r,gear.DamageFor(hit),true);continue;}
                 float d=Vector3.Distance(r.root.position+Vector3.up,point);
                 if(d<5.6f&&(direct||ClearSight(point+Vector3.up*.12f,r.root)))
                     HurtRival(r,Mathf.Lerp(115,12,Mathf.InverseLerp(1,5.6f,d)),true);

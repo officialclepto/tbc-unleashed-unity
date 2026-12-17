@@ -86,7 +86,7 @@ namespace TBC.Preview
                 art.SurveyMaterial("siding",new Color(.68f,.71f,.72f)),
                 art.SurveyMaterial("roof",new Color(.22f,.24f,.26f),.42f),
                 art.SurveyMaterial("glass",new Color(.11f,.21f,.28f),.90f),
-                stage.Paint(new Color(.18f,.22f,.24f)),art.SurveyMaterial("light",new Color(.82f,.68f,.35f)),stage.Paint(new Color(.30f,.23f,.15f)),stage.Paint(new Color(.20f,.36f,.19f)),
+                stage.Paint(new Color(.18f,.22f,.24f)),art.SurveyMaterial("light",new Color(.82f,.68f,.35f)),art.SurveyMaterial("cedar",new Color(.35f,.27f,.18f)),stage.Paint(new Color(.20f,.36f,.19f)),
                 art.SurveyMaterial("siding",new Color(.61f,.70f,.65f)), // 12 sage siding
                 art.SurveyMaterial("siding",new Color(.77f,.69f,.57f)), // 13 warm siding
                 art.SurveyMaterial("brick",new Color(.71f,.57f,.42f)), // 14 sandstone brick
@@ -462,7 +462,7 @@ namespace TBC.Preview
             for(int i=0;i<c.b.Length;i++){
                 var m=c.b[i].Finish("Grouped city mesh "+i);c.b[i]=null;if(!m)continue;
                 meshes.Add(m);var obj=stage.Group("City material batch "+i,Vector3.zero,c.root);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;
-                var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];renderer.shadowCastingMode=i>=4&&i!=9&&i!=20&&!(Application.isMobilePlatform&&(i==10||i==11||i==18||i==19))?ShadowCastingMode.On:ShadowCastingMode.Off;
+                var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];renderer.shadowCastingMode=i>=4&&i!=9&&i!=20&&i!=21?ShadowCastingMode.On:ShadowCastingMode.Off;
                 if(i==4||i==5||i==12||i==13||i==14){var col=obj.gameObject.AddComponent<MeshCollider>();col.sharedMesh=m;}
                 else m.UploadMeshData(true);
             }

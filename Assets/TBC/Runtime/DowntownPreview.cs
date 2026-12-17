@@ -433,7 +433,7 @@ namespace TBC.Preview
         void UpdateRouteMarker(){if(!routeMarker)return;routeMarker.position=route[routeIndex];routeMarker.gameObject.SetActive(driving&&!routeFinished);}
         void MapRect(Rect r,Color c){var old=GUI.color;GUI.color=c;GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;}
         Vector2 MapPoint(Vector3 p,Rect r){
-            if(edison==null){float scale=(r.width-10)/170f;return new Vector2(r.center.x+(p.x-26)*scale,r.center.y-p.z*scale);}
+            if(edison==null){float downtownScale=(r.width-10)/170f;return new Vector2(r.center.x+(p.x-26)*downtownScale,r.center.y-p.z*downtownScale);}
             var b=edison.Bounds;float scale=(r.height-10)/b.size.z;
             return new Vector2(r.center.x+(p.x-b.center.x)*scale,r.center.y-(p.z-b.center.z)*scale);
         }
@@ -455,8 +455,6 @@ namespace TBC.Preview
             }
             var p=MapPoint(driving?vehicle.position:player.position,r);MapRect(new Rect(p.x-3,p.y-3,6,6),Color.white);
             if(!driving){var v=MapPoint(vehicle.position,r);MapRect(new Rect(v.x-3,v.y-3,6,6),new Color(.82f,.16f,.21f));}
-            if(driving){stamina=Mathf.Min(100,stamina+dt*18);walkSound=0;}
-            audio?.Tick(driving,new Vector2(vehicle.linearVelocity.x,vehicle.linearVelocity.z).magnitude,walkSound,throttleReadout,dt);
             if(driving&&!routeFinished){var h=MapPoint(route[routeIndex],r);MapRect(new Rect(h.x-4,h.y-4,8,8),new Color(1,.65f,.2f));}
             GUI.Label(new Rect(r.x+4,r.y+2,32,20),"N  ↑");
             if(driving)GUI.Label(new Rect(r.x-14,r.yMax+2,170,21),routeFinished?"ROUTE COMPLETE":$"CP {routeIndex+1}/{route.Length} • LOOP {completedLoops}");

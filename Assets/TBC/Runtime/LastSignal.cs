@@ -134,7 +134,7 @@ namespace TBC.Preview
         }
         void LateSignal(){
             foreach(var bot in rivals){
-                if(!bot.root.gameObject.activeSelf||!bot.motor.enabled&&bot.hp>0)continue;bot.skin.LatePose();if(bot.hp<=0||!bot.armed)continue;
+                if(!bot.root.gameObject.activeSelf)continue;bot.skin.LatePose();if(bot.hp<=0||!bot.motor.enabled||!bot.armed)continue;
                 float kick=Mathf.Clamp01(1-(Time.time-bot.shotAt)*8);
                 bot.weapon.localRotation=Quaternion.Euler(-kick*6+(bot.target==-2?16:0),0,0);
                 bot.skin.FitWeapon(bot.weapon.rotation,3,0,0,kick);

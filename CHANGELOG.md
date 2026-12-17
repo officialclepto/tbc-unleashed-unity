@@ -141,3 +141,9 @@
 - Royal shared loot and freefall, expanded starting zone; standalone DA GYM and BABY DRIVER.
 - Optional owner-supplied art/model/motion pack and Poplar lighting pass.
 - Mobile handoff bumped to 041; Unity and device validation pending.
+
+## 0.41.1 — Mobile control and camera polish
+- Explicit mobile hotbar touch routing and highlighted contextual vehicle entry.
+- High Chase, Close Chase and Hood driving cameras; defaults to High Chase for free roam and BABY DRIVER.
+- Royal freefall and canopy poses for player/rivals, optional existing landing clip, and fallback rig overlays.
+- Correct iOS version gate and reject stale 041 handoffs. Still requires actual Unity and iPhone tests.

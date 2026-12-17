@@ -58,7 +58,7 @@ namespace TBC.Preview
             var grid=firstNode+heading*new Vector3(1.35f,0,5);
             climate.StartRain();night=climate.Night;
             world.Tick(grid,night,visuals.AllowAuxiliaryLights);traffic.ClearGrid(grid);Physics.SyncTransforms();
-            Stow();motor.enabled=false;player.gameObject.SetActive(false);mode=Mode.Car;
+            Stow();motor.enabled=false;player.gameObject.SetActive(false);mode=Mode.Car;ResetCarView0411();
             car.Reset(grid,heading);lastCrash=-10;car.Root.SetPositionAndRotation(grid+Vector3.up*.75f,heading);
             Physics.SyncTransforms();yaw=heading.eulerAngles.y;pitch=10;
             cam.transform.SetPositionAndRotation(grid+heading*new Vector3(0,2.65f,-6.5f),Quaternion.Euler(pitch,yaw,0));

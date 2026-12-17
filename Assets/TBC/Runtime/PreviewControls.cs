@@ -24,6 +24,7 @@ namespace TBC.Preview
             actions=a;held=new bool[a.Length];pressed=new bool[a.Length];previous=new bool[a.Length];
             found=new bool[a.Length];edge=new bool[a.Length];actionTouches=new int[a.Length];Array.Fill(actionTouches,-1);
         }
+        public Rect ReservedHud0411{get;set;}
         bool flying;public bool Practice{get;set;}public bool NearVehicle{get;set;}public bool NearDoor{get;set;}public bool SprintLock{get;set;}public bool Deploying{get;set;}public bool Armed{get;set;}public bool Locked{get;set;}public bool SurveyTheme{get;set;}
         bool Visible(int i,bool driving){
             if(!SurveyTheme)return flying?i!=4&&i!=7&&i!=8:!driving||(i!=2&&i!=4&&i!=8);
@@ -99,8 +100,8 @@ namespace TBC.Preview
                 if(!t.press.isPressed&&!fresh)continue;
                 int id=t.touchId.ReadValue();Vector2 p=Top(t.position.ReadValue());
                 if(fresh){
-                    bool button=false;
-                    for(int i=0;i<actions.Length;i++)if(Visible(i,driving)&&ButtonRect(i,driving).Contains(p)&&actionTouches[i]<0){actionTouches[i]=id;button=true;edge[i]=true;break;}
+                    bool button=SurveyTheme&&ReservedHud0411.Contains(p);
+                    for(int i=0;!button&&i<actions.Length;i++)if(Visible(i,driving)&&ButtonRect(i,driving).Contains(p)&&actionTouches[i]<0){actionTouches[i]=id;button=true;edge[i]=true;break;}
                     if(SurveyTheme&&!driving&&!flight&&!Practice&&!Deploying&&new Rect(Safe.x+30*Scale,Safe.yMax-210*Scale,140*Scale,30*Scale).Contains(p))button=true;
                     if(!button&&moveId<0&&p.x<Safe.x+Safe.width*.35f&&p.y>Safe.y+Safe.height*.48f){moveId=id;moveOrigin=p;}
                     else if(!button&&lookId<0&&p.y>Safe.y+Safe.height*.19f&&(!SurveyTheme||(p.x<Safe.xMax-49*Scale&&p.y<Safe.yMax-64*Scale))){lookId=id;lookPrevious=p;}
@@ -179,7 +180,7 @@ namespace TBC.Preview
             textStyle.fontSize=Mathf.Max(9,Mathf.RoundToInt(13*s));smallStyle.fontSize=Mathf.Max(8,Mathf.RoundToInt(11*s));
             textStyle.normal.textColor=Color.white;smallStyle.normal.textColor=new Color(.85f,.92f,.96f);
             for(int i=0;i<actions.Length;i++){
-                if(!Visible(i,driving))continue;var r=ButtonRect(i,driving);bool primary=driving?i==2:i==4;
+                if(!Visible(i,driving))continue;var r=ButtonRect(i,driving);bool primary=driving?i==2:i==4||SurveyTheme&&i==0&&NearVehicle&&!Deploying;
                 Color accent=SurveyTheme?(primary?new Color(.19f,.92f,.87f,.98f):new Color(.20f,.87f,.82f,.92f)):primary?new Color(1,.67f,.25f,.95f):new Color(.74f,.86f,.94f,.65f);
                 Paint(r,disc,held[i]?new Color(.63f,.35f,.12f,.94f):SurveyTheme?new Color(.015f,.037f,.060f,.82f):new Color(.035f,.055f,.08f,.68f));
                 Paint(r,ring,accent);GUI.color=Color.white;

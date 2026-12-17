@@ -108,8 +108,8 @@ namespace TBC.Preview
                 var p=Vector3.Lerp(dropOrigins[i],dropTargets[i]+Vector3.up*.17f,Mathf.Clamp01(t));
                 p.y=Mathf.Lerp(dropOrigins[i].y,dropTargets[i].y+.17f,descent);r.root.position=p;
                 var steer=Flat(dropTargets[i]-dropOrigins[i]);if(steer.sqrMagnitude>.1f)r.root.rotation=Quaternion.LookRotation(steer);
-                r.skin.Pose(.1f,.02f,true);
-                if(t>=1){r.motor.enabled=true;r.cooldown=2.2f+Dice()*2;r.weapon.gameObject.SetActive(false);}
+                r.skin.AirPose0411(t<.38f,Vector2.zero,Time.deltaTime);
+                if(t>=1){r.skin.EndAir0411(true);r.motor.enabled=true;r.cooldown=2.2f+Dice()*2;r.weapon.gameObject.SetActive(false);}
             }
         }
         bool TickSignalDeployment(float dt){
@@ -133,11 +133,11 @@ namespace TBC.Preview
                 dropVelocity=Vector3.Lerp(dropVelocity,desired,1-Mathf.Exp(-dt*(free?2.8f:4.6f)));
                 if(Flat(dropVelocity).sqrMagnitude>.5f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(Flat(dropVelocity)),dt*5);
                 canopy.localRotation=Quaternion.Euler(Mathf.Clamp(input.Move.y*12,-12,12),0,-input.Move.x*24);
-                motor.Move(dropVelocity*dt);avatar.Pose(free?.35f:.12f,dt,true);
+                motor.Move(dropVelocity*dt);avatar.AirPose0411(free,input.Move,dt);
                 if(motor.isGrounded||player.position.y<.20f||glideClock>22){
                     var p=player.position;
                     if(roads.Unsafe(p)||roads.InWater(p)||p.y>10){p=roads.Nodes[roads.NearestNode(p)].Position+Vector3.up*.15f;if(roads.Unsafe(p)||roads.InWater(p))p=boardingPoint+Vector3.up*.15f;}
-                    ExitAt(p+Vector3.up*.05f,yaw);canopy.gameObject.SetActive(false);canopy.localRotation=Quaternion.identity;dropPhase=DropPhase.Ground;
+                    ExitAt(p+Vector3.up*.05f,yaw);canopy.gameObject.SetActive(false);canopy.localRotation=Quaternion.identity;dropPhase=DropPhase.Ground;avatar.EndAir0411(true);
                     signalNotice="SCAVENGE GOLD CASES   /   BLUE CASES = ARMOR";signalNoticeUntil=Time.time+5;
                 }
             }
@@ -175,7 +175,7 @@ namespace TBC.Preview
             }
         }
         void StopDeployment(){
-            dropPhase=DropPhase.Ground;if(transport)transport.gameObject.SetActive(false);
+            dropPhase=DropPhase.Ground;avatar?.EndAir0411();if(rivals!=null)foreach(var r in rivals)if(r!=null)r.skin?.EndAir0411();if(transport)transport.gameObject.SetActive(false);
             if(canopy)canopy.gameObject.SetActive(false);if(player)player.gameObject.SetActive(true);
             if(motor&&!motor.enabled)motor.enabled=true;
             if(botCanopies!=null)foreach(var c in botCanopies)if(c)c.gameObject.SetActive(false);

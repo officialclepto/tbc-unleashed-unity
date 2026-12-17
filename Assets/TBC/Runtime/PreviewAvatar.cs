@@ -22,6 +22,34 @@ namespace TBC.Preview
         readonly BodyMotion040 bodyMotion;
         ActorMotion041 motion041;bool gymMotion041,played041,knocked041;float motionDt041;string motionKey041;bool motionLoop041;float motionProgress041=-1;
         public void GymMotion041(bool active){gymMotion041=active;if(!active){motion041?.Clear();played041=false;}}
+        bool air0411,airFree0411;float airBank0411,airDive0411,airTime0411,airBlend0411,landing0411;
+        public void AirPose0411(bool free,Vector2 steering,float dt){
+            Pose(0,dt,false);
+            air0411=true;airFree0411=free;landing0411=0;
+            airTime0411+=dt;airBank0411=Mathf.Lerp(airBank0411,steering.x,1-Mathf.Exp(-dt*5));
+            airDive0411=Mathf.Lerp(airDive0411,steering.y,1-Mathf.Exp(-dt*5));
+            airBlend0411=Mathf.Lerp(airBlend0411,free?1:0,1-Mathf.Exp(-dt*7));
+        }
+        public void EndAir0411(bool landed=false){
+            air0411=false;airBlend0411=airBank0411=airDive0411=airTime0411=0;
+            bodyMotion?.Restore();visual.localRotation=Quaternion.identity;visual.localPosition=Vector3.zero;
+            landing0411=landed?.55f:0;
+        }
+        void RenderAir0411(){
+            float flutter=Mathf.Sin(airTime0411*4.5f)*.07f;
+            var tilt=Quaternion.Euler(airBlend0411*(72+airDive0411*13)+(1-airBlend0411)*6,0,-airBank0411*(airFree0411?25:14)+flutter*18);
+            visual.localRotation=tilt;
+            visual.localPosition=Vector3.up*.91f-tilt*(Vector3.up*.91f);
+            if(imported){bodyMotion?.Air(visual,airFree0411,airBank0411,flutter);return;}
+            if(!torso)return;
+            torso.localRotation=Quaternion.Euler(airFree0411?-7:3,0,0);
+            leftArm.localRotation=Quaternion.Euler(0,0,airFree0411?-82:-148);
+            rightArm.localRotation=Quaternion.Euler(0,0,airFree0411?82:148);
+            leftElbow.localRotation=Quaternion.Euler(-35,0,0);rightElbow.localRotation=Quaternion.Euler(-35,0,0);
+            leftLeg.localRotation=Quaternion.Euler(airFree0411?10:-18,0,-12);
+            rightLeg.localRotation=Quaternion.Euler(airFree0411?10:-18,0,12);
+            leftKnee.localRotation=Quaternion.Euler(35+airBank0411*8,0,0);rightKnee.localRotation=Quaternion.Euler(35-airBank0411*8,0,0);
+        }
         float downBlend,poseHurt,poseKick,restrain; bool restrainOfficer;
         public void React(float amount=1)=>poseHurt=Mathf.Max(poseHurt,amount);
         public void Restraint(float fraction,bool officer=false){restrain=Mathf.Clamp01(fraction);restrainOfficer=officer;}
@@ -117,6 +145,7 @@ namespace TBC.Preview
         }
         static bool IsLocomotionClip(string name){string n=name.ToLowerInvariant();return (n.Contains("walk")||n.Contains("run")||n.Contains("sprint"))&&!n.Contains("back");}
         public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false,float metersPerSecond=-1){
+            air0411=false;landing0411=Mathf.Max(0,landing0411-delta*(speed>.3f||move>=0?4:1));
             motionMove=move;motionPhase=progress;motionDt041=delta;knocked041=knocked;
             motionKey041=knocked?(gymMotion041?"Knockout":"Death"):move>=0?(move==3?"Kick":move==2?"Hook":move==1?"Cross":"Jab"):poseHurt>.4f?"Hit":guard?"Guard":speed>.14f?"Walk":"Idle";
             motionLoop041=!knocked&&move<0&&poseHurt<=.4f;motionProgress041=move>=0?progress:-1;
@@ -169,6 +198,11 @@ namespace TBC.Preview
         public void LatePose(){
             bodyMotion?.Restore();proceduralStrike?.RestoreGrip();
             street?.Restore();
+            if(air0411){if(played041){motion041?.Clear();played041=false;}RenderAir0411();return;}
+            if(landing0411>0&&animator&&!(combat!=null&&combat.Active)){
+                if(motion041==null)motion041=new ActorMotion041(animator);
+                if(motion041.Draw("Land",motionDt041,false,1-landing0411/.55f)){played041=true;return;}
+            }
             if((gymMotion041||knocked041||motionMove>=0&&restrain<=0&&!(combat!=null&&combat.Active))&&animator&&!string.IsNullOrEmpty(motionKey041)){
                 if(motion041==null)motion041=new ActorMotion041(animator);
                 if(motion041.Draw(motionKey041,motionDt041,motionLoop041,motionProgress041)){

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace TBC.Preview
 {
@@ -48,23 +49,46 @@ namespace TBC.Preview
             front.Text(new Rect(r.x+22,r.y+290,316,43),"RADIO  •  Music stations not installed",13,front.Fog,TextAnchor.MiddleCenter,false);
             if(front.Button(new Rect(r.x+22,r.y+350,316,43),"CLOSE",true)){phone041=false;SyncPause(false);}
         }
+        bool HotbarVisible0411()=>showTouch&&!Paused&&mode==Mode.Foot&&!gym041&&!race041&&!people.SparringActive&&!batting&&!hockey040&&inside<0;
+        static Rect HotbarRect0411(Rect safe)=>new Rect(safe.center.x-213,safe.yMax-63,426,63);
+        static Rect HotbarCell0411(Rect r,int i)=>new Rect(r.x+29+i*74,r.y+5,68,53);
+        Rect HotbarScreen0411(){
+            var a=input.Safe;float scale=Mathf.Max(.35f,Mathf.Min(a.width/960f,a.height/500f));
+            var r=HotbarRect0411(new Rect(0,0,a.width/scale,a.height/scale));
+            return new Rect(a.x+r.x*scale,a.y+r.y*scale,r.width*scale,r.height*scale);
+        }
+        bool KitAvailable0411(int slot)=>slot<PortArsenal.Catalog.Length&&slot<gear.Available&&(!signalActive||SignalHasKit(slot))&&(!rangeActive||slot!=0);
+        void PollHotbar0411(){
+            if(!HotbarVisible0411()||!Application.isMobilePlatform||Touchscreen.current==null)return;
+            var screen=HotbarScreen0411();float scale=screen.width/426;
+            foreach(var t in Touchscreen.current.touches){
+                if(!t.press.wasPressedThisFrame)continue;
+                var pos=t.position.ReadValue();var point=(new Vector2(pos.x,Screen.height-pos.y)-screen.position)/scale;
+                var r=new Rect(0,0,426,63);if(!r.Contains(point))continue;
+                if(new Rect(0,8,24,48).Contains(point))loadoutPage041=Mathf.Max(0,loadoutPage041-1);
+                else if(new Rect(402,8,24,48).Contains(point))loadoutPage041=(loadoutPage041+1)%2;
+                else for(int i=0;i<5;i++)if(HotbarCell0411(r,i).Contains(point)){
+                    int slot=i+5*loadoutPage041;if(KitAvailable0411(slot))Equip(slot);break;
+                }
+                break;
+            }
+        }
         void DrawHotbar041(Rect safe){
-            if(mode!=Mode.Foot||people.SparringActive||batting||hockey040||inside>=0)return;
-            var r=new Rect(safe.center.x-213,safe.yMax-63,426,63);
+            if(!HotbarVisible0411())return;
+            var r=HotbarRect0411(safe);
             if(!OverdriveArt041.Draw(r,"UI/loadout",ScaleMode.StretchToFill))front.Paint(r,front.Ink,12);
-            int capacity=PortArsenal.Catalog.Length;
-            if(front.Hit(new Rect(r.x,r.y+8,24,48)))loadoutPage041=Mathf.Max(0,loadoutPage041-1);
-            if(front.Hit(new Rect(r.xMax-24,r.y+8,24,48)))loadoutPage041=(loadoutPage041+1)%2;
+            if(!Application.isMobilePlatform&&front.Hit(new Rect(r.x,r.y+8,24,48)))loadoutPage041=Mathf.Max(0,loadoutPage041-1);
+            if(!Application.isMobilePlatform&&front.Hit(new Rect(r.xMax-24,r.y+8,24,48)))loadoutPage041=(loadoutPage041+1)%2;
             Center(new Rect(r.x,r.y+6,24,50),"‹",24,front.Mint);Center(new Rect(r.xMax-24,r.y+6,24,50),"›",24,front.Mint);
             for(int i=0;i<5;i++){
-                int slot=i+5*loadoutPage041;var cell=new Rect(r.x+29+i*74,r.y+5,68,53);
-                bool available=slot<capacity&&slot<gear.Available&&(!signalActive||SignalHasKit(slot))&&(!rangeActive||slot!=0);
+                int slot=i+5*loadoutPage041;var cell=HotbarCell0411(r,i);
+                bool available=KitAvailable0411(slot);
                 bool chosen=slot==gear.Selected;front.Paint(cell,chosen?new Color(.05f,.57f,.64f,.82f):new Color(.015f,.045f,.064f,.66f),6);
                 string icon=!available?"locked":slot==0?"fists":slot==1?"pistol":slot==4||slot==5?"grenade":"rifle";
                 var iconRect=new Rect(cell.x+13,cell.y+1,42,33);
                 if(!OverdriveArt041.Icon(iconRect,icon))Center(iconRect,available?slot.ToString():"LOCK",12,front.Fog);
                 Center(new Rect(cell.x,cell.y+33,cell.width,19),available?(chosen&&gear.Armed?gear.Ammo:PortArsenal.Catalog[slot].Name.ToUpperInvariant()):"LOCKED",9,chosen?Color.white:front.Fog);
-                if(available&&front.Hit(cell))Equip(slot);
+                if(available&&!Application.isMobilePlatform&&front.Hit(cell))Equip(slot);
             }
         }
     }

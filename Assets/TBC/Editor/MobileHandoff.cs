@@ -12,7 +12,7 @@ namespace TBC.Preview.Editor
     // This never uploads files, asks for a password or exposes the imported GLBs to Git.
     public static class MobileHandoff
     {
-        public const string BuildId="041",Revision="041",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
+        public const string BuildId="041",Revision="041.1",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
         public const string IOSPath="Builds/Build041/iOS",AndroidPath="Builds/Build041/Build041.apk";
         const string ZipPath="Builds/Build041/Build041-iOS-Xcode.zip";
         const string ChecksumPath="Builds/Build041/Build041-iOS-Xcode.sha256";

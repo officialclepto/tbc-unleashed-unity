@@ -128,7 +128,7 @@ namespace TBC.Preview
             float dt=Mathf.Min(Time.deltaTime,.06f);impactShake=Mathf.MoveTowards(impactShake,0,dt*3);damageFlash=Mathf.MoveTowards(damageFlash,0,dt*1.5f);fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.deltaTime),dt*2);
             fireTap=fireHeld=guarding=false;
             Capture(Application.isFocused&&!Application.isMobilePlatform&&ArmedOutside&&!Paused&&Mouse.current!=null&&Keyboard.current?.leftAltKey.isPressed!=true);
-            input.Practice=(Competitive&&!Dropping)||race041;input.NearVehicle=mode==Mode.Foot&&!Competitive&&!gym041&&inside<0&&(Vector3.Distance(player.position,car.Root.position)<3.6f||Vector3.Distance(player.position,heli.Root.position)<4.8f);input.NearDoor=mode==Mode.Foot&&!Competitive&&!gym041&&(inside>=0||Vector3.Distance(Flat(player.position),locations.Places[1].Marker)<8||Vector3.Distance(Flat(player.position),locations.Places[2].Marker)<8);input.Deploying=Dropping;input.Poll(mode==Mode.Car,mode==Mode.Flight,Paused||rangeDone);
+            input.Practice=(Competitive&&!Dropping)||race041;input.NearVehicle=mode==Mode.Foot&&!Competitive&&!gym041&&inside<0&&(Vector3.Distance(player.position,car.Root.position)<3.6f||Vector3.Distance(player.position,heli.Root.position)<4.8f);input.NearDoor=mode==Mode.Foot&&!Competitive&&!gym041&&(inside>=0||Vector3.Distance(Flat(player.position),locations.Places[1].Marker)<8||Vector3.Distance(Flat(player.position),locations.Places[2].Marker)<8);input.Deploying=Dropping;input.ReservedHud0411=HotbarVisible0411()?HotbarScreen0411():new Rect();PollHotbar0411();input.Poll(mode==Mode.Car,mode==Mode.Flight,Paused||rangeDone);
             var keyboard=Keyboard.current;
             if(keyboard!=null){
                 if(keyboard.escapeKey.wasPressedThisFrame&&started){if(loadout||menu||garage||phone041){loadout=menu=garage=phone041=false;}
@@ -176,7 +176,7 @@ namespace TBC.Preview
                 Contact(rocketHit,true,blast);
             }
             input.Armed=gear.Armed;
-            if(input.Pressed(3))first=!first;
+            if(input.Pressed(3)){if(mode==Mode.Car)CycleCarView0411();else first=!first;}
             if(!Competitive&&inside>=0&&SurveyDistrictArt.Retail(inside)&&input.Pressed(4)&&Time.time>storeIncidentReady){
                 storeIncidentReady=Time.time+60;
                 progress.Earn(75,false);people.StoreIncident(player.position);message="Store incident reported. +$75 / wanted alert.";
@@ -242,8 +242,8 @@ namespace TBC.Preview
             Vector3 direction=Quaternion.Euler(0,yaw,0)*new Vector3(input.Move.x,0,input.Move.y);
             if(!people.Target&&!gear.Armed&&direction.sqrMagnitude>.015f)player.rotation=Quaternion.Slerp(player.rotation,Quaternion.LookRotation(direction),1-Mathf.Exp(-dt*13));
             if(mode==Mode.Parachute){
-                vertical=-4.6f;motor.Move((direction*6+Vector3.up*vertical)*dt);avatar.Pose(0,dt,true);stepVolume=0;
-                if(motor.isGrounded||player.position.y<.24f){canopy.gameObject.SetActive(false);mode=Mode.Foot;vertical=0;if(roads.Unsafe(player.position))Recover("Parachute recovery from water.");else message="Parachute landing complete.";}
+                vertical=-4.6f;motor.Move((direction*6+Vector3.up*vertical)*dt);avatar.AirPose0411(false,input.Move,dt);stepVolume=0;
+                if(motor.isGrounded||player.position.y<.24f){canopy.gameObject.SetActive(false);mode=Mode.Foot;vertical=0;avatar.EndAir0411(true);if(roads.Unsafe(player.position))Recover("Parachute recovery from water.");else message="Parachute landing complete.";}
                 return;
             }
             // F auto-acquires a nearby visible opponent. T / LOCK toggles without attacking.
@@ -336,13 +336,13 @@ namespace TBC.Preview
             if(inside==2){UseHome040();return;}
             float dCar=Vector3.Distance(player.position,car.Root.position),dHeli=Vector3.Distance(player.position,heli.Root.position);
             if(dHeli<4.8f&&dHeli<dCar){Stow();mode=Mode.Flight;player.gameObject.SetActive(false);motor.enabled=false;orbit=0;first=false;message="SHIFT/UP climb • SPACE/DOWN descend • ENTER twice to parachute above 12m.";if(job==4&&jobStep==0&&Vector3.Distance(Flat(heli.Root.position),locations.Places[8].Lot)<120)NextJob();return;}
-            if(dCar<3.6f){Stow();mode=Mode.Car;player.gameObject.SetActive(false);motor.enabled=false;orbit=0;first=false;message="Drive: WASD or GAS / REVERSE + joystick. BRAKE to stop.";return;}
+            if(dCar<3.6f){Stow();mode=Mode.Car;player.gameObject.SetActive(false);motor.enabled=false;ResetCarView0411();message="Drive: WASD or GAS / REVERSE + joystick. BRAKE to stop.";return;}
             if(inside<0&&people.Wanted==0&&Vector3.Distance(Flat(Focus),locations.Places[1].Marker)<8&&!people.SparringActive){gear.Select(0);Stow();message=people.StartSparring(player)?"Arena sparring — guard, circle and counter.":"Move to a clear space near the arena.";return;}
             if(inside<0&&Vector3.Distance(Flat(Focus),locations.Places[2].Marker)<8){garage=true;message="Choose a vehicle.";return;}
             message="Approach the coupe or helicopter to enter.";
         }
         void ExitAt(Vector3 p,float angle){
-            if(Racing)StopRun();Stow();people?.Unlock();mode=Mode.Foot;player.gameObject.SetActive(true);motor.enabled=false;player.SetPositionAndRotation(p,Quaternion.Euler(0,angle,0));motor.enabled=true;yaw=angle;vertical=0;first=false;stepVolume=0;attackEnd=0;strikeQueuedUntil=0;hitDone=true;message="On foot.";
+            if(Racing)StopRun();Stow();people?.Unlock();mode=Mode.Foot;avatar.EndAir0411();player.gameObject.SetActive(true);motor.enabled=false;player.SetPositionAndRotation(p,Quaternion.Euler(0,angle,0));motor.enabled=true;yaw=angle;vertical=0;first=false;stepVolume=0;attackEnd=0;strikeQueuedUntil=0;hitDone=true;message="On foot.";
         }
         void Use(){
             if(mode==Mode.Parachute)return;
@@ -478,11 +478,11 @@ namespace TBC.Preview
                 var aircraftFocus=transport.position+Vector3.up*.5f;
                 var aircraftCamera=aircraftFocus-transport.forward*23+transport.right*10+Vector3.up*9;
                 cam.transform.position=aircraftCamera;cam.transform.LookAt(aircraftFocus+transport.forward*3);
-                cam.fieldOfView=68;gear.Show(false);return;
+                cam.fieldOfView=68;gear.Show(false);LateSignal();return;
             }
             avatar.LatePose();people?.LatePose();contacts?.LatePose();if(batting){pitcherAvatar?.LatePose();LateBaseball();}if(hockey040)LateHockey040();
             if(signalActive)LateSignal();
-            if(mode==Mode.Car)yaw=Mathf.LerpAngle(yaw,car.Root.eulerAngles.y,1-Mathf.Exp(-Time.deltaTime*5));
+            if(mode==Mode.Car){DriveCamera0411();gear.Show(false);return;}
             if(mode==Mode.Flight)yaw=Mathf.LerpAngle(yaw,heli.Root.eulerAngles.y,1-Mathf.Exp(-Time.deltaTime*4));
             float angle=yaw+(InVehicle?orbit:0);
             float bank=mode==Mode.Car?Mathf.Clamp(-Vector3.Dot(car.Body.linearVelocity,car.Root.right)*.38f,-3.5f,3.5f):0;

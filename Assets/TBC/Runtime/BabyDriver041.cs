@@ -54,7 +54,7 @@ namespace TBC.Preview {
         void BeginRace041(){
             if(!raceRoot041)BuildRace041();raceRoot041.gameObject.SetActive(true);race041=true;raceDone041=false;
             people.Suspend();traffic.Suspend();heli.Root.gameObject.SetActive(false);car.Root.gameObject.SetActive(true);
-            Stow();motor.enabled=false;player.gameObject.SetActive(false);mode=Mode.Car;first=false;pitch=11;orbit=0;raceProgress041=racePrevious041=0;raceTime041=raceFinishWait041=0;raceFinishers041=0;
+            Stow();motor.enabled=false;player.gameObject.SetActive(false);mode=Mode.Car;ResetCarView0411();raceProgress041=racePrevious041=0;raceTime041=raceFinishWait041=0;raceFinishers041=0;
             car.Reset(RacePoint041(0,-2.2f),RaceHeading041(0,-2.2f));
             for(int i=0;i<3;i++){float a=i==0?-.02f:-.19f-(i-1)*.03f;float lane=i==1?-2.2f:i==2?3.7f:2.4f;raceRivalProgress041[i]=a;raceBodies041[i].gameObject.SetActive(true);raceBodies041[i].GetComponent<BoxCollider>().enabled=true;
                 raceBodies041[i].position=RacePoint041(a,lane)+Vector3.up*.67f;raceBodies041[i].rotation=RaceHeading041(a,lane);}
@@ -79,7 +79,7 @@ namespace TBC.Preview {
         void TickRace041(float dt){
             focus=Focus;car.VisualTick(night,visuals.AllowAuxiliaryLights);audio.Tick(true,car.Speed,0,car.Throttle,dt);
             var look=input.Look;orbit=Mathf.Clamp(orbit+look.x*.15f,-50,50);if(Mathf.Abs(look.x)<.01f)orbit=Mathf.MoveTowards(orbit,0,dt*40);
-            if(input.Pressed(3))first=!first;
+            if(input.Pressed(3))CycleCarView0411();
             if(Time.time<raceStart041)return;
             raceTime041=Time.time-raceStart041;
             Vector3 p=car.Root.position-raceRoot041.position;
@@ -100,6 +100,7 @@ namespace TBC.Preview {
             Meter(new Rect(panel.x+10,panel.yMax-8,panel.width-20,4),raceProgress041/(2*Mathf.PI*raceLaps041),front.Gold);
             if(Time.time<raceStart041)Center(new Rect(safe.center.x-100,safe.center.y-60,200,120),Mathf.CeilToInt(raceStart041-Time.time).ToString(),84,front.Gold);
             if(front.Button(new Rect(12,12,95,36),"PAUSE")){frontOpen=true;SyncPause(true);}
+            Center(new Rect(safe.xMax-211,15,192,26),CarViewLabel0411,12,front.Mint);
             if(front.Button(new Rect(12,53,95,36),"RETRY")){StartSession(9);SyncPause(false);}
         }
         void DrawRaceResults041(Rect safe){

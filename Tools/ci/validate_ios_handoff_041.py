@@ -3,7 +3,7 @@ import json, os, stat, subprocess, sys, zipfile
 from pathlib import Path, PurePosixPath
 
 BUILD = "041"
-REVISION = "041"
+REVISION = "041.1"
 BUNDLE = "com.christopherhoffmanfilms.unleashed.unitypreview"
 
 

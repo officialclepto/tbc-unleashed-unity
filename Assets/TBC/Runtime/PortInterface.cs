@@ -231,6 +231,7 @@ namespace TBC.Preview
                 var toast=new Rect(mid-166,safe.yMax-114,332,46);
                 front.Paint(toast,ink,7);front.Text(new Rect(toast.x+8,toast.y+1,316,44),message,13,white,TextAnchor.MiddleCenter,false,true);
             }
+            if(mode==Mode.Car)Center(new Rect(safe.center.x-102,safe.yMax-100,204,24),CarViewLabel0411,12,front.Mint);
             if(showTouch){DrawHotbar041(safe);if(mode==Mode.Foot&&!Competitive&&!Dropping&&front.Button(new Rect(30,safe.yMax-210,140,30),input.SprintLock?"SPRINT LOCK ON":"SPRINT LOCK",input.SprintLock))input.SprintLock=!input.SprintLock;}
             if(!showTouch){
                 var strip=new Rect(12,safe.yMax-26,safe.width-24,22);front.Paint(strip,ink,5);

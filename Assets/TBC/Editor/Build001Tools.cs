@@ -70,15 +70,15 @@ namespace TBC.Preview.Editor
             // Keep preview identity separate without committing the entire PlayerSettings template.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
-            PlayerSettings.bundleVersion="0.41.0";
+            PlayerSettings.bundleVersion="0.41.1";
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.SplashScreen.show=false;PlayerSettings.SplashScreen.showUnityLogo=false;
             if(target==BuildTarget.Android){
                 EditorUserBuildSettings.buildAppBundle=false;
-                PlayerSettings.Android.bundleVersionCode=41;
+                PlayerSettings.Android.bundleVersionCode=411;
             }
             if(target==BuildTarget.iOS){
-                PlayerSettings.iOS.buildNumber="41";
+                PlayerSettings.iOS.buildNumber="411";
                 PlayerSettings.iOS.sdkVersion=iOSSdkVersion.DeviceSDK;
             }
             AssetDatabase.SaveAssets();

@@ -102,7 +102,7 @@ namespace TBC.Preview
             for(int i=0;i<4;i++){
                 var l=new GameObject("Pooled nearby street light").AddComponent<Light>();l.transform.SetParent(root,false);l.type=LightType.Point;l.range=12;l.intensity=2.6f;l.color=new Color(1,.73f,.41f);l.shadows=LightShadows.None;l.enabled=false;lights.Add(l);
             }
-            Debug.Log($"Build 027 survey: {net.Edges.Length} road edges, {all.Count} mesh chunks, {buildings.Count} concept buildings, {poles.Count} clearance-checked streetlights.");
+            Debug.Log($"Build 030 survey: {net.Edges.Length} road edges, {all.Count} mesh chunks, {buildings.Count} concept buildings, {poles.Count} clearance-checked streetlights.");
         }
         Chunk Get(Vector3 p){
             var k=new Vector2Int(Mathf.FloorToInt(p.x/Tile),Mathf.FloorToInt(p.z/Tile));

@@ -4,7 +4,7 @@ on:
     branches: [build-001/foundation]
     paths:
       - 'Assets/TBC/**'
-      - 'Assets/Scenes/Build027PortHuron.unity*'
+      - 'Assets/Scenes/Build030PortHuron.unity*'
       - 'Tools/**'
       - '.github/workflows/preview-checks.yml'
   workflow_dispatch:
@@ -30,4 +30,4 @@ jobs:
           dotnet run --project Tools/Checks/PreviewChecks.csproj --configuration Release
       - name: Street graph, touch layout and native handoff fixtures
         if: always()
-        run: python3 Tools/validate_build027.py
+        run: python3 Tools/validate_build030.py

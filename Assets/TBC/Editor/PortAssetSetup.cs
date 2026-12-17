@@ -9,7 +9,7 @@ namespace TBC.Preview.Editor
     public static class PortAssetSetup
     {
         const string Folder="Assets/TBC/Resources/PortHuronBakes";
-        [MenuItem("TBC Tools/Build 027/Prepare local detail and motion")]
+        [MenuItem("TBC Tools/Build 030/Prepare local detail and motion")]
         public static void Prepare(){
             if(EditorApplication.isPlayingOrWillChangePlaymode)return;
             if(!AssetDatabase.IsValidFolder(Folder))AssetDatabase.CreateFolder("Assets/TBC/Resources","PortHuronBakes");
@@ -17,8 +17,9 @@ namespace TBC.Preview.Editor
                 string[] kinds={"asphalt","brick","pavers","siding","roof","grass","cedar"};
                 for(int i=0;i<kinds.Length;i++){
                     string kind=kinds[i],prefix=Folder+"/"+kind;
+                    if(File.Exists("Assets/TBC/Resources/Crossfire030/"+kind+"Color.asset")&&File.Exists("Assets/TBC/Resources/Crossfire030/"+kind+"Relief.asset"))continue;
                     if(File.Exists(prefix+"Color.asset")&&File.Exists(prefix+"Relief.asset"))continue;
-                    if(!Application.isBatchMode)EditorUtility.DisplayProgressBar("Build 027 • Port Huron","Generating "+kind+" textures",(float)i/kinds.Length);
+                    if(!Application.isBatchMode)EditorUtility.DisplayProgressBar("Build 030 • Port Huron","Generating "+kind+" textures",(float)i/kinds.Length);
                     int n=kind=="asphalt"||kind=="brick"?1024:512;
                     var tile=PortSurfaceSource.Bake(kind,n);
                     Save(prefix+"Color.asset",tile.albedo,n,false);
@@ -43,7 +44,7 @@ namespace TBC.Preview.Editor
             var prefab=AssetDatabase.LoadAssetAtPath<GameObject>(player);
             var bank=AssetDatabase.LoadAssetAtPath<CleptoActions>(file);
             if(!prefab){
-                Debug.Log("Build 027: player prefab absent. Using articulated fallback.");return;
+                Debug.Log("Build 030: player prefab absent. Using articulated fallback.");return;
             }
             var sources=AssetDatabase.GetDependencies(player,true);
             string best=null;int score=0;
@@ -55,7 +56,7 @@ namespace TBC.Preview.Editor
                     if(obj is AnimationClip clip&&!clip.humanMotion&&CleptoActions.ActionName(clip.name)!=null)count++;
                 if(count>score){best=path;score=count;}
             }
-            if(!bank&&best==null){Debug.Log("Build 027: no matching player animation sub-assets. Using procedural actions.");return;}
+            if(!bank&&best==null){Debug.Log("Build 030: no matching player animation sub-assets. Using procedural actions.");return;}
             if(!bank){bank=ScriptableObject.CreateInstance<CleptoActions>();AssetDatabase.CreateAsset(bank,file);}
             var available=new System.Collections.Generic.List<CleptoActions.Take>();
             if(best!=null)foreach(var obj in AssetDatabase.LoadAllAssetsAtPath(best)){
@@ -84,7 +85,7 @@ namespace TBC.Preview.Editor
                 if(names.Count>=6)available.Add(new CleptoActions.Take{key=key,bones=names.ToArray(),frames=frames,rotations=poses.ToArray()});
             }
             bank.actor=prefab;bank.takes=available.ToArray();EditorUtility.SetDirty(bank);
-            Debug.Log("Build 027: mapped "+available.Count+" local action clips from "+(best??"procedural fallback")+".");
+            Debug.Log("Build 030: mapped "+available.Count+" local action clips from "+(best??"procedural fallback")+".");
         }
     }
 }

@@ -133,6 +133,34 @@ namespace TBC.Preview
             }
             if(heard)Report(player.position);return connected;
         }
+        public bool Pulse(Vector3 center,Transform actor,out bool dropped){
+            bool hit=false;dropped=false;
+            foreach(var r in residents){
+                if(!r.active||r.health<=0||r==sparring)continue;
+                var to=r.root.position+Vector3.up*.94f-center;
+                float distance=to.magnitude;
+                if(distance>5.6f)continue;
+                if(Physics.Raycast(center,to.normalized,out var wall,distance,~0,QueryTriggerInteraction.Ignore)
+                    &&wall.transform!=r.root&&!wall.transform.IsChildOf(r.root))continue;
+                hit=true;r.health=Mathf.Max(0,r.health-Mathf.Lerp(110,12,Mathf.InverseLerp(.85f,5.6f,distance)));
+                r.recoil=Flat(to).normalized*2.2f;r.until=Time.time+.50f;r.attackTime=0;r.hostile=false;
+                if(r.health<=0){r.knock=Time.time+5;dropped=true;if(locked==r)Unlock();}
+                else r.flee=Time.time+5;
+            }
+            if(hit)Report(actor.position);return hit;
+        }
+        public float TouchDrag(Camera cam){
+            // Slow the drag near a visible subject. Never pull the view onto a hidden target.
+            var t=cam.transform;
+            foreach(var r in residents){
+                if(!r.active||r.health<=0||r==sparring)continue;
+                var v=r.root.position+Vector3.up*1.3f-t.position;
+                if(v.sqrMagnitude>38*38||Vector3.Dot(v.normalized,t.forward)<.9965f)continue;
+                if(Physics.Raycast(t.position,v.normalized,out var h,v.magnitude+.3f,~0,QueryTriggerInteraction.Ignore)
+                    &&(h.transform==r.root||h.transform.IsChildOf(r.root)))return .56f;
+            }
+            return 1;
+        }
         void Report(Vector3 p){
             // The contact victim is a direct witness; dispatch is delayed rather than instantaneous.
             if(Wanted!=0)return;Wanted=1;report=p;reportAt=Time.time+7;lastSeen=Time.time;searchUntil=Time.time+35;contact=0;

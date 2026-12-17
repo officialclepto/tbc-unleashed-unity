@@ -5,7 +5,7 @@ namespace TBC.Preview
     // Pure game state shared by the touch, mouse and keyboard triggers.
     public sealed class PortArsenal
     {
-        public enum Trigger { None, Single, Burst, Automatic }
+        public enum Trigger { None, Single, Burst, Automatic, Launcher }
         public readonly struct Spec
         {
             public readonly string Name,Mode;
@@ -20,15 +20,16 @@ namespace TBC.Preview
             new Spec("Fists","Melee",Trigger.None,0,0,0,0,0,0),
             new Spec("Ember","Single",Trigger.Single,12,36,28,.27f,1.04f,.50f),
             new Spec("Relay","Burst",Trigger.Burst,18,54,16,.086f,1.34f,.83f),
-            new Spec("Breakwater","Auto",Trigger.Automatic,26,52,19,.115f,1.55f,.93f)
+            new Spec("Breakwater","Auto",Trigger.Automatic,26,52,19,.101f,1.48f,.88f),
+            new Spec("Atlas","Heavy",Trigger.Launcher,1,5,98,.55f,2.24f,.75f)
         };
-        readonly int[] rounds=new int[4],spare=new int[4];
+        readonly int[] rounds=new int[5],spare=new int[5];
         public int Slot{get;private set;}
         public int Loaded=>rounds[Slot];
         public int Reserve=>spare[Slot];
         public Spec Current=>Catalog[Slot];
         public bool Carbine{get;private set;}
-        public int Count=>Carbine?4:3;
+        public int Count=>Carbine?5:3;
         public bool Reloading=>reload>0;
         public float ReloadProgress=>Reloading?Math.Max(0,1-reload/Current.Reload):0;
         public float Bloom{get;private set;}
@@ -38,6 +39,9 @@ namespace TBC.Preview
             Carbine=unlocked;
             for(int i=1;i<Catalog.Length;i++){rounds[i]=Catalog[i].Capacity;spare[i]=Catalog[i].Reserve;}
         }
+        public float FocusTime=>Slot==1?.105f:Slot==2?.138f:Slot==3?.165f:.235f;
+        public float FocusFov=>Slot==3?29:Slot==4?49:Slot==2?43:46;
+        public float Impulse=>Slot==4?3.9f:Slot==3?.71f:Slot==1?1.48f:.48f;
         public void Restock(){
             for(int i=1;i<Catalog.Length;i++)spare[i]=Catalog[i].Capacity*5;
         }
@@ -69,7 +73,9 @@ namespace TBC.Preview
             if(Current.FireMode==Trigger.Burst&&burst==0)burst=3;
             rounds[Slot]--;wait=Current.Cycle;
             if(burst>0){burst--;if(burst==0||Loaded==0){burst=0;wait=.34f;}}
-            Bloom=Math.Min(1,Bloom+.32f);return true;
+            Bloom=Math.Min(1,Bloom+(Slot==3?.30f:.23f));
+            if(Loaded==0&&Reserve>0)Reload();
+            return true;
         }
     }
 }

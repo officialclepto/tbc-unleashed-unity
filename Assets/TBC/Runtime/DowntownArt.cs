@@ -22,7 +22,8 @@ namespace TBC.Preview
             string key=kind+":"+tint.ToString()+":"+tile.ToString()+":"+smooth;
             if(cache.TryGetValue(key,out var m))return m;
             // Optional owner PBR material slots override generated surface textures without editing original assets.
-            var supplied=Resources.Load<Material>("Materials/City/"+kind);
+            bool packed=detailed&&(kind=="grass"||kind=="asphalt")&&Resources.Load<Texture2D>("Crossfire030/"+kind+"Color")&&Resources.Load<Texture2D>("Crossfire030/"+kind+"Relief");
+            var supplied=packed?null:Resources.Load<Material>("Materials/City/"+kind);
             bool terrain=kind=="asphalt"||kind=="pavers"||kind=="grass"||kind=="roof";
             bool structure=kind=="brick"||kind=="cedar"||kind=="siding";
             bool responsive=terrain||detailed&&(structure||kind=="glass"||kind=="paint");
@@ -30,11 +31,11 @@ namespace TBC.Preview
             bool importLit=supplied&&supplied.shader&&supplied.shader.name=="Universal Render Pipeline/Lit"&&supplied.renderQueue<2500;
             bool custom=climateShader&&climateShader.isSupported&&(!supplied||importLit&&detailed);
             m=custom?new Material(climateShader):supplied?new Material(supplied):lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            Color baseColor=supplied&&supplied.HasProperty("_BaseColor")?supplied.GetColor("_BaseColor")*Color.Lerp(Color.white,tint,.22f):tint;
+            Color baseColor=packed?Color.white:supplied&&supplied.HasProperty("_BaseColor")?supplied.GetColor("_BaseColor")*Color.Lerp(Color.white,tint,.22f):tint;
             if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",baseColor);
             if(!supplied&&m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",smooth);
             if(custom){
-                m.SetFloat("_SurfaceType",kind=="asphalt"?1:structure?2:kind=="glass"?3:kind=="paint"?4:0);
+                m.SetFloat("_SurfaceType",kind=="asphalt"?1:structure?2:kind=="glass"?3:kind=="paint"?4:kind=="grass"?6:0);
                 m.SetFloat("_BumpScale",terrain?.84f:.96f);
             }
             if(supplied){
@@ -48,12 +49,13 @@ namespace TBC.Preview
                 }
                 if(m.HasProperty("_BaseMap"))m.SetTextureScale("_BaseMap",tile);
             }else if(terrain||structure||kind=="water"){
-                string prefix="PortHuronBakes/"+kind;
-                var tex=detailed&&custom?Resources.Load<Texture2D>(prefix+"Color"):null;
+                string prefix=(packed?"Crossfire030/":"PortHuronBakes/")+kind;
+                var tex=detailed&&(custom||packed)?Resources.Load<Texture2D>(prefix+"Color"):null;
                 var detail=tex?Resources.Load<Texture2D>(prefix+"Relief"):null;
-                if(tex&&detail){
+                if(tex&&detail&&custom){
                     m.SetTexture("_Relief",detail);m.SetFloat("_SourceMode",1);
-                }else{
+                    if(packed)m.SetFloat("_BumpScale",kind=="grass"?.90f:1.18f);
+                }else if(!tex){
                     tex=Pattern(kind);
                     if(m.HasProperty("_BumpMap")){
                         m.SetTexture("_BumpMap",normals[kind]);m.SetFloat("_BumpScale",kind=="asphalt"?.45f:.72f);m.EnableKeyword("_NORMALMAP");

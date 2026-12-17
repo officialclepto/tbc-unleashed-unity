@@ -10,8 +10,8 @@ Shader "TBC/WeatherSurface"
         _BaseColor("Tint",Color)=(1,1,1,1)
         _Smoothness("Dry smoothness",Range(0,1))=.25
         _SnowRole("Snow retention",Range(0,1))=.7
-        _SurfaceType("Ground, road, masonry, glazing, paint",Float)=0
-        _SourceMode("Fallback, baked, supplied",Float)=0
+        _SurfaceType("Ground, road, masonry, glazing, paint, equipment, grass",Float)=0
+        _SourceMode("Fallback, baked, supplied, equipment",Float)=0
         _BumpScale("Normal strength",Float)=1
         _Metallic("Metallic",Float)=0
         _HasMask("Gloss map",Float)=0
@@ -91,17 +91,27 @@ Shader "TBC/WeatherSurface"
                 float2 uv=i.uv;
                 bool road=abs(_SurfaceType-1)<.25, glass=abs(_SurfaceType-3)<.25;
                 // Continuous aggregate across all road triangles, including the junction fans.
-                if(road&&up>.9)uv=p*.245;
+                bool equipment=abs(_SurfaceType-5)<.25,grass=abs(_SurfaceType-6)<.25;
+                if(road&&up>.9)uv=p*.217;
+                if(grass&&up>.90)uv=p*.164;
+                if(road||grass){
+                    // Low-frequency warp breaks up tiled cracks without moving painted lines.
+                    uv+=float2(Noise(p*.084),Noise(p*.065+31))*.16;
+                }
                 half4 baseSample=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv);
                 float3 albedo=baseSample.rgb*_BaseColor.rgb;
                 float3 t=SafeNormalize(i.tangent.xyz),b=cross(n,t)*i.tangent.w;
-                if(road&&up>.9){t=float3(1,0,0);b=float3(0,0,1);}
+                if((road||grass)&&up>.9){t=float3(1,0,0);b=float3(0,0,1);}
                 float rough=1-_Smoothness,ao=1,height=.5,metal=_Metallic;
                 float2 normalXY=0;
                 if(_SourceMode>.5&&_SourceMode<1.5){
                     half4 details=SAMPLE_TEXTURE2D(_Relief,sampler_Relief,uv);
                     normalXY=(details.xy*2-1)*_BumpScale;ao=details.b;height=details.a;
                     rough=lerp(rough,baseSample.a,.75);
+                }else if(_SourceMode>2.5){
+                    half4 gun=SAMPLE_TEXTURE2D(_Relief,sampler_Relief,uv);
+                    normalXY=(gun.xy*2-1)*_BumpScale;
+                    metal=gun.b;rough=1-gun.a;
                 }else if(_SourceMode>1.5){
                     normalXY=UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap,sampler_BumpMap,uv),_BumpScale).xy;
                     half4 mask=SAMPLE_TEXTURE2D(_MetallicGlossMap,sampler_MetallicGlossMap,uv);
@@ -109,7 +119,14 @@ Shader "TBC/WeatherSurface"
                     ao=SAMPLE_TEXTURE2D(_OcclusionMap,sampler_OcclusionMap,uv).g;
                 }
                 float variation=Noise(p*.074+i.world.y*.065);
-                albedo*=.91+variation*.18;
+                if(!equipment)albedo*=.91+variation*.18;
+                if(grass&&_TBCHigh>.5){
+                    // A distant secondary octave helps conceal the repeating dry patches.
+                    float2 secondary=uv*.379+float2(.31,.17);
+                    half3 macro=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,secondary).rgb*_BaseColor.rgb;
+                    albedo=lerp(albedo,macro,.15+.21*variation);
+                    albedo*=lerp(float3(.86,1,.81),float3(1.13,1.01,.95),variation);
+                }
                 // Lane-distance attributes follow the local direction of each GIS strip.
                 float wheel=0;
                 if(road&&i.lane.y>0){
@@ -121,14 +138,14 @@ Shader "TBC/WeatherSurface"
                     albedo*=lerp(.67,1,shoulder)*(1-wheel*.15);
                     rough-=wheel*.12;
                 }
-                if(_SurfaceType>3.5){
+                if(abs(_SurfaceType-4)<.25){
                     float chip=Noise(p*10.0)*.7+variation*.3;
                     albedo*=lerp(.25,1,smoothstep(.21,.52,chip));
                 }
                 float patchValue=Noise(p*.47)*.66+Noise(p*2.4)*.34;
-                float cover=smoothstep(.38,.73,_TBCSnow*_SnowRole*1.68-patchValue*.54)*up;
+                float cover=equipment?0:smoothstep(.38,.73,_TBCSnow*_SnowRole*1.68-patchValue*.54)*up;
                 cover*=1-wheel*.62;
-                float wet=saturate(_TBCWet)*(1-cover);
+                float wet=equipment?0:saturate(_TBCWet)*(1-cover);
                 float puddle=smoothstep(.47,.69,patchValue+wet*.24-height*.10)*wet*up*(1-wheel*.2);
                 float wave=0;
                 if(puddle>.025&&_TBCHigh>.5){
@@ -147,6 +164,12 @@ Shader "TBC/WeatherSurface"
                 rough=clamp(lerp(lerp(rough,rough*.63,wet),.16,puddle)+cover*.47,.14,.97);
                 float3 refl=reflect(-v,n);
                 float3 sky=lerp(_TBCHorizon.rgb,_TBCSky.rgb,saturate(refl.y));
+                if(road&&puddle>.05){
+                    // Narrow reflected pools around wet lane shoulders under city lights.
+                    float streak=pow(saturate(1-abs(abs(i.lane.x)-i.lane.y*.80)*.82),4);
+                    float breakup=Noise(p*float2(.8,1.6)+wave*.2);
+                    sky+=float3(.69,.34,.12)*streak*breakup*_TBCNight*step(1,i.lane.y);
+                }
                 float3 emission=0;
                 if(glass){
                     float2 front=float2(i.world.x*abs(n.z)+i.world.z*abs(n.x),i.world.y);
@@ -174,7 +197,8 @@ Shader "TBC/WeatherSurface"
                     LIGHT_LOOP_END
                 #endif
                 float fresnel=pow(1-saturate(dot(n,v)),4);
-                float shine=glass?.53:puddle*.77+wet*.115;
+                float shine=equipment?(.08+.42*metal)*(1-rough):glass?.53:puddle*.77+wet*.115;
+                if(equipment)color+=albedo*(.11+.18*metal)+f0*.18;
                 if(_TBCHasCapture>.5&&shine>.04){
                     float3 scene=SAMPLE_TEXTURECUBE_LOD(_TBCCapture,sampler_TBCCapture,refl,rough*4.0).rgb;
                     sky=lerp(sky,scene,.83);

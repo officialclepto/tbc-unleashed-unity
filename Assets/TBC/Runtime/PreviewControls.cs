@@ -89,7 +89,7 @@ namespace TBC.Preview
                 for(int i=0;i<actions.Length;i++){held[i]=k[actions[i].Key].isPressed;edge[i]=k[actions[i].Key].wasPressedThisFrame;}
             }
             var mouse=Mouse.current;
-            if(mouse!=null&&mouse.rightButton.isPressed)Look=mouse.delta.ReadValue();
+            if(mouse!=null&&(mouse.rightButton.isPressed||SurveyTheme&&Cursor.lockState==CursorLockMode.Locked))Look=mouse.delta.ReadValue();
             var screen=Touchscreen.current;bool moveFound=false,lookFound=false;Array.Clear(found,0,found.Length);
             if(screen!=null)foreach(var t in screen.touches){
                 bool fresh=t.press.wasPressedThisFrame;
@@ -104,7 +104,10 @@ namespace TBC.Preview
                 if(t.press.isPressed){
                     if(id==moveId){moveFound=true;var d=p-moveOrigin;Move=Vector2.ClampMagnitude(new Vector2(d.x,-d.y)/StickRadius,1);}
                     if(id==lookId){lookFound=true;var d=p-lookPrevious;Look+=new Vector2(d.x,-d.y)/(SurveyTheme?Scale:1);lookPrevious=p;}
-                    for(int i=0;i<actions.Length;i++)if(id==actionTouches[i]&&Visible(i,driving)){held[i]=true;found[i]=true;}
+                    for(int i=0;i<actions.Length;i++)if(id==actionTouches[i]&&Visible(i,driving)){
+                        held[i]=true;found[i]=true;
+                        if(i==4&&SurveyTheme&&Armed&&!driving&&!flying&&lookId<0){lookId=id;lookPrevious=p;lookFound=true;}
+                    }
                 }
             }
             if(!moveFound)moveId=-1;if(!lookFound)lookId=-1;

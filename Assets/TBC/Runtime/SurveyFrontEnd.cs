@@ -85,12 +85,12 @@ namespace TBC.Preview
                 Text(new Rect(right+12,top-38,193,28),"QUICK START     /     EVENTS",12,Mint);
                 if(EventCard(new Rect(right,top,380,61),"01","Afterglow","Rain • Huron Ave to Edison Pkwy",Gold))return 5;
                 if(EventCard(new Rect(right,top+70,380,61),"02","Pine Grove","Sparring • Timed blocks and counters",Mint))return 6;
-                if(EventCard(new Rect(right,top+140,380,61),"03","Volt Range","45 seconds • Moving targets",Mint))return 7;
+                if(EventCard(new Rect(right,top+140,380,61),"03","Volt Range","45 seconds • Four weapons",Mint))return 7;
                 if(pause)Text(new Rect(right,top+154+50,388,26),"Starting a new session ends the current activity.",12,Color.white);
             }
             Paint(new Rect(0,r.yMax-36,r.width,36),Ink);
             if(icon)GUI.DrawTexture(new Rect(30,r.yMax-31,26,26),icon,ScaleMode.ScaleToFit);
-            Text(new Rect(icon?69:32,r.yMax-36,420,36),pause?"PAUSED   /   AFTERGLOW":"UNLEASHED     /     027     AFTERGLOW",12,Fog);
+            Text(new Rect(icon?69:32,r.yMax-36,420,36),pause?"PAUSED   /   CROSSFIRE":"UNLEASHED     /     030     CROSSFIRE",12,Fog);
             Text(new Rect(r.xMax-434,r.yMax-36,400,36),clock+"      "+climate+"      /      "+quality.ToUpperInvariant(),12,Mint,TextAnchor.MiddleRight);
             return -1;
         }

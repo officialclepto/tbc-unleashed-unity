@@ -1,3 +1,10 @@
+## 030 · Crossfire (028–030)
+
+- Local art import validates the original owner's archive. Packed ground color, roughness, normals and relief feed a weather shader with lane wear, wet highlights and grass variation. Existing fallback art remains available.
+- First-person and shoulder views share aim, recoil, sprint recovery, weapon movement and cover checks. New scoped Breakwater and single-shot Atlas with a moving projectile, travel effects, detonation and visibility-aware game damage. Imported equipment uses packed normal, metallic and smoothness details.
+- Five loadout cards, separate practice inventory, mouse capture, touch fire drag and direct selection. A persisted carbine purchase also unlocks Atlas. Added checks for the launcher, zoom tuning, touch layout, art pack and versioned export paths.
+- Source preview for Unity. See [the setup and test guide](BUILD030_TEST.md) for remaining editor and device checks.
+
 ## 027 · Afterglow (025–027)
 - Seven locally baked surface sets, normal-aware wet/snow shading, emissive glazing and quality-tier reflection captures.
 - Owner-rig motion sampling, guard counters, trigger modes, animated aim, cover checks and pooled effects. New safe-area HUD and launch screen.

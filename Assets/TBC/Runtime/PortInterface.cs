@@ -4,6 +4,38 @@ namespace TBC.Preview
 {
     public sealed partial class SurveyCityPreview
     {
+        Texture2D optic;
+        void DisposeScope(){if(optic)Destroy(optic);}
+        void Scope(Rect safe,Rect actual,float scale){
+            if(!optic){
+                const int n=256;optic=new Texture2D(n,n,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+                var pixels=new Color32[n*n];
+                for(int py=0;py<n;py++)for(int px=0;px<n;px++){
+                    float x=(px+.5f)/n-.5f,y=(py+.5f)/n-.5f,d=Mathf.Sqrt(x*x+y*y)*2;
+                    byte alpha=(byte)(d>.97f?242:d>.936f?255:Mathf.SmoothStep(0,115,Mathf.InverseLerp(.67f,.94f,d)));
+                    pixels[py*n+px]=new Color32(3,8,12,alpha);
+                }
+                optic.SetPixels32(pixels);optic.Apply(false,true);
+            }
+            var c=new Vector2((Screen.width*.5f-actual.x)/scale,(Screen.height*.5f-actual.y)/scale);
+            float size=Mathf.Min(safe.height*.91f,safe.width*.60f),radius=size*.5f;
+            var lens=new Rect(c.x-radius,c.y-radius,size,size);var shade=new Color(.01f,.03f,.05f,.95f);
+            GUI.DrawTexture(lens,optic);
+            Fill(new Rect(0,0,lens.x,safe.height),shade);
+            Fill(new Rect(lens.xMax,0,safe.width-lens.xMax,safe.height),shade);
+            Fill(new Rect(lens.x,0,size,lens.y),shade);
+            Fill(new Rect(lens.x,lens.yMax,size,safe.height-lens.yMax),shade);
+            for(int i=0;i<4;i++){
+                float a=i*Mathf.PI*.5f;var d=new Vector2(Mathf.Cos(a),Mathf.Sin(a));var cross=new Vector2(-d.y,d.x);
+                Line(c+d*6,c+d*radius*.92f,1.25f,shade);
+                Line(c+d*radius*.66f,c+d*radius*.94f,4,shade);
+                for(int tick=1;tick<=5;tick++){
+                    var at=c+d*(tick*radius*.11f);float w=tick==3?5:2.7f;
+                    Line(at-cross*w,at+cross*w,1.6f,shade);
+                }
+            }
+            Marker(c,4,front.Gold);
+        }
         string lastToast;float toastUntil;
         void Meter(Rect r,float fraction,Color color){
             front.Paint(r,new Color(.23f,.28f,.34f,.85f),r.height*.45f);
@@ -12,10 +44,10 @@ namespace TBC.Preview
         void Center(Rect r,string label,int size,Color color)=>front.Text(r,label,size,color,TextAnchor.MiddleCenter);
         void DrawLoadout(Rect safe){
             front.Paint(safe,new Color(.01f,.02f,.04f,.82f));
-            float x=safe.center.x-351,y=safe.center.y-110;
+            float x=safe.center.x-440,y=safe.center.y-110;
             front.Text(new Rect(x,y-36,400,26),"LOADOUT",20,Color.white);
-            front.Text(new Rect(x+410,y-36,292,26),rangeActive?"PRACTICE AMMO":$"${progress.Credits:N0}",15,front.Mint,TextAnchor.MiddleRight);
-            for(int i=0;i<4;i++){
+            front.Text(new Rect(x+588,y-36,292,26),rangeActive?"PRACTICE AMMO":$"${progress.Credits:N0}",15,front.Mint,TextAnchor.MiddleRight);
+            for(int i=0;i<PortArsenal.Catalog.Length;i++){
                 var item=PortArsenal.Catalog[i];var card=new Rect(x+i*178,y,168,166);
                 bool available=i<gear.Available&&(!rangeActive||i>0);
                 bool chosen=gear.Selected==i;
@@ -25,11 +57,11 @@ namespace TBC.Preview
                 front.Paint(new Rect(card.x+14,y+15,38,3),accent);
                 front.Text(new Rect(card.x+14,y+28,136,20),"0"+(i+1)+"    "+item.Mode.ToUpperInvariant(),12,accent);
                 front.Text(new Rect(card.x+14,y+50,143,30),item.Name,20,Color.white);
-                front.Text(new Rect(card.x+14,y+84,142,32),i==0?"Guard and counter":item.Capacity+" rounds   /   "+item.Reload.ToString("0.0")+" s",13,front.Fog,TextAnchor.MiddleLeft,false);
-                Center(new Rect(card.x,y+123,168,27),chosen?"EQUIPPED":available?"EQUIP":i==0?"RANGE ONLY":"VOLT   $220",13,accent);
+                front.Text(new Rect(card.x+14,y+84,142,32),i==0?"Guard and counter":item.Capacity+(item.Capacity==1?" round   /   ":" rounds   /   ")+item.Reload.ToString("0.0")+" s",13,front.Fog,TextAnchor.MiddleLeft,false);
+                Center(new Rect(card.x,y+123,168,27),chosen?"EQUIPPED":available?"EQUIP":i==0?"CITY ONLY":"VOLT   $220",13,accent);
                 if(pressed&&available){Equip(i);loadout=false;}
             }
-            if(front.Button(new Rect(x+263,y+187,176,40),"BACK"))loadout=false;
+            if(front.Button(new Rect(x+352,y+187,176,40),"BACK"))loadout=false;
         }
         void RangeResults(Rect safe){
             front.Paint(safe,new Color(.01f,.03f,.05f,.83f));float x=safe.center.x-214,y=safe.center.y-125;
@@ -44,6 +76,7 @@ namespace TBC.Preview
             float mid=safe.center.x,right=safe.xMax-12;
             var mint=front.Mint;var amber=front.Gold;var ink=front.Ink;var white=Color.white;
             var red=new Color(1,.31f,.23f);
+            if(ArmedOutside&&gear.Scoped)Scope(safe,actual,scale);
             if(damageFlash>0){
                 for(int k=0;k<8;k++){
                     var edge=new Color(.79f,.034f,.015f,damageFlash*(8-k)*.055f);
@@ -135,11 +168,11 @@ namespace TBC.Preview
                 float radius=5+Mathf.Min(27,gear.Spread*Screen.height*.5f*Mathf.Deg2Rad/(scale*Mathf.Tan(cam.fieldOfView*.5f*Mathf.Deg2Rad)));
                 for(int i=0;i<4;i++){
                     float angle=i*Mathf.PI*.5f;var d=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
-                    if(!gear.Reloading){Line(c+d*(radius-1),c+d*(radius+8),4,ink);Line(c+d*radius,c+d*(radius+7),1.8f,white);}
+                    if(!gear.Reloading&&!gear.Scoped){Line(c+d*(radius-1),c+d*(radius+8),4,ink);Line(c+d*radius,c+d*(radius+7),1.8f,white);}
                     var diagonal=new Vector2(d.x-d.y,d.x+d.y);
                     if(Time.time<hitUntil)Line(c+diagonal*5,c+diagonal*11,2.8f,downHit?red:amber);
                 }
-                Marker(c,3,white);
+                if(!gear.Scoped)Marker(c,3,white);
             }
             if(lastToast!=message){lastToast=message;toastUntil=Time.time+3.6f;}
             if(Time.time<toastUntil){
@@ -149,7 +182,7 @@ namespace TBC.Preview
             if(!showTouch){
                 var strip=new Rect(12,safe.yMax-26,safe.width-24,22);front.Paint(strip,ink,5);
                 string help=mode==Mode.Car?"WASD drive     Space brake     T handbrake     V view     E exit     R retry":
-                    rangeActive||ArmedOutside?"RMB aim + drag     F or RMB + LMB fire     G gear     X reload     T aim     V view     Esc pause":
+                    rangeActive||ArmedOutside?"RMB aim     LMB / F fire     I loadout     G cycle     X reload     V view     Alt cursor     Esc pause":
                     mode==Mode.Flight?"Shift climb     Space descend     WASD fly     E exit     V view":
                     "WASD move     E enter     F strike     T lock     Q use / guard     Space jump / evade     G gear     Tab map     Esc pause";
                 Center(strip,help,11,front.Fog);

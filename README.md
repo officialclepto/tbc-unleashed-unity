@@ -1,6 +1,8 @@
-# Twin Bridge City Unleashed · Afterglow 027
+# Twin Bridge City Unleashed · Crossfire 030
 
-Open the existing Unity 6000.7.0f1 project on branch `build-001/foundation`. Choose **TBC Tools > Open Build 027 - Afterglow** and wait for the local material bake. Then press Play. [Controls and test checklist](BUILD027_TEST.md).
+Use the existing Unity 6000.7.0f1 project on branch `build-001/foundation`. In **TBC Tools** choose **Import Build 030 art pack** and select the intact owner ZIP if you have it. Then choose **Open Build 030 - Crossfire** and press **Play**. Try **Volt Range** first. Press **4** to equip the scoped rifle, hold right mouse to aim and use left mouse to fire. The range includes all four weapons.
+
+The preview includes fallback art. The local art pack supplies the asphalt, grass, handgun, rifle and launcher. [Full setup, controls, export and test guide](BUILD030_TEST.md).
 
 ## Previous development notes
 ## Build 021 — City Alive (combined 019–021)

@@ -1,3 +1,7 @@
 # Recreated by PortAssetSetup in the Unity editor.
 /PortHuronBakes/
 /PortHuronBakes.meta
+
+# Local owner art installed from the Build 030 ZIP.
+/Crossfire030/
+/Crossfire030.meta

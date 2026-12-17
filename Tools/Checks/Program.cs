@@ -49,6 +49,28 @@ class PreviewChecks
         Check(count==78&&a.Loaded==0&&a.Reserve==0,"auto reload and exhaustion");
         a.Restock();Check(a.Reload(),"restock");a.Advance(.6f);a.Cancel();a.Advance(3);
         Check(a.Loaded==0&&a.Reserve==130,"cancelled reload duplicated ammo");
+        var locked=new PortArsenal(false);
+        Check(!locked.Select(4)&&!locked.Select(5)&&!locked.Select(-1),"invalid/locked loadout");
+        locked.Unlock();
+        Check(locked.Slot==3&&locked.Count==5&&locked.FocusFov<30,"optic unlock");
+        var rifleKick=locked.Impulse;
+        var rifleAim=locked.FocusTime;
+        locked.Advance(.25f);
+        Check(locked.TryShot(false,true)&&locked.Bloom>0,"sustained fire");
+        locked.Advance(.55f);Check(locked.Bloom==0,"spread recovery");
+        Check(locked.Select(4)&&locked.FocusTime>rifleAim&&locked.Impulse>rifleKick,"heavy feedback");
+        Check(!locked.TryShot(true,true),"switch lockout");
+        locked.Advance(.25f);
+        Check(locked.TryShot(true,false)&&locked.Loaded==0&&locked.Reloading,"heavy auto reload");
+        locked.Advance(1);Check(!locked.TryShot(true,true)&&locked.Reserve==5,"premature reload");
+        locked.Advance(2);Check(locked.Loaded==1&&locked.Reserve==4&&!locked.TryShot(false,true),"one shot per press");
+        Check(locked.TryShot(true,true)&&locked.Select(1),"holster after heavy shot");
+        locked.Advance(3);locked.Select(4);
+        Check(locked.Loaded==0&&locked.Reserve==4&&!locked.Reloading,"no ammo created on switch");
+        Check(locked.Reload(),"resume heavy reload");
+        locked.Advance(3);Check(locked.Loaded==1&&locked.Reserve==3,"heavy reload accounting");
+        Check(locked.Select(3)&&locked.Loaded==25,"weapon magazines stay separate");
+        Console.WriteLine("Crossfire optic tuning, launcher input, reserve transfer and spread recovery passed.");
         Console.WriteLine("Arsenal triggers, reloads, cooldowns, cancellation, unlock and ammo tests passed.");
     }
     static void Textures(){

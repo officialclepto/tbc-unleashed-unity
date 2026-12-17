@@ -43,7 +43,8 @@ jobs:
   package:
     needs: preflight
     if: needs.preflight.outputs.zip-id != '' && needs.preflight.outputs.hash-id != ''
-    runs-on: macos-26
+    # Try standard Intel capacity after Apple Silicon runner assignment was cancelled before startup.
+    runs-on: macos-26-intel
     timeout-minutes: 95
     permissions:
       contents: write # Read unpublished inputs and create separate unpublished test draft.

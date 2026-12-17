@@ -33,7 +33,7 @@ namespace TBC.Preview
             if(logo){GUI.DrawTexture(new Rect(left,top,w,108),logo,ScaleMode.ScaleToFit);}
             else{GUI.Label(new Rect(left,top,w,78),"TWIN BRIDGE CITY",title);GUI.Label(new Rect(left,top+77,w,27),"UNLEASHED",body);}
             float y=top+115;
-            GUI.Label(new Rect(left,y,w,24),pause?"PAUSED":"PORT HURON  /  CITY ALIVE",body);y+=30;
+            GUI.Label(new Rect(left,y,w,24),pause?"PAUSED":"PORT HURON  /  MOBILE HORIZON",body);y+=30;
             float h=Mathf.Clamp((r.yMax-y-82)/6f,32,44);
             if(Settings){
                 if(Button(new Rect(left,y,w,h),"GRAPHICS  /  "+quality.ToUpperInvariant()))changeQuality();y+=h+6;
@@ -51,7 +51,7 @@ namespace TBC.Preview
                 if(Button(new Rect(left,y,w,h),"SETTINGS"))Settings=true;
             }
             if(icon)GUI.DrawTexture(new Rect(r.xMax-78,r.yMax-82,58,58),icon,ScaleMode.ScaleToFit);
-            GUI.Label(new Rect(left,r.yMax-32,w,24),"BUILD 021  •  NATIVE UNITY PREVIEW",muted);
+            GUI.Label(new Rect(left,r.yMax-32,w,24),"BUILD 024  •  NATIVE UNITY PREVIEW",muted);
             return -1;
         }
         public void Dispose(){Object.Destroy(button);Object.Destroy(hover);}

@@ -8,7 +8,7 @@ namespace TBC.Preview
     public sealed class CityVisuals : System.IDisposable
     {
         readonly Light sun;readonly Camera camera;readonly bool edison;readonly bool survey;
-        readonly Material previousSky,sky;
+        readonly Material previousSky,sky;readonly UniversalRenderPipelineAsset pipeline;readonly float previousScale;
         readonly VolumeProfile postProfile;readonly Volume volume;readonly ColorAdjustments grading;readonly Bloom bloom;readonly Vignette vignette;readonly UniversalAdditionalCameraData cameraData;
         int quality=1,weather;bool night;float hour=8.2f,cloud=.08f,wet,snow,nextEnvironment;
         public Color SkyColor{get;private set;}=new Color(.28f,.48f,.71f);
@@ -17,7 +17,7 @@ namespace TBC.Preview
         public string Label=>quality==0?"Performance":quality==1?"Balanced":"Quality";
         public bool AllowAuxiliaryLights=>quality>0;
         public CityVisuals(Light sun,Camera camera,bool edison,bool survey=false){
-            this.sun=sun;this.camera=camera;this.edison=edison;this.survey=survey;previousSky=RenderSettings.skybox;
+            this.sun=sun;this.camera=camera;this.edison=edison;this.survey=survey;previousSky=RenderSettings.skybox;pipeline=GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;previousScale=pipeline?pipeline.renderScale:1;
             var shader=survey?Resources.Load<Shader>("SurveySky"):null;if(!shader||!shader.isSupported)shader=Shader.Find("Skybox/Procedural");
             if(shader){sky=new Material(shader){name="Runtime TBC sky"};RenderSettings.skybox=sky;}
             cameraData=camera.GetUniversalAdditionalCameraData();
@@ -32,6 +32,7 @@ namespace TBC.Preview
         public void SetWeather(int value){weather=value;Apply();}
         void Apply(){
             Application.targetFrameRate=quality==0?30:60;
+            if(survey&&pipeline)pipeline.renderScale=quality==0?.70f:quality==1?.88f:1f;
             cameraData.renderPostProcessing=quality>0;
             cameraData.antialiasing=quality==0?AntialiasingMode.None:AntialiasingMode.FastApproximateAntialiasing;
             volume.enabled=quality>0;grading.postExposure.Override(night?.08f:-.14f);grading.contrast.Override(survey?14f:9f);grading.saturation.Override(survey?-3f:-6f);
@@ -115,6 +116,7 @@ namespace TBC.Preview
             }
         }
         public void Dispose(){
+            if(survey&&pipeline)pipeline.renderScale=previousScale;
             if(volume)volume.sharedProfile=null;
             if(postProfile){foreach(var component in postProfile.components)if(component)UnityEngine.Object.Destroy(component);UnityEngine.Object.Destroy(postProfile);}
             if(sky){if(RenderSettings.skybox==sky)RenderSettings.skybox=previousSky;UnityEngine.Object.Destroy(sky);}

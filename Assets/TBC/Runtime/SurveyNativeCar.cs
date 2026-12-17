@@ -11,7 +11,7 @@ namespace TBC.Preview
         readonly VehicleDamageVisual damage;
         readonly CityVehicleLights lights;
         public readonly int Variant;public readonly string Name;
-        float steer;public float Throttle{get;private set;}public bool Braking{get;private set;}
+        float steer;public float Slip{get;private set;}public float Throttle{get;private set;}public bool Braking{get;private set;}
         public float Speed=>new Vector2(Body.linearVelocity.x,Body.linearVelocity.z).magnitude;
         public float ForwardSpeed=>Vector3.Dot(Body.linearVelocity,Root.forward);
         public SurveyNativeCar(PreviewStage stage,Vector3 p,Quaternion rot,int variant){
@@ -73,13 +73,16 @@ namespace TBC.Preview
             float motor=Braking||speed>maxSpeed&&Mathf.Sign(Throttle)==Mathf.Sign(forward)?0:Throttle*new[]{850f,1100f,1150f,930f}[Variant]*Condition.SpeedFactor;
             if(Throttle<0)motor*=.55f;
             if(forward< -9f&&Throttle<0)motor=0;
-            for(int i=0;i<4;i++){
+            float slip=0;for(int i=0;i<4;i++){
                 var w=wheels[i];w.steerAngle=i%2==1?steer:0;
                 bool powered=Variant==1||Variant==2||i%2==0;
                 w.motorTorque=powered?motor/(Variant==1||Variant==2?4:2):0;
                 w.brakeTorque=Braking?2100:Mathf.Abs(Throttle)<.05f?60:0;
-                var friction=w.sidewaysFriction;friction.stiffness=(wet?1.12f:1.55f);w.sidewaysFriction=friction;
+                var friction=w.sidewaysFriction;friction.stiffness=(wet?1.05f:1.55f);w.sidewaysFriction=friction;
+                var forwardFriction=w.forwardFriction;forwardFriction.stiffness=wet?.92f:1.25f;w.forwardFriction=forwardFriction;
+                if(w.GetGroundHit(out var ground))slip=Mathf.Max(slip,Mathf.Abs(ground.sidewaysSlip));
             }
+            Slip=Mathf.MoveTowards(Slip,Mathf.Clamp01(slip),dt*4);
             if(speed>2)Body.AddForce(-Root.up*speed*speed*.9f,ForceMode.Force);
         }
         public void VisualTick(bool night,bool quality){
@@ -87,7 +90,7 @@ namespace TBC.Preview
                 if(!pivots[i]||!rolling[i])continue;
                 wheels[i].GetWorldPose(out var p,out var r);pivots[i].position=p;rolling[i].rotation=r;
             }
-            damage.Tick(Condition.Health,Time.time);lights.Tick(night,true,Braking,quality);
+            damage.Tick(Condition.Health,Time.time,Condition);lights.Tick(night,true,Braking,quality);
         }
         public void Reset(Vector3 p,Quaternion rot){
             Body.position=p+Vector3.up*.75f;Body.rotation=rot;Body.linearVelocity=Vector3.zero;Body.angularVelocity=Vector3.zero;Condition.Repair();steer=0;

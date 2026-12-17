@@ -10,10 +10,12 @@ namespace TBC.Preview.Editor
     public static class Build001Tools
     {
         const string ScenePath="Assets/Scenes/Build001.unity";
-        const string SurveyScenePath="Assets/Scenes/Build021PortHuron.unity";
+        const string SurveyScenePath="Assets/Scenes/Build024PortHuron.unity";
         const string EdisonScenePath="Assets/Scenes/Build003Edison.unity";
-        [MenuItem("TBC Tools/Open Build 021 - City Alive",priority=0)]
+        [MenuItem("TBC Tools/Open Build 024 - Mobile Horizon",priority=0)]
         public static void OpenSurvey(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(SurveyScenePath);}
+        [MenuItem("TBC Tools/Open Build 021 scene (shared current runtime)",priority=8)]
+        public static void OpenSurvey021(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene("Assets/Scenes/Build021PortHuron.unity");}
         [MenuItem("TBC Tools/Open Build 018 scene (shared current runtime)",priority=7)]
         public static void OpenSurvey018(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene("Assets/Scenes/Build018PortHuron.unity");}
         [MenuItem("TBC Tools/Open Build 015 scene (shared current runtime)",priority=6)]
@@ -34,8 +36,8 @@ namespace TBC.Preview.Editor
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath)==null)throw new System.Exception("Missing Build 001 scene.");
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(EdisonScenePath)==null||Resources.Load<TextAsset>("Geography/EdisonCenterline")==null)throw new System.Exception("Missing Build 003 Edison scene or source data.");
             if(Resources.Load<Material>("PreviewSurface")==null)throw new System.Exception("Missing preview material.");
-            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(SurveyScenePath)==null||Resources.Load<TextAsset>("Geography/PortHuronRoads")==null)throw new System.Exception("Missing Build 021 survey scene or road graph.");
-            Debug.Log("Build 021 scenes, GIS road graph, Edison source data and material are present. Unity Play test required.");
+            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(SurveyScenePath)==null||Resources.Load<TextAsset>("Geography/PortHuronRoads")==null)throw new System.Exception("Missing Build 024 survey scene or road graph.");
+            Debug.Log("Build 024 scenes, GIS road graph, Edison source data and material are present. Unity Play test required.");
         }
         [MenuItem("TBC Tools/Build Android test APK",priority=20)]
         public static void Android(){Build(BuildTarget.Android,MobileHandoff.AndroidPath);}
@@ -52,18 +54,24 @@ namespace TBC.Preview.Editor
             if(!MobileHandoff.Preflight())return false;
             if(target==BuildTarget.iOS&&Directory.Exists(output)&&Directory.GetFileSystemEntries(output).Length>0){
                 if(Application.isBatchMode)throw new IOException("Move prior iOS export directory before building: "+output);
-                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build021/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
+                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build024/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
             }
             // Keep preview identity separate without committing the entire PlayerSettings template.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
-            if(target==BuildTarget.Android)EditorUserBuildSettings.buildAppBundle=false;
+            PlayerSettings.bundleVersion="0.24.0";
+            if(target==BuildTarget.Android){
+                EditorUserBuildSettings.buildAppBundle=false;
+                PlayerSettings.Android.bundleVersionCode=24;
+            }
+            if(target==BuildTarget.iOS)PlayerSettings.iOS.buildNumber="24";
             AssetDatabase.SaveAssets();
             Debug.Log("Native preview target: "+target+" | "+Application.unityVersion+" | "+MobileHandoff.BundleId);
             var opts=new BuildPlayerOptions{scenes=new[]{SurveyScenePath,ScenePath,EdisonScenePath},target=target,locationPathName=output,options=BuildOptions.Development};
             var report=BuildPipeline.BuildPlayer(opts);
             if(report.summary.result!=BuildResult.Succeeded)throw new System.Exception("Build failed: "+report.summary.result);
             Debug.Log("Build succeeded: "+Path.GetFullPath(output)+" ("+report.summary.totalSize+" bytes)");
+            if(target==BuildTarget.Android&&!Application.isBatchMode)EditorUtility.RevealInFinder(Path.GetFullPath(output));
             return true;
         }
         [MenuItem("TBC Tools/Assets/Save selected prefab as Clepto")]

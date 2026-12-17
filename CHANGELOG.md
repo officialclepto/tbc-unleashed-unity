@@ -71,3 +71,8 @@
 - Added source GLB staging/extraction utility and project-specific setup instructions.
 - Original saved scenes, legacy game repositories and release tags preserved.
 - Pending Unity compile, Play, Android APK, native iOS and actual hardware validation.
+
+## Builds 022–024 — Mobile Horizon
+- 022: stamina-limited lock-on quick-step, directional collision wear and feedback, wet tire traction, animated prototype equipped gear.
+- 023: clearance-checked street furniture, varied batched conifers/deciduous trees and mobile foliage shadow optimization.
+- 024: new preview scene, dedicated mobile gas/reverse and contextual evade/guard labels, URP resolution tiers, Build024 APK export and new checksum-verified two-stage iOS workflow; separate private draft delivery (the repository is public). See BUILD024_TEST.md. Static QA only until the owner tests Unity and devices.

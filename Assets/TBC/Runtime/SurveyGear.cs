@@ -7,7 +7,7 @@ namespace TBC.Preview
         readonly Transform model,flash;readonly Transform[] visuals;
         readonly PreviewAvatar avatar;readonly Transform player;readonly Camera camera;
         readonly int[] magazine={0,12,24};readonly int[] reserve={0,36,48};readonly int[] capacity={0,12,24};
-        bool carbine;float nextShot,reloadAt,flashUntil;
+        bool carbine;float nextShot,reloadAt,flashUntil,recoil;
         public int Selected{get;private set;}
         public bool Armed=>Selected!=0;
         public string Label=>Selected==0?"FISTS":Selected==1?"SIDEARM":"CARBINE";
@@ -59,13 +59,15 @@ namespace TBC.Preview
             ray=new Ray(camera.transform.position,camera.transform.forward);
             if(!Armed||Time.time<nextShot||reloadAt>0)return false;
             if(magazine[Selected]==0){Reload();return false;}
-            magazine[Selected]--;nextShot=Time.time+(Selected==1?.32f:.18f);flashUntil=Time.time+.055f;return true;
+            magazine[Selected]--;recoil=1;nextShot=Time.time+(Selected==1?.32f:.18f);flashUntil=Time.time+.055f;return true;
         }
         public void Show(bool active,bool first=false){
             model.gameObject.SetActive(active&&Armed);
             if(!active||!Armed)return;
-            if(first){model.SetParent(camera.transform,false);model.localPosition=new Vector3(.24f,-.23f,.48f);model.localRotation=Quaternion.identity;}
-            else{model.SetParent(player,false);model.position=avatar.WeaponHandPosition;model.rotation=player.rotation;}
+            recoil=Mathf.MoveTowards(recoil,0,Time.deltaTime*7);
+            float reload=reloadAt>Time.time?Mathf.Sin(Mathf.Clamp01((reloadAt-Time.time)/1.05f)*Mathf.PI):0;
+            if(first){model.SetParent(camera.transform,false);model.localPosition=new Vector3(.24f,-.23f-reload*.18f,.48f-recoil*.045f);model.localRotation=Quaternion.Euler(-recoil*8+reload*22,0,reload*14);}
+            else{model.SetParent(player,false);model.position=avatar.WeaponHandPosition;model.rotation=player.rotation*Quaternion.Euler(-recoil*8+reload*22,0,reload*14);}
             for(int i=1;i<visuals.Length;i++)visuals[i].gameObject.SetActive(Selected==i);
             flash.localPosition=new Vector3(0,.065f,Selected==1?.20f:.55f);
             flash.gameObject.SetActive(Time.time<flashUntil);

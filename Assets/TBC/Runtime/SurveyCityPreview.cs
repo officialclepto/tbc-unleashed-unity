@@ -23,7 +23,7 @@ namespace TBC.Preview
         string[] jobNames={"Dead Air","The Missing Verse","Own the Night","Harbor Courier","Air Mail","Riverfront Runner","Southside Delivery","Community Relief"};
         readonly int[][] jobStops={new[]{0,5,3},new[]{3,6,2},new[]{2,4,1},new[]{5,6,4},new[]{8,3,7},new[]{9,10,11},new[]{16,13,12},new[]{14,16,4}};
         readonly int[] rewards={350,550,950,420,600,500,620,700};int job=-1,jobStep,chapters;bool airLeg;
-        Transform beacon,routeArrow;float nextRoutePoint;
+        Transform beacon,routeArrow;float nextRoutePoint;float evadeUntil,evadeReady,impactShake,damageFlash;Vector3 evadeDirection;
         Crowd people;
         Vector3 Focus=>mode==Mode.Car?car.Root.position:mode==Mode.Flight?heli.Root.position:player.position;
         bool InVehicle=>mode==Mode.Car||mode==Mode.Flight;
@@ -61,7 +61,7 @@ namespace TBC.Preview
             routeArrow=stage.Group("Street route checkpoint",Vector3.zero);stage.Part("Route guide",PrimitiveType.Sphere,Vector3.up*1.6f,Vector3.one*.65f,new Color(.16f,.86f,.81f),false,routeArrow);routeArrow.gameObject.SetActive(false);
             showTouch=Application.isMobilePlatform;lastSafe=spawn;world.Tick(spawn,false,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             cam.transform.position=player.position-player.forward*5+Vector3.up*2;
-            Debug.Log("TBC Build 021 | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
+            Debug.Log("TBC Build 024 | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
         }
         Vector3 FindOpen(Vector3 p,float clearance){
             for(int radius=9;radius<120;radius+=5)for(int a=0;a<20;a++){
@@ -78,7 +78,7 @@ namespace TBC.Preview
             return p;
         }
         void Update(){
-            float dt=Mathf.Min(Time.deltaTime,.06f);fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.deltaTime),dt*2);
+            float dt=Mathf.Min(Time.deltaTime,.06f);impactShake=Mathf.MoveTowards(impactShake,0,dt*3);damageFlash=Mathf.MoveTowards(damageFlash,0,dt*1.5f);fps=Mathf.Lerp(fps,1/Mathf.Max(.001f,Time.deltaTime),dt*2);
             input.Poll(mode==Mode.Car,mode==Mode.Flight);
             var keyboard=Keyboard.current;
             if(keyboard!=null){
@@ -117,9 +117,12 @@ namespace TBC.Preview
                 if(Mathf.Abs(local.x)<5.6f&&Mathf.Abs(local.z)<6.1f){inside=i;people.Unlock();message="Inside "+room.Name+" — USE near counter or exit.";break;}
             }
             if(mode==Mode.Foot&&motor.isGrounded&&inside<0&&!roads.Unsafe(focus)&&!roads.InWater(focus))lastSafe=player.position;
-            if(car.Condition.LastImpactTime>lastCrash){lastCrash=car.Condition.LastImpactTime;if(mode==Mode.Car){audio.Crash();message="Vehicle impact — condition reduced.";}}
+            if(car.Condition.LastImpactTime>lastCrash){lastCrash=car.Condition.LastImpactTime;if(mode==Mode.Car){audio.Crash();impactShake=Mathf.Clamp01(car.Condition.LastDamage/22);damageFlash=1;message=$"{car.Condition.ImpactZone} IMPACT  −{car.Condition.LastDamage:0}%";}}
             if(mode==Mode.Car&&Vector3.Dot(car.Root.up,Vector3.up)<.15f&&car.Speed<.7f)message="Vehicle overturned. R to recover.";
+            input.Locked=mode==Mode.Foot&&people.Target!=null;
+            float priorHealth=health;
             if(inside<0)people.Tick(focus,player,mode==Mode.Foot,car,mode==Mode.Car,dt,ref health,input.IsHeld(7)&&mode==Mode.Foot);
+            if(health<priorHealth){damageFlash=.8f;impactShake=.18f;}
             if(people.ConsumeArrested()){Recover("Booking complete — paid fine. USE to leave.",false,SurveyDistrictArt.Jail);return;}
             if(people.ConsumeSparringWin()){progress.Earn(125,false);audio.Reward();message="Sparring round won! +$125";}
             if(health<=0){progress.Spend(Mathf.Min(50,progress.Credits));Recover("Medical treatment complete. USE to leave.",true,SurveyDistrictArt.Hospital);return;}
@@ -152,9 +155,9 @@ namespace TBC.Preview
                 if(input.Pressed(4)&&!people.SparringActive&&inside<0&&gear.Fire(out var shot)){audio.Shot();message=people.ArcadeShot(shot,player,gear.Selected==2);}
                 else if(input.Pressed(4)&&inside>=0)message="Equipment disabled indoors.";
             }else if(input.Pressed(4)&&inside<0)strikeQueuedUntil=Time.time+.32f;
-            bool wantsStrike=inside<0&&!gear.Armed&&strikeQueuedUntil>=Time.time&&strikeQueuedUntil>0&&Time.time>=attackEnd&&stamina>=7;
+            bool wantsStrike=Time.time>=evadeUntil&&inside<0&&!gear.Armed&&strikeQueuedUntil>=Time.time&&strikeQueuedUntil>0&&Time.time>=attackEnd&&stamina>=7;
             if(wantsStrike&&!people.Target)people.Acquire(player,Quaternion.Euler(0,yaw,0)*Vector3.forward);
-            var target=people.Target;
+            var target=people.Target;input.Locked=target!=null;
             if(target){
                 var axis=Flat(target.position-player.position).normalized;
                 if(axis.sqrMagnitude>.001f){
@@ -166,11 +169,16 @@ namespace TBC.Preview
                 }
             }
             if(gear.Armed)player.rotation=Quaternion.Euler(0,yaw,0);
+            if(target&&input.Pressed(1)&&Time.time>=evadeReady&&Time.time>=attackEnd&&stamina>=16&&motor.isGrounded){
+                evadeDirection=direction.sqrMagnitude>.04f?direction.normalized:-player.forward;evadeUntil=Time.time+.28f;evadeReady=Time.time+.85f;stamina-=16;message="Quick step";
+            }
+            bool evade=Time.time<evadeUntil;
+            if(evade)direction=evadeDirection;
             bool sprint=!target&&!gear.Armed&&input.IsHeld(2)&&stamina>3&&direction.sqrMagnitude>.02f;bool guard=input.IsHeld(7)&&Time.time>attackEnd;
             if(sprint)stamina=Mathf.Max(0,stamina-dt*13);else stamina=Mathf.Min(100,stamina+dt*10);
             if(motor.isGrounded){vertical=-2;if(input.Pressed(1)&&stamina>6&&!target){vertical=5.3f;stamina-=6;}}
             else vertical-=18*dt;
-            bool punching=Time.time<attackEnd;float speed=punching?1.25f:guard?1.75f:target?2.1f:sprint?5.8f:2.85f;
+            bool punching=Time.time<attackEnd;float speed=evade?6.6f:punching?1.25f:guard?1.75f:target?2.1f:sprint?5.8f:2.85f;
             var before=player.position;motor.Move((direction*speed+Vector3.up*vertical)*dt);
             float traveled=Flat(player.position-before).magnitude/Mathf.Max(.001f,dt);
             stepVolume=motor.isGrounded?Mathf.Clamp01(traveled/5.8f):0;
@@ -199,7 +207,7 @@ namespace TBC.Preview
             if(mode==Mode.Parachute)return;
             float dCar=Vector3.Distance(player.position,car.Root.position),dHeli=Vector3.Distance(player.position,heli.Root.position);
             if(dHeli<4.8f&&dHeli<dCar){mode=Mode.Flight;player.gameObject.SetActive(false);motor.enabled=false;orbit=0;first=false;message="SHIFT/UP climb • SPACE/DOWN descend • ENTER twice to parachute above 12m.";if(job==4&&jobStep==0&&Vector3.Distance(Flat(heli.Root.position),locations.Places[8].Lot)<120)NextJob();return;}
-            if(dCar<3.6f){mode=Mode.Car;player.gameObject.SetActive(false);motor.enabled=false;orbit=0;first=false;message="Native suspension: W accelerate, S brake/reverse, Space brake.";return;}
+            if(dCar<3.6f){mode=Mode.Car;player.gameObject.SetActive(false);motor.enabled=false;orbit=0;first=false;message="Drive: WASD or GAS / REVERSE + joystick. BRAKE to stop.";return;}
             message="Approach the coupe or helicopter to enter.";
         }
         void ExitAt(Vector3 p,float angle){
@@ -318,7 +326,7 @@ namespace TBC.Preview
             if(!InVehicle&&!first)target+=rotation*Vector3.right*.48f;
             Vector3 desired=first?target+dir*(mode==Mode.Car?.8f:.10f):target-dir*distance;
             if(!first&&Physics.SphereCast(target,.22f,-dir,out var hit,distance,~(1<<2),QueryTriggerInteraction.Ignore))desired=target-dir*Mathf.Max(.3f,hit.distance-.12f);
-            cam.transform.position=first?desired:Vector3.SmoothDamp(cam.transform.position,desired,ref lookVelocity,.095f);cam.transform.rotation=rotation;
+            cam.transform.position=first?desired:Vector3.SmoothDamp(cam.transform.position,desired,ref lookVelocity,.095f);cam.transform.rotation=rotation*Quaternion.Euler(Mathf.Sin(Time.unscaledTime*29)*impactShake*1.8f,0,Mathf.Cos(Time.unscaledTime*24)*impactShake*1.25f);
             cam.fieldOfView=Mathf.Lerp(cam.fieldOfView,mode==Mode.Car?62+Mathf.Clamp(car.Speed*.52f,0,13):mode==Mode.Flight?72:64,Time.deltaTime*4);
             if(mode==Mode.Foot||mode==Mode.Parachute)foreach(var r in playerRenderers)r.enabled=!first||mode==Mode.Parachute;
             gear?.Show(mode==Mode.Foot&&!frontOpen&&inside<0,first);
@@ -439,6 +447,8 @@ namespace TBC.Preview
                 string goal=destination>=0?locations.Places[destination].Name:"Custom street pin";
                 GUI.Label(new Rect(info.x+8,info.y+25,info.width-16,25),goal+"   "+Vector3.Distance(Flat(Focus),waypoint).ToString("0")+" m",caption);
             }
+            if(mode==Mode.Car&&car.Slip>.45f&&car.Speed>5)GUI.Label(new Rect(safe.center.x-100,80,200,24),"LOW TRACTION",heading);
+            if(damageFlash>0){float a=damageFlash*.28f;Fill(new Rect(safe.x,safe.y,safe.width,5),new Color(.92f,.16f,.12f,a));Fill(new Rect(safe.x,safe.yMax-5,safe.width,5),new Color(.92f,.16f,.12f,a));}
             if(mode==Mode.Foot&&people.Target){
                 var opponent=people.Target;
                 var targetPanel=new Rect(safe.center.x-112,102,224,45);
@@ -451,7 +461,7 @@ namespace TBC.Preview
                 }}
             }
             if(people!=null&&people.Wanted>0)GUI.Label(new Rect(safe.center.x-110,72,220,24),people.Status,heading);
-            if(!showTouch)GUI.Label(new Rect(15,safe.yMax-21,safe.width-30,18),"WASD • E enter/exit • F fight/fire • G gear • X reload • T lock • Q use/guard • TAB map • ESC pause",caption);
+            if(!showTouch)GUI.Label(new Rect(15,safe.yMax-21,safe.width-30,18),"WASD • E enter/exit • F fight/fire • G gear • X reload • T lock • SPACE evade (locked) • Q use/guard • TAB map • ESC pause",caption);
             GUI.matrix=previous;if(showTouch)input.Draw(mode==Mode.Car,mode==Mode.Flight);
         }
         void OnDestroy(){input?.Dispose();front?.Dispose();audio?.Dispose();car?.Dispose();weather?.Dispose();visuals?.Dispose();world?.Dispose();waterfront?.Dispose();map?.Dispose();art?.Dispose();stage?.Dispose();}

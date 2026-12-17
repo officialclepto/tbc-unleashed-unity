@@ -166,3 +166,6 @@ Use Unity Build Profiles and switch to Android. **TBC Tools > Build Android test
 
 ## Next
 Real asset conversion & animation Unity import, fully georeferenced downtown source data and footprints, improved road geometry, NPC navigation and true traffic, weather, police search states, build CI after license/runtime verification. Keep main stable.
+
+### Latest preview — Build 024
+Use **TBC Tools > Open Build 024 - Mobile Horizon** on the preview branch. Builds 022–024 are bundled in this version. See [BUILD024_TEST.md](BUILD024_TEST.md) for APK and new iOS handoff instructions. Older scene shortcuts share current runtime scripts.

@@ -24,12 +24,12 @@ namespace TBC.Preview
             actions=a;held=new bool[a.Length];pressed=new bool[a.Length];previous=new bool[a.Length];
             found=new bool[a.Length];edge=new bool[a.Length];actionTouches=new int[a.Length];Array.Fill(actionTouches,-1);
         }
-        bool flying;public bool Armed{get;set;}public bool SurveyTheme{get;set;}
+        bool flying;public bool Armed{get;set;}public bool Locked{get;set;}public bool SurveyTheme{get;set;}
         bool Visible(int i,bool driving){
             if(!SurveyTheme)return flying?i!=4&&i!=7&&i!=8:!driving||(i!=2&&i!=4&&i!=8);
             if(i==5||i==6)return false; // time/recovery moved into the menu
             if(flying)return i<4;
-            if(driving)return i==0||i==1||i==3||i==7;
+            if(driving)return i==0||i==1||i==2||i==3||i==4||i==7;
             if(i==10)return Armed;
             return true;
         }
@@ -61,6 +61,16 @@ namespace TBC.Preview
             }
             if(driving&&i==1){size=94;x=70;y=82;}
             if(driving&&i==7){x=167;y=82;size=68;}
+            if(SurveyTheme&&driving){
+                switch(i){
+                    case 0:x=52;y=226;size=58;break;
+                    case 1:x=55;y=142;size=76;break;
+                    case 2:x=55;y=52;size=80;break;
+                    case 3:x=128;y=226;size=54;break;
+                    case 4:x=151;y=52;size=72;break;
+                    case 7:x=151;y=142;size=64;break;
+                }
+            }
             return new Rect(anchor.x-(x+size*.5f)*s,anchor.y-(y+size*.5f)*s,size*s,size*s);
         }
         static Vector2 Top(Vector2 p)=>new Vector2(p.x,Screen.height-p.y);
@@ -94,6 +104,10 @@ namespace TBC.Preview
             if(!moveFound)moveId=-1;if(!lookFound)lookId=-1;
             for(int i=0;i<actions.Length;i++){if(!found[i])actionTouches[i]=-1;pressed[i]=edge[i]||(held[i]&&!previous[i]);previous[i]=held[i];}
             Move=Vector2.ClampMagnitude(Move,1);
+            // Only touch actions override the throttle; keyboard WASD remains unchanged.
+            if(SurveyTheme&&driving&&actions.Length>4&&(found[2]||found[4])){
+                Move=new Vector2(Move.x,found[2]==found[4]?0:found[2]?1:-1);
+            }
         }
         static Texture2D Circle(bool outline){
             const int n=128;var t=new Texture2D(n,n,TextureFormat.RGBA32,false){name=outline?"Touch outline":"Touch disc",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
@@ -131,7 +145,8 @@ namespace TBC.Preview
         void Paint(Rect rect,Texture2D texture,Color tint){GUI.color=tint;GUI.DrawTexture(rect,texture);}
         string Label(int i,bool driving){
             if(flying){if(i==0)return "EXIT";if(i==1)return "DOWN";if(i==2)return "UP";}
-            switch(i){case 0:return driving?"EXIT":"ENTER";case 1:return driving?"BRAKE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return SurveyTheme&&Armed?"FIRE":"STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return SurveyTheme&&!driving?"USE":"USE";default:return actions[i].Label;}
+            if(SurveyTheme&&driving){if(i==2)return "GAS";if(i==4)return "REVERSE";}
+            switch(i){case 0:return driving?"EXIT":"ENTER";case 1:return driving?"BRAKE":SurveyTheme&&Locked?"EVADE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return SurveyTheme&&Armed?"FIRE":"STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return SurveyTheme&&!driving&&Locked?"GUARD":"USE";default:return actions[i].Label;}
         }
         public void Draw(bool driving,bool flight=false){
             flying=flight;
@@ -150,7 +165,7 @@ namespace TBC.Preview
                 Color accent=SurveyTheme?(primary?new Color(1,.66f,.24f,.98f):new Color(.20f,.87f,.82f,.92f)):primary?new Color(1,.67f,.25f,.95f):new Color(.74f,.86f,.94f,.65f);
                 Paint(r,disc,held[i]?new Color(.63f,.35f,.12f,.94f):SurveyTheme?new Color(.015f,.037f,.060f,.82f):new Color(.035f,.055f,.08f,.68f));
                 Paint(r,ring,accent);GUI.color=Color.white;
-                if(SurveyTheme&&glyphs!=null&&i<glyphs.Length&&glyphs[i]){
+                if(SurveyTheme&&glyphs!=null&&i<glyphs.Length&&glyphs[i]&&!(driving&&(i==2||i==4))){
                     // Visible labels remain; action-specific pictograms are sized within the same hitbox.
                     float size=r.width*.35f;
                     GUI.DrawTexture(new Rect(r.center.x-size*.5f,r.y+r.height*.15f,size,size),glyphs[i]);
@@ -158,7 +173,7 @@ namespace TBC.Preview
                 }else GUI.Label(r,Label(i,driving),r.width<65*s?smallStyle:textStyle);
             }
             GUI.color=Color.white;
-            GUI.Label(new Rect(c.x-70*s,c.y+StickRadius+3*s,140*s,20*s),flying?"FLIGHT":driving?"STEER / THROTTLE":"MOVE",smallStyle);
+            GUI.Label(new Rect(c.x-70*s,c.y+StickRadius+3*s,140*s,20*s),flying?"FLIGHT":driving?(SurveyTheme?"STEER / DRIVE":"STEER / THROTTLE"):"MOVE",smallStyle);
             GUI.color=old;
         }
         public void Dispose(){if(ring)UnityEngine.Object.Destroy(ring);if(disc)UnityEngine.Object.Destroy(disc);if(glyphs!=null)foreach(var g in glyphs)if(g)UnityEngine.Object.Destroy(g);}

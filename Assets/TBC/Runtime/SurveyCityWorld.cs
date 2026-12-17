@@ -90,6 +90,7 @@ namespace TBC.Preview
             for(int i=0;i<net.Edges.Length;i++)BuildEdge(net.Edges[i],i);
             for(int n=0;n<net.Nodes.Length;n++)if(net.Links[n].Count>1)Junction(n);
             PlaceStreetSigns();
+            BuildStreetFurniture();
             BuildFestoonLights();
             foreach(var c in chunks.Values)Finish(c);
             for(int i=0;i<4;i++){
@@ -152,7 +153,12 @@ namespace TBC.Preview
                 if(treeTile.trees<19&&trees.Count<1600&&net.Clearance(pos)>2.7f&&!net.InWater(pos)&&FarFrom(reserved,pos,13)&&FarFrom(poles,pos,4)&&FarFrom(trees,pos,9)&&FarFrom(buildings,pos,5)){
                     trees.Add(pos);treeTile.trees++;var bch=treeTile.b;
                     // Branching mixed-height canopy with overlapping asymmetric crowns; batched, not per-tree objects.
-                    float h=3.9f+(float)random.NextDouble()*2.5f;
+                    float h=4.4f+(float)random.NextDouble()*3.4f;
+                    if(index%5==0){
+                        bch[10].Box(pos+Vector3.up*h*.45f,new Vector3(.26f,h*.9f,.26f),Quaternion.identity);
+                        for(int layer=0;layer<4;layer++){float k=1-layer*.19f;bch[layer%2==0?18:11].Crown(pos+Vector3.up*(h*(.50f+layer*.14f)),new Vector3(h*.28f*k,h*.18f,h*.28f*k),8,3);}
+                        continue;
+                    }
                     bch[10].Box(pos+Vector3.up*h*.34f,new Vector3(.23f,h*.68f,.23f),Quaternion.identity);
                     for(int c=0;c<7;c++){
                         float angle=c*2.39996f+(float)random.NextDouble()*.3f;
@@ -333,12 +339,33 @@ namespace TBC.Preview
                 }
             }
         }
+        void BuildStreetFurniture(){
+            // Only low-profile decorative benches and planters, checked against all roads and existing footprints.
+            var placed=new List<Vector3>();
+            for(int i=0;i<net.Edges.Length&&placed.Count<140;i+=3){
+                var e=net.Edges[i];var a=net.Nodes[e.a].Position;var b=net.Nodes[e.b].Position;var f=(b-a).normalized;
+                if(Vector3.Distance(a,b)<25)continue;
+                var side=Vector3.Cross(Vector3.up,f);var p=(a+b)*.5f+side*(e.width*.5f+3.0f);
+                if(net.Clearance(p)<2.5f||net.InWater(p)||!net.InBounds(p)||!FarFrom(reserved,p,16)||!FarFrom(trees,p,3)||!FarFrom(poles,p,3)||!FarFrom(buildings,p,13)||!FarFrom(placed,p,21))continue;
+                bool safe=true;foreach(float x in new[]{-1.1f,1.1f})foreach(float z in new[]{-.5f,.5f}){var q=p+side*x+f*z;if(net.Clearance(q)<1.4f||net.InWater(q))safe=false;}
+                if(!safe)continue;
+                placed.Add(p);var c=Get(p).b;var rot=Quaternion.LookRotation(side);
+                // slatted bench, steel legs, planter box and mixed foliage
+                c[10].Box(p+Vector3.up*.52f,new Vector3(1.7f,.12f,.46f),rot);
+                c[10].Box(p+side*.19f+Vector3.up*.84f,new Vector3(1.7f,.45f,.09f),rot);
+                foreach(float x in new[]{-.62f,.62f})c[8].Box(p+f*x+Vector3.up*.25f,new Vector3(.10f,.5f,.38f),rot);
+                var planter=p+f*1.6f;if(net.Clearance(planter)>2.1f&&!net.InWater(planter)&&FarFrom(poles,planter,2)&&FarFrom(trees,planter,2)&&FarFrom(buildings,planter,12)){
+                    c[14].Box(planter+Vector3.up*.25f,new Vector3(.7f,.5f,.7f),rot);
+                    c[18].Crown(planter+Vector3.up*.64f,new Vector3(.41f,.41f,.41f),7,3);
+                }
+            }
+        }
         void Finish(Chunk c){
             c.root=stage.Group($"Survey tile {c.key.x},{c.key.y}",Vector3.zero,root);
             for(int i=0;i<c.b.Length;i++){
                 var m=c.b[i].Finish("Grouped city mesh "+i);c.b[i]=null;if(!m)continue;
                 meshes.Add(m);var obj=stage.Group("City material batch "+i,Vector3.zero,c.root);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;
-                var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];renderer.shadowCastingMode=i>=4&&i!=9&&i!=20?ShadowCastingMode.On:ShadowCastingMode.Off;
+                var renderer=obj.gameObject.AddComponent<MeshRenderer>();renderer.sharedMaterial=mats[i];renderer.shadowCastingMode=i>=4&&i!=9&&i!=20&&!(Application.isMobilePlatform&&(i==10||i==11||i==18||i==19))?ShadowCastingMode.On:ShadowCastingMode.Off;
                 if(i==4||i==5||i==12||i==13||i==14){var col=obj.gameObject.AddComponent<MeshCollider>();col.sharedMesh=m;}
             }
             c.root.gameObject.SetActive(false);all.Add(c);

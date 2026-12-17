@@ -10,10 +10,12 @@ namespace TBC.Preview.Editor
     public static class Build001Tools
     {
         const string ScenePath="Assets/Scenes/Build001.unity";
-        const string SurveyScenePath="Assets/Scenes/Build015PortHuron.unity";
+        const string SurveyScenePath="Assets/Scenes/Build018PortHuron.unity";
         const string EdisonScenePath="Assets/Scenes/Build003Edison.unity";
-        [MenuItem("TBC Tools/Open Build 015 - Waterfront & Street Life",priority=0)]
+        [MenuItem("TBC Tools/Open Build 018 - Riverlight & Poplar",priority=0)]
         public static void OpenSurvey(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene(SurveyScenePath);}
+        [MenuItem("TBC Tools/Open Build 015 scene (shared current runtime)",priority=6)]
+        public static void OpenSurvey015(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene("Assets/Scenes/Build015PortHuron.unity");}
         [MenuItem("TBC Tools/Open Build 012 scene (shared current runtime)",priority=5)]
         public static void OpenSurvey012(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene("Assets/Scenes/Build012PortHuron.unity");}
         [MenuItem("TBC Tools/Open Build 009 - North Shore & Skyline",priority=3)]
@@ -30,8 +32,8 @@ namespace TBC.Preview.Editor
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath)==null)throw new System.Exception("Missing Build 001 scene.");
             if(AssetDatabase.LoadAssetAtPath<SceneAsset>(EdisonScenePath)==null||Resources.Load<TextAsset>("Geography/EdisonCenterline")==null)throw new System.Exception("Missing Build 003 Edison scene or source data.");
             if(Resources.Load<Material>("PreviewSurface")==null)throw new System.Exception("Missing preview material.");
-            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(SurveyScenePath)==null||Resources.Load<TextAsset>("Geography/PortHuronRoads")==null)throw new System.Exception("Missing Build 015 survey scene or road graph.");
-            Debug.Log("Build 015 scenes, GIS road graph, Edison source data and material are present. Unity Play test required.");
+            if(AssetDatabase.LoadAssetAtPath<SceneAsset>(SurveyScenePath)==null||Resources.Load<TextAsset>("Geography/PortHuronRoads")==null)throw new System.Exception("Missing Build 018 survey scene or road graph.");
+            Debug.Log("Build 018 scenes, GIS road graph, Edison source data and material are present. Unity Play test required.");
         }
         [MenuItem("TBC Tools/Build Android test APK",priority=20)]
         public static void Android(){Build(BuildTarget.Android,MobileHandoff.AndroidPath);}
@@ -48,7 +50,7 @@ namespace TBC.Preview.Editor
             if(!MobileHandoff.Preflight())return false;
             if(target==BuildTarget.iOS&&Directory.Exists(output)&&Directory.GetFileSystemEntries(output).Length>0){
                 if(Application.isBatchMode)throw new IOException("Move prior iOS export directory before building: "+output);
-                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build015/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
+                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build018/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
             }
             // Keep preview identity separate without committing the entire PlayerSettings template.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);

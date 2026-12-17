@@ -1,4 +1,9 @@
 # Changes
+## Build 018 — Riverlight & Poplar (combined 016 / 017 / 018, Unity QA pending)
+- Poplar block source intersection placement, orient property footprint; reference-based two-story house, porch, dormer, hedge and detached garage.
+- Reworked twin scenic bridge structure, animated physical-direction river shader on both rivers, optional owner PBR material slots.
+- Running clock and sun arc, moving procedural cloud layers, smooth sunny/cloudy/rain/snow presets, wet road and snow tint, night illumination and adjustable weather automation.
+- Isolated Build018 scene and native output, static graph/lot/road regressions; no actual Unity compile, shader GPU validation or device test yet.
 ## Build 015 — Waterfront & Street Life (combined 013 / 014 / 015, Unity QA pending)
 - Street-facing varied sloped-roof residential and commercial facades, smaller texture scale, window/door trim, trees, road markings, signs and curb detail.
 - Recreate owner-game hotel/depot/coach designs and adjacent distinct truss/tied-arch bridge scenic silhouettes; add illustrative water/boardwalk, three destinations and riverfront delivery.

@@ -10,12 +10,15 @@ namespace TBC.Preview
         readonly Light sun;readonly Camera camera;readonly bool edison;readonly bool survey;
         readonly Material previousSky,sky;
         readonly VolumeProfile postProfile;readonly Volume volume;readonly ColorAdjustments grading;readonly Bloom bloom;readonly Vignette vignette;readonly UniversalAdditionalCameraData cameraData;
-        int quality=1,weather;bool night;
+        int quality=1,weather;bool night;float hour=8.2f,cloud=.08f,wet,snow,nextEnvironment;
+        public Color SkyColor{get;private set;}=new Color(.28f,.48f,.71f);
+        public Color HorizonColor{get;private set;}=new Color(.70f,.77f,.82f);
+        public float SunStrength{get;private set;}=1;
         public string Label=>quality==0?"Performance":quality==1?"Balanced":"Quality";
         public bool AllowAuxiliaryLights=>quality>0;
         public CityVisuals(Light sun,Camera camera,bool edison,bool survey=false){
             this.sun=sun;this.camera=camera;this.edison=edison;this.survey=survey;previousSky=RenderSettings.skybox;
-            var shader=Shader.Find("Skybox/Procedural");
+            var shader=survey?Resources.Load<Shader>("SurveySky"):null;if(!shader||!shader.isSupported)shader=Shader.Find("Skybox/Procedural");
             if(shader){sky=new Material(shader){name="Runtime TBC sky"};RenderSettings.skybox=sky;}
             cameraData=camera.GetUniversalAdditionalCameraData();
             volume=camera.gameObject.AddComponent<Volume>();volume.isGlobal=true;volume.priority=20;
@@ -60,6 +63,56 @@ namespace TBC.Preview
             camera.farClipPlane=distance+20;
             RenderSettings.fogStartDistance=distance*.48f;
             RenderSettings.fogEndDistance=distance;
+            if(survey)SetAtmosphere(hour,cloud,wet,snow);
+        }
+        public void SetAtmosphere(float time,float cover,float wetness,float snowCover){
+            if(!survey)return;
+            hour=Mathf.Repeat(time,24);cloud=Mathf.Clamp01(cover);wet=wetness;snow=snowCover;
+            // World +X = east and +Z = north. Compressed daylight arc with morning/evening colors.
+            float theta=(hour-6f)*Mathf.PI/12f;
+            float elevation=Mathf.Sin(theta)*.87f;
+            var solar=new Vector3(Mathf.Cos(theta),elevation,-.25f*Mathf.Max(0,Mathf.Sin(theta))).normalized;
+            float day=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.16f,.38f,elevation));
+            float twilight=Mathf.Clamp01(1-Mathf.Abs(elevation)/.35f)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.24f,.025f,elevation));
+            night=elevation<.02f;
+            SkyColor=Color.Lerp(new Color(.035f,.058f,.13f),new Color(.21f,.47f,.76f),day);
+            SkyColor=Color.Lerp(SkyColor,new Color(.19f,.25f,.40f),twilight*.50f);
+            HorizonColor=Color.Lerp(new Color(.065f,.10f,.19f),new Color(.67f,.76f,.85f),day);
+            HorizonColor=Color.Lerp(HorizonColor,new Color(1f,.48f,.19f),twilight*.82f);
+            SkyColor=Color.Lerp(SkyColor,new Color(.32f,.40f,.52f)*Mathf.Lerp(.35f,1f,day),cloud*.72f);
+            HorizonColor=Color.Lerp(HorizonColor,new Color(.53f,.59f,.65f)*Mathf.Lerp(.32f,1f,day),cloud*.65f);
+            Color warm=Color.Lerp(new Color(1,.94f,.81f),new Color(1,.50f,.17f),twilight);
+            Color illumination=Color.Lerp(new Color(.42f,.54f,.86f),warm,day);
+            sun.color=illumination;
+            sun.intensity=Mathf.Lerp(.16f,1.9f,day)*Mathf.Lerp(1f,.34f,cloud);
+            // At night use a soft overhead fill, but don't draw a false daytime sun disc.
+            sun.transform.rotation=Quaternion.LookRotation(-(elevation>.01f?solar:new Vector3(-.35f,.52f,.28f).normalized));
+            SunStrength=Mathf.Clamp01(day*(1-cloud*.84f));
+            RenderSettings.ambientMode=AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor=Color.Lerp(new Color(.12f,.17f,.29f),Color.Lerp(new Color(.53f,.64f,.75f),warm,.21f),day);
+            RenderSettings.ambientEquatorColor=Color.Lerp(new Color(.09f,.12f,.19f),Color.Lerp(new Color(.46f,.51f,.56f),warm,.19f),day);
+            RenderSettings.ambientGroundColor=Color.Lerp(new Color(.055f,.07f,.11f),new Color(.36f,.34f,.30f),day);
+            RenderSettings.fogColor=Color.Lerp(HorizonColor,new Color(.41f,.46f,.53f)*Mathf.Lerp(.4f,1f,day),cloud*.32f);
+            camera.backgroundColor=RenderSettings.fogColor;
+            float far=(quality==0?190:quality==1?340:460)*Mathf.Lerp(1,.59f,Mathf.Max(wet,snow));
+            camera.farClipPlane=far+20;RenderSettings.fogStartDistance=far*Mathf.Lerp(.50f,.23f,Mathf.Max(wet,snow));
+            RenderSettings.fogEndDistance=far;
+            sun.shadows=quality==0?LightShadows.None:LightShadows.Soft;sun.shadowStrength=Mathf.Lerp(.83f,.30f,cloud);
+            if(sky){
+                if(sky.HasProperty("_SunDir")){
+                    sky.SetVector("_SunDir",new Vector4(solar.x,solar.y,solar.z,0));sky.SetColor("_SkyColor",SkyColor);
+                    sky.SetColor("_HorizonColor",HorizonColor);sky.SetColor("_SunColor",warm);sky.SetFloat("_Cloud",cloud);sky.SetFloat("_Day",day);
+                }else{
+                    if(sky.HasProperty("_SkyTint"))sky.SetColor("_SkyTint",SkyColor);
+                    if(sky.HasProperty("_Exposure"))sky.SetFloat("_Exposure",Mathf.Lerp(.23f,1.05f,day));
+                }
+            }
+            grading.postExposure.Override(Mathf.Lerp(.16f,-.10f,day));grading.contrast.Override(12);grading.saturation.Override(-cloud*10);
+            bloom.intensity.Override(Mathf.Lerp(.30f,.15f,day));
+            // Throttle actual environment refresh to quality desktop only, not every frame or phone GPU.
+            if(quality==2&&!Application.isMobilePlatform&&Time.unscaledTime>=nextEnvironment){
+                nextEnvironment=Time.unscaledTime+18f;DynamicGI.UpdateEnvironment();
+            }
         }
         public void Dispose(){
             if(volume)volume.sharedProfile=null;

@@ -13,7 +13,7 @@ namespace TBC.Preview
             Green=new Color(.12f,.30f,.23f),Cream=new Color(.81f,.76f,.63f),Stone=new Color(.63f,.63f,.59f),
             Steel=new Color(.45f,.56f,.60f),Dark=new Color(.13f,.19f,.22f),Glass=new Color(.14f,.27f,.36f),
             Roof=new Color(.22f,.27f,.27f),Wood=new Color(.37f,.24f,.14f);
-        readonly Material water;readonly List<Mesh> meshes=new List<Mesh>();
+        readonly Material water;readonly bool customWater;public Material RiverMaterial=>water;readonly List<Mesh> meshes=new List<Mesh>();
         static void Box(PreviewStage s,Transform r,string name,Vector3 p,Vector3 size,Color c,bool solid=false)=>s.Box(name,p,size,c,solid,r);
         static void Beam(PreviewStage s,Transform r,Vector3 a,Vector3 b,float w,Color c){
             var o=s.Box("Steel member",(a+b)*.5f,new Vector3(w,w,Vector3.Distance(a,b)),c,false,r);
@@ -124,7 +124,9 @@ namespace TBC.Preview
         }
         public SurveyWaterfront(PreviewStage s,DowntownArt art,SurveyRoadNetwork net,SurveyLocations locations){
             // Concept water east of every north survey street, no imported mapping imagery.
-            water=art.SurveyMaterial("water",new Color(.17f,.39f,.47f),.91f);
+            var shader=Resources.Load<Shader>("SurveyRiver");
+            customWater=shader&&shader.isSupported;
+            water=customWater?new Material(shader){name="TBC physical sun river"}:art.SurveyMaterial("water",new Color(.17f,.39f,.47f),.91f);
             var waterRoot=s.Group("St Clair River concept surface",Vector3.zero);
             // Curved, continuous mesh following the explicitly illustrative shore. Texture coordinates are world-scaled.
             var verts=new List<Vector3>();var uvs=new List<Vector2>();var tris=new List<int>();
@@ -156,37 +158,59 @@ namespace TBC.Preview
             else{
                 // Original cantilever has peaked truss towers / suspended middle.
                 // Newer tied arch has a single smooth arcing chord. Both sit side-by-side, not duplicate arches.
-                Span(s,bridge,-6.4f,false,net);Span(s,bridge,6.4f,true,net);
+                Span(s,bridge,-6.85f,false,net);Span(s,bridge,6.85f,true,net);
                 BatchScenery(bridge);
             }
             BatchScenery(shore);
         }
         void Span(PreviewStage s,Transform root,float z,bool arch,SurveyRoadNetwork net){
-            const float len=290,deck=25,width=10;
+            const float len=310,deck=27;
+            float width=arch?12.3f:9.8f;
             var r=s.Group(arch?"1997 tied arch":"1938 cantilever truss",new Vector3(0,0,z),root);
-            Box(s,r,"Road deck",new Vector3(len*.5f,deck,0),new Vector3(len,1.8f,width),Dark);
-            foreach(float x in new[]{35f,255f})Box(s,r,"Concrete bridge pier",new Vector3(x,deck*.47f,0),new Vector3(6.7f,deck*.98f,12.2f),Stone);
-            Color steel=arch?new Color(.58f,.61f,.59f):new Color(.37f,.48f,.51f);
+            Box(s,r,"Road deck",new Vector3(len*.5f,deck,0),new Vector3(len,1.4f,width),Dark);
+            float[] towers={34f,276f};
+            foreach(float x in towers){
+                Box(s,r,"Concrete pier footing",new Vector3(x,1.8f,0),new Vector3(10,3.6f,width+3),Stone);
+                foreach(float side in new[]{-1f,1f})Box(s,r,"Concrete pier column",new Vector3(x,deck*.48f,side*width*.27f),new Vector3(5.0f,deck*.96f,4.4f),Stone);
+                Box(s,r,"Concrete pier cap",new Vector3(x,deck-1.9f,0),new Vector3(7.7f,2.6f,width+2.2f),Stone);
+            }
+            Color steel=arch?new Color(.65f,.70f,.69f):new Color(.42f,.51f,.54f);
+            // Original angular cantilever panel points: high at main towers, lower suspended center.
+            float[] station={0,.11f,.20f,.32f,.43f,.57f,.68f,.80f,.89f,1};
+            float[] height={4,18,35,23,12,12,23,35,18,4};
+            float Truss(float t){
+                for(int k=1;k<station.Length;k++)if(t<=station[k])return Mathf.Lerp(height[k-1],height[k],Mathf.InverseLerp(station[k-1],station[k],t));
+                return height[height.Length-1];
+            }
+            float TopY(float x){float t=Mathf.Clamp01(x/len);return deck+2.1f+(arch?38*4*t*(1-t):Truss(t));}
+            const int divisions=44;
             for(int side=-1;side<=1;side+=2){
-                float edge=side*width*.47f;
-                Vector3 Bottom(float x)=>new Vector3(x,deck+1.1f,edge);
-                Vector3 Top(float x){
-                    float t=Mathf.Clamp01(x/len);
-                    float h=arch?34*4*t*(1-t):Mathf.Lerp(4,32,Mathf.Clamp01(1-Mathf.Abs(t-.21f)/.21f))+28*Mathf.Clamp01(1-Mathf.Abs(t-.79f)/.21f)+9*Mathf.Sin(Mathf.PI*t);
-                    return new Vector3(x,deck+2.25f+h,edge);
-                }
-                const int divisions=30;
+                float edge=side*width*.46f;
+                Vector3 Bottom(float x)=>new Vector3(x,deck-.25f,edge);
+                Vector3 Top(float x)=>new Vector3(x,TopY(x),edge);
                 for(int i=0;i<divisions;i++){
                     float x=len*i/divisions,next=len*(i+1)/divisions;
-                    Beam(s,r,Top(x),Top(next),arch?.65f:.78f,steel);Beam(s,r,Bottom(x),Bottom(next),.43f,steel);
-                    Beam(s,r,Bottom(x),Top(x),arch?.18f:.34f,steel);
-                    if(!arch)Beam(s,r,i%2==0?Top(x):Bottom(x),i%2==0?Bottom(next):Top(next),.36f,steel);
-                    if(i%2==0)Beam(s,r,new Vector3(x,Top(x).y,-width*.47f),new Vector3(x,Top(x).y,width*.47f),.30f,steel);
+                    Beam(s,r,Top(x),Top(next),arch?1.0f:.78f,steel);
+                    Beam(s,r,Bottom(x),Bottom(next),.56f,steel);
+                    Beam(s,r,Bottom(x),Top(x),arch?.16f:.42f,steel);
+                    if(!arch){
+                        Beam(s,r,i%2==0?Top(x):Bottom(x),i%2==0?Bottom(next):Top(next),.38f,steel);
+                        if(i%3==0)Beam(s,r,Top(x),Bottom(next),.23f,steel);
+                    }
+                    if(i%2==0){
+                        Beam(s,r,new Vector3(x,TopY(x),-width*.46f),new Vector3(x,TopY(x),width*.46f),.37f,steel);
+                        Beam(s,r,new Vector3(x,deck-1.25f,-width*.50f),new Vector3(x,deck-1.25f,width*.50f),.43f,steel);
+                    }
                 }
-                Beam(s,r,Bottom(len),Top(len),.28f,steel);
+                Beam(s,r,Bottom(len),Top(len),.32f,steel);
+                // Narrow deck parapets and repeated side rails.
+                Box(s,r,"Deck crash parapet",new Vector3(len*.5f,deck+.54f,edge),new Vector3(len,.75f,.25f),steel);
             }
-            // Approach slopes and far approach are visual, no playable cross-border route.
-            var approach=s.Box("Elevated approach",new Vector3(-46,(deck+8)*.5f,0),new Vector3(94,1.2f,width),Dark,false,r);approach.transform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(deck-8,92)*Mathf.Rad2Deg);
+            for(float x=4;x<len;x+=8)foreach(float lane in new[]{-width/6,width/6})
+                Box(s,r,"Bridge lane paint",new Vector3(x,deck+.714f,lane),new Vector3(3.4f,.025f,.12f),new Color(.81f,.80f,.70f));
+            // Elevated land approach remains scenic; preserve source-road collision and no invented border route.
+            var approach=s.Box("Elevated approach",new Vector3(-46,(deck+8)*.5f,0),new Vector3(94,1.2f,width),Dark,false,r);
+            approach.transform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(deck-8,92)*Mathf.Rad2Deg);
             foreach(float x in new[]{-75f,-45f,-15f})if(net.Clearance(r.TransformPoint(new Vector3(x,0,0)))>4.2f)Box(s,r,"Approach pier",new Vector3(x,(8+(x+92)/92*(deck-8))*.5f,0),new Vector3(2.5f,8+(x+92)/92*(deck-8),6.5f),Stone);
         }
         void BatchScenery(Transform r){
@@ -206,7 +230,11 @@ namespace TBC.Preview
             }
             foreach(var o in originals)UnityEngine.Object.Destroy(o);
         }
-        public void Tick(float t){if(water){water.SetTextureOffset("_BaseMap",new Vector2(t*.008f,t*.018f));water.SetTextureOffset("_BumpMap",new Vector2(t*.008f,t*.018f));}}
-        public void Dispose(){foreach(var mesh in meshes)if(mesh)UnityEngine.Object.Destroy(mesh);}
+        public void Tick(float t,Color sky,Color horizon,float storm,float sunStrength){
+            if(!water)return;
+            if(customWater){water.SetColor("_SkyColor",sky);water.SetColor("_HorizonColor",horizon);water.SetFloat("_Weather",storm);water.SetFloat("_SunStrength",sunStrength);}
+            else{water.SetTextureOffset("_BaseMap",new Vector2(t*.008f,t*.018f));water.SetTextureOffset("_BumpMap",new Vector2(t*.008f,t*.018f));}
+        }
+        public void Dispose(){foreach(var mesh in meshes)if(mesh)UnityEngine.Object.Destroy(mesh);if(customWater&&water)UnityEngine.Object.Destroy(water);}
     }
 }

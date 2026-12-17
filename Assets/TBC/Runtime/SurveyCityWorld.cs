@@ -57,7 +57,8 @@ namespace TBC.Preview
         readonly Dictionary<Vector2Int,Chunk> chunks=new Dictionary<Vector2Int,Chunk>();
         readonly List<Mesh> meshes=new List<Mesh>();readonly List<Vector3> buildings=new List<Vector3>(),poles=new List<Vector3>(),trees=new List<Vector3>();
         readonly List<Light> lights=new List<Light>();readonly List<Chunk> all=new List<Chunk>();
-        readonly Material[] mats;
+        readonly Material[] mats;MeshRenderer blackRiver;
+        public void UseRiverMaterial(Material material){if(blackRiver&&material)blackRiver.sharedMaterial=material;}
         readonly System.Random random=new System.Random(29412);
         readonly float[] lightDistances=new float[4];readonly Vector3[] lightPositions=new Vector3[4];float lastLighting=-10;bool lastQuality;
         Vector3 lastStream=new Vector3(9999,0,9999);
@@ -273,7 +274,7 @@ namespace TBC.Preview
                 }
             }
             var m=b.Finish("Black River water from source ring");
-            if(m){var obj=stage.Group("Black River water mesh",Vector3.zero,root);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;obj.gameObject.AddComponent<MeshRenderer>().sharedMaterial=art.SurveyMaterial("glass",new Color(.055f,.24f,.33f),.92f);meshes.Add(m);}
+            if(m){var obj=stage.Group("Black River water mesh",Vector3.zero,root);obj.gameObject.AddComponent<MeshFilter>().sharedMesh=m;blackRiver=obj.gameObject.AddComponent<MeshRenderer>();blackRiver.sharedMaterial=art.SurveyMaterial("glass",new Color(.055f,.24f,.33f),.92f);meshes.Add(m);}
         }
         void PlaceStreetSigns(){
             var signs=new List<Vector3>();

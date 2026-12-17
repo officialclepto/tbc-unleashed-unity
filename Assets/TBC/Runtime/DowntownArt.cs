@@ -12,6 +12,7 @@ namespace TBC.Preview
         readonly List<Material> materials=new List<Material>();
         readonly List<Texture2D> textures=new List<Texture2D>();
         readonly Dictionary<Material,Color> roadColors=new Dictionary<Material,Color>();
+        readonly Dictionary<Material,Color> snowSurfaces=new Dictionary<Material,Color>();
         readonly Dictionary<string,Material> cache=new Dictionary<string,Material>();
         readonly Material lit;
         readonly Color cream=new Color(.79f,.73f,.61f), red=new Color(.51f,.055f,.080f), metal=new Color(.10f,.13f,.15f), gold=new Color(.96f,.67f,.25f);
@@ -20,10 +21,15 @@ namespace TBC.Preview
         Material MaterialFor(string kind,Color tint,Vector2 tile,float smooth=.25f){
             string key=kind+":"+tint.ToString()+":"+tile.ToString()+":"+smooth;
             if(cache.TryGetValue(key,out var m))return m;
-            m=lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",tint);
-            if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",smooth);
-            if(kind=="brick"||kind=="pavers"||kind=="asphalt"||kind=="grass"||kind=="siding"||kind=="roof"||kind=="water"){
+            // Optional owner PBR material slots override generated surface textures without editing original assets.
+            var supplied=Resources.Load<Material>("Materials/City/"+kind);
+            m=supplied?new Material(supplied):lit?new Material(lit):new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            Color baseColor=supplied&&m.HasProperty("_BaseColor")?m.GetColor("_BaseColor")*Color.Lerp(Color.white,tint,.28f):tint;
+            if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",baseColor);
+            if(!supplied&&m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",smooth);
+            if(supplied){
+                foreach(string property in new[]{"_BaseMap","_BumpMap","_MetallicGlossMap","_OcclusionMap"})if(m.HasProperty(property))m.SetTextureScale(property,tile);
+            }else if(kind=="brick"||kind=="pavers"||kind=="asphalt"||kind=="grass"||kind=="siding"||kind=="roof"||kind=="water"||kind=="cedar"){
                 var tex=Pattern(kind);
                 m.SetTexture("_BaseMap",tex);m.SetTextureScale("_BaseMap",tile);
                 if(m.HasProperty("_BumpMap")){
@@ -34,7 +40,8 @@ namespace TBC.Preview
             if(kind=="light"){
                 m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",tint*1.7f);
             }
-            if(kind=="asphalt")roadColors[m]=tint;
+            if(kind=="asphalt")roadColors[m]=baseColor;
+            if(kind=="grass"||kind=="roof")snowSurfaces[m]=baseColor;
             materials.Add(m);cache[key]=m;return m;
         }
         public void SetWeather(int mode){
@@ -42,6 +49,13 @@ namespace TBC.Preview
                 pair.Key.SetColor("_BaseColor",mode==1?pair.Value*.73f:mode==2?Color.Lerp(pair.Value,new Color(.53f,.58f,.63f),.48f):pair.Value);
                 pair.Key.SetFloat("_Smoothness",mode==1?.86f:mode==2?.35f:.25f);
             }
+        }
+        public void SetClimate(float wet,float snow){
+            foreach(var pair in roadColors){
+                pair.Key.SetColor("_BaseColor",Color.Lerp(pair.Value*Mathf.Lerp(1,.69f,wet),new Color(.59f,.64f,.67f),snow*.65f));
+                pair.Key.SetFloat("_Smoothness",Mathf.Lerp(Mathf.Lerp(.25f,.87f,wet),.32f,snow));
+            }
+            foreach(var pair in snowSurfaces)pair.Key.SetColor("_BaseColor",Color.Lerp(pair.Value,new Color(.79f,.83f,.88f),snow*.78f));
         }
         readonly Dictionary<string,Texture2D> patterns=new Dictionary<string,Texture2D>();
         readonly Dictionary<string,Texture2D> normals=new Dictionary<string,Texture2D>();
@@ -61,6 +75,10 @@ namespace TBC.Preview
                 }else if(kind=="pavers"){
                     int a=x%64,b=y%64;float joint=Mathf.Clamp01(Mathf.Min(Mathf.Min(a,63-a),Mathf.Min(b,63-b))/2f);
                     v=Mathf.Lerp(.48f,.86f+.07f*Mathf.Sin((x/64)*9+(y/64)*3),joint);h=.2f+joint*.45f+fine*.065f;
+                }else if(kind=="cedar"){
+                    int row=y/32,a=(x+(row%2)*16)%32,b=y%32;
+                    float joint=Mathf.Clamp01(Mathf.Min(Mathf.Min(a,31-a),Mathf.Min(b,31-b))/2f);
+                    v=Mathf.Lerp(.52f,.79f+.14f*Mathf.Sin((row*8+x/32)*2),joint);h=.16f+joint*.5f+fine*.08f;
                 }else if(kind=="siding"||kind=="roof"){
                     int seam=y%(kind=="siding"?32:16);
                     v=.78f+.13f*weather-(seam<2?.24f:0);h=seam<2?.16f:.48f+fine*.09f;

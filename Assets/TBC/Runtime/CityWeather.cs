@@ -12,7 +12,7 @@ namespace TBC.Preview
         readonly Vector3[] vertices=new Vector3[Max*4], drops=new Vector3[Max];
         readonly int[] triangles=new int[Max*6];
         readonly Material material;
-        int mode;
+        int mode;float strength=1;
         public int Mode=>mode;public string Label=>mode==0?"CLEAR":mode==1?"RAIN":"SNOW";
         public CityWeather(PreviewStage stage){
             root=stage.Group("Localized precipitation",Vector3.zero);
@@ -31,7 +31,10 @@ namespace TBC.Preview
             mesh.vertices=vertices;mesh.triangles=triangles;mesh.bounds=new Bounds(new Vector3(0,7,0),new Vector3(36,20,36));renderer.enabled=false;
         }
         public void Cycle(){
-            mode=(mode+1)%3;renderer.enabled=mode!=0;
+            SetMode((mode+1)%3,1);
+        }
+        public void SetMode(int value,float density){
+            strength=Mathf.Clamp01(density);if(mode==value){renderer.enabled=mode!=0&&strength>.01f;return;}mode=value;renderer.enabled=mode!=0&&strength>.01f;
             Color tint=mode==1?new Color(.54f,.68f,.78f):new Color(.91f,.94f,.98f);
             if(material.HasProperty("_BaseColor"))material.SetColor("_BaseColor",tint);
             if(material.HasProperty("_Color"))material.SetColor("_Color",tint);
@@ -39,7 +42,7 @@ namespace TBC.Preview
         public void Tick(Vector3 center,Vector3 cameraRight,float dt,bool low){
             if(mode==0)return;
             root.position=center+Vector3.down*2;
-            int count=low?120:Max;
+            int count=Mathf.RoundToInt((low?120:Max)*strength);
             for(int i=0;i<Max;i++){
                 if(i>=count){for(int j=0;j<4;j++)vertices[i*4+j]=Vector3.zero;continue;}
                 Vector3 p=drops[i];p.y-=(mode==1?18f:2.4f)*dt;p.x+=dt*(mode==1?2.5f:.8f);

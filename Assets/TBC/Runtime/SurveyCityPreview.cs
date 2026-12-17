@@ -10,7 +10,7 @@ namespace TBC.Preview
     {
         enum Mode{Foot,Car,Flight,Parachute}
         Mode mode;
-        PreviewStage stage;DowntownArt art;SurveyRoadNetwork roads;SurveyLocations locations;SurveyCityWorld world;SurveyMap map;SurveyWaterfront waterfront;
+        PreviewStage stage;DowntownArt art;SurveyRoadNetwork roads;SurveyLocations locations;SurveyCityWorld world;SurveyMap map;SurveyWaterfront waterfront;SurveyClimate climate;
         SurveyNativeCar car;SurveyTraffic traffic;PreviewHelicopter heli;PreviewAvatar avatar;
         PreviewControls input;CityVisuals visuals;CityWeather weather;CityAudio audio;CityProgress progress;
         Transform player,canopy;CharacterController motor;Renderer[] playerRenderers;Camera cam;Light sun;
@@ -33,7 +33,7 @@ namespace TBC.Preview
                 new PreviewControls.ActionKey("VIEW",Key.V),new PreviewControls.ActionKey("STRIKE",Key.F),new PreviewControls.ActionKey("LIGHT",Key.L),new PreviewControls.ActionKey("RESET",Key.R),new PreviewControls.ActionKey("USE",Key.Q),new PreviewControls.ActionKey("LOCK",Key.T));
             input.SurveyTheme=true;
             progress=new CityProgress();chapters=Mathf.Clamp(PlayerPrefs.GetInt("TBC.Survey.Story",0),0,3);
-            world=new SurveyCityWorld(roads,stage,art,locations.Reservations);locations.Build(stage,art,roads);waterfront=new SurveyWaterfront(stage,art,roads,locations);map=new SurveyMap(roads);
+            world=new SurveyCityWorld(roads,stage,art,locations.Reservations);locations.Build(stage,art,roads);waterfront=new SurveyWaterfront(stage,art,roads,locations);world.UseRiverMaterial(waterfront.RiverMaterial);map=new SurveyMap(roads);
             var start=locations.Places[0];world.Tick(start.Road,false,true);Physics.SyncTransforms();spawn=SafeRoadside(start.Road,start.Heading,8);spawnHeading=start.Heading;yaw=spawnHeading.eulerAngles.y;
             player=stage.Group("Clepto native player",spawn+Vector3.up*.15f);player.rotation=spawnHeading;player.gameObject.layer=2;
             motor=player.gameObject.AddComponent<CharacterController>();motor.height=1.8f;motor.radius=.32f;motor.center=Vector3.up*.9f;motor.skinWidth=.035f;motor.stepOffset=.22f;
@@ -46,7 +46,7 @@ namespace TBC.Preview
             traffic=new SurveyTraffic(roads,stage);
             var cameraObj=new GameObject("Survey gameplay camera");cameraObj.transform.SetParent(transform,false);cam=cameraObj.AddComponent<Camera>();cam.tag="MainCamera";cam.nearClipPlane=.13f;cam.fieldOfView=62;cameraObj.AddComponent<AudioListener>();
             var light=new GameObject("Port Huron sun");light.transform.SetParent(transform,false);sun=light.AddComponent<Light>();sun.type=LightType.Directional;RenderSettings.sun=sun;RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;
-            visuals=new CityVisuals(sun,cam,true,true);weather=new CityWeather(stage);audio=new CityAudio(transform,car.Root);
+            visuals=new CityVisuals(sun,cam,true,true);weather=new CityWeather(stage);climate=new SurveyClimate(visuals,weather,art,waterfront);audio=new CityAudio(transform,car.Root);
             people=new Crowd(stage,roads,progress);
             canopy=stage.Group("Parachute visual",Vector3.up*2.85f,player);stage.Part("Canopy",PrimitiveType.Sphere,new Vector3(0,.45f,0),new Vector3(3.7f,.78f,2.2f),new Color(.94f,.52f,.14f),false,canopy);
             foreach(float x in new[]{-1.25f,1.25f})foreach(float z in new[]{-.55f,.55f}){
@@ -59,7 +59,7 @@ namespace TBC.Preview
             routeArrow=stage.Group("Street route checkpoint",Vector3.zero);stage.Part("Route guide",PrimitiveType.Sphere,Vector3.up*1.6f,Vector3.one*.65f,new Color(.16f,.86f,.81f),false,routeArrow);routeArrow.gameObject.SetActive(false);
             showTouch=Application.isMobilePlatform;lastSafe=spawn;world.Tick(spawn,false,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             cam.transform.position=player.position-player.forward*5+Vector3.up*2;
-            Debug.Log("TBC Build 015 | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
+            Debug.Log("TBC Build 018 | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
         }
         Vector3 FindOpen(Vector3 p,float clearance){
             for(int radius=9;radius<120;radius+=5)for(int a=0;a<20;a++){
@@ -82,12 +82,14 @@ namespace TBC.Preview
             if(keyboard!=null){
                 if(keyboard.tabKey.wasPressedThisFrame){menu=!menu;garage=false;}
                 if(keyboard.bKey.wasPressedThisFrame)CycleWeather();
+                if(keyboard.oKey.wasPressedThisFrame){climate.ToggleAuto();message=climate.Automatic?"Automatic weather enabled.":"Automatic weather paused."; }
                 if(keyboard.pKey.wasPressedThisFrame)visuals.Cycle();
                 if(keyboard.kKey.wasPressedThisFrame)showTouch=!showTouch;
                 if(keyboard.mKey.wasPressedThisFrame){menu=!menu;garage=false;}
             }
             if(menu||garage){people.Unlock();world.Tick(Focus,night,visuals.AllowAuxiliaryLights);return;}
-            if(input.Pressed(5)){night=!night;visuals.SetNight(night);}
+            if(input.Pressed(5)){climate.NextTime();message="Time: "+climate.Clock;}
+            climate.Tick(dt);night=climate.Night;
             if(input.Pressed(6)){ResetToHome();return;}
             if(input.Pressed(3))first=!first;
             if(input.Pressed(0))EnterExit();
@@ -108,14 +110,14 @@ namespace TBC.Preview
             people.Tick(focus,player,mode==Mode.Foot,car,mode==Mode.Car,dt,ref health,input.IsHeld(7)&&mode==Mode.Foot);
             if(people.ConsumeSparringWin()){progress.Earn(125,false);audio.Reward();message="Sparring round won! +$125";}
             if(health<=0){progress.Spend(Mathf.Min(50,progress.Credits));Recover("Returned to medical care. Health restored.",true);}
-            world.Tick(focus,night,visuals.AllowAuxiliaryLights);waterfront.Tick(Time.time);weather.Tick(focus,cam.transform.right,dt,!visuals.AllowAuxiliaryLights);
+            world.Tick(focus,night,visuals.AllowAuxiliaryLights);weather.Tick(focus,cam.transform.right,dt,!visuals.AllowAuxiliaryLights);
             car.VisualTick(night,visuals.AllowAuxiliaryLights);audio.Tick(mode==Mode.Car,car.Speed,mode==Mode.Foot?stepVolume:0,car.Throttle,dt);audio.Flight(mode==Mode.Flight,dt);
             UpdateNavigation();
             if(job==4&&jobStep==1&&mode==Mode.Flight&&Vector3.Distance(Flat(focus),locations.Places[3].Road)<30&&heli.Altitude>10){airLeg=true;NextJob();}
         }
         void FixedUpdate(){
             if(car==null||input==null)return;
-            car.Tick(input.Move,mode==Mode.Car&&!menu&&!garage,input.IsHeld(1)||menu||garage,weather!=null&&weather.Mode!=0,Time.fixedDeltaTime);
+            car.Tick(input.Move,mode==Mode.Car&&!menu&&!garage,input.IsHeld(1)||menu||garage,climate!=null&&climate.Slippery,Time.fixedDeltaTime);
             traffic?.Tick(Focus,Time.fixedDeltaTime,visuals!=null&&visuals.AllowAuxiliaryLights);
         }
         static Vector3 Flat(Vector3 p)=>new Vector3(p.x,0,p.z);
@@ -208,7 +210,7 @@ namespace TBC.Preview
             message=mode==Mode.Foot?"Hold USE / Q to guard; interact near a marker.":"Visit a marked destination.";
         }
         void ChangeCar(int variant){
-            if(mode!=Mode.Foot)return;var h=locations.Places[2];var toward=(h.Road-h.Lot).normalized;Vector3 spot=h.Lot+toward*11f;Quaternion parkedHeading=toward.sqrMagnitude>.01f?Quaternion.LookRotation(toward):h.Heading;
+            if(mode!=Mode.Foot)return;var h=locations.Places[2];var toward=(h.Road-h.Lot).normalized;Quaternion lotHeading=toward.sqrMagnitude>.01f?Quaternion.LookRotation(-toward):h.Heading;Vector3 spot=h.Lot+lotHeading*SurveyPoplarHouse.DrivewayPark;Quaternion parkedHeading=Quaternion.LookRotation(toward.sqrMagnitude>.01f?toward:lotHeading*Vector3.back);
             if(Vector3.Distance(Flat(player.position),spot)<3){message="Move away from the road before changing car.";return;}
             audio?.Dispose();car.Dispose();car.Root.gameObject.SetActive(false);Destroy(car.Root.gameObject);
             carVariant=variant;car=new SurveyNativeCar(stage,spot,parkedHeading,variant);audio=new CityAudio(transform,car.Root);lastCrash=-10;garage=false;message=car.Name+" is parked outside the Poplar garage.";
@@ -221,7 +223,7 @@ namespace TBC.Preview
             if(Physics.CheckCapsule(p+Vector3.up*.34f,p+Vector3.up*1.45f,.31f,~(1<<2),QueryTriggerInteraction.Ignore))p=SafeRoadside(p,Quaternion.Euler(0,yaw,0),5);
             ExitAt(p+Vector3.up*.15f,yaw);canopy.gameObject.SetActive(false);health=stamina=100;people.Clear();message=reason;
         }
-        void CycleWeather(){weather.Cycle();visuals.SetWeather(weather.Mode);art.SetWeather(weather.Mode);message="Weather: "+weather.Label;}
+        void CycleWeather(){climate.NextWeather();message="Weather transitioning: "+climate.Label;}
         void StartJob(int index){
             if(index<3&&index>chapters){message="Complete the previous story chapter.";return;}
             job=index;jobStep=0;airLeg=false;SetDestination(jobStops[job][0]);menu=false;message=index==4?"Board the helicopter at the north airfield.":"Story: "+jobNames[job]+". Follow the amber waypoint.";
@@ -240,7 +242,7 @@ namespace TBC.Preview
             var place=locations.Places[index];var p=place.Marker+Vector3.up*.18f;
             world.Tick(p,night,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             if(roads.Unsafe(p)||Physics.CheckCapsule(p+Vector3.up*.34f,p+Vector3.up*1.45f,.32f,~(1<<2),QueryTriggerInteraction.Ignore))p=SafeRoadside(place.Road,place.Heading,5)+Vector3.up*.18f;
-            job=-1;airLeg=false;ClearWaypoint();ExitAt(p,index>=9?Quaternion.LookRotation(index==11?Vector3.right:Flat(place.Lot-p)).eulerAngles.y:place.Heading.eulerAngles.y);menu=false;message="Arrived at "+place.Name+". Vehicle remains parked.";
+            job=-1;airLeg=false;ClearWaypoint();ExitAt(p,(index>=9||index==2)?Quaternion.LookRotation(index==11?Vector3.right:Flat(place.Lot-p)).eulerAngles.y:place.Heading.eulerAngles.y);menu=false;message="Arrived at "+place.Name+". Vehicle remains parked.";
         }
         void SetDestination(int index){destination=index;SetWaypoint(locations.Places[index].Marker);}
         void SetWaypoint(Vector3 point){
@@ -350,7 +352,7 @@ namespace TBC.Preview
             }
             Color panel=new Color(.025f,.043f,.065f,.84f),cyan=new Color(.16f,.82f,.77f);
             var hud=new Rect(12,12,Mathf.Min(320,safe.width*.37f),127);Fill(hud,panel);Fill(new Rect(hud.x,hud.y,3,hud.height),cyan);
-            GUI.Label(new Rect(hud.x+11,hud.y+3,hud.width-20,23),"TWIN BRIDGE CITY  /  015",heading);
+            GUI.Label(new Rect(hud.x+11,hud.y+3,hud.width-20,23),"TWIN BRIDGE CITY  /  018",heading);
             GUI.Label(new Rect(hud.x+11,hud.y+25,hud.width-20,32),mode==Mode.Car?$"{car.Speed*3.6f:0} km/h   "+(car.ForwardSpeed<-.8f?"R":"D"):mode==Mode.Flight?$"{heli.Speed*3.6f:0} km/h  ALT {heli.Altitude:0} m":mode==Mode.Parachute?"PARACHUTE":$"${progress.Credits:N0}",large);
             float value=mode==Mode.Car?car.Condition.Health:health;
             Fill(new Rect(hud.x+12,hud.y+61,hud.width-24,6),new Color(.17f,.22f,.26f));Fill(new Rect(hud.x+12,hud.y+61,(hud.width-24)*value/100,6),value>35?cyan:Color.red);
@@ -360,7 +362,9 @@ namespace TBC.Preview
             if(GUI.Button(new Rect(radar.x,radar.yMax+4,142,29),"MAP / JOBS",action)){menu=true;garage=false;}
             GUI.Label(new Rect(13,144,250,21),$"{streetName}  •  {fps:0} FPS",caption);
             if(GUI.Button(new Rect(13,165,114,28),visuals.Label.ToUpperInvariant(),action))visuals.Cycle();
-            if(GUI.Button(new Rect(131,165,110,28),weather.Label,action))CycleWeather();
+            if(GUI.Button(new Rect(131,165,110,28),climate.Label,action))CycleWeather();
+            if(GUI.Button(new Rect(13,197,114,27),climate.Clock,action)){climate.NextTime();message="Time: "+climate.Clock;}
+            if(GUI.Button(new Rect(131,197,110,27),climate.Automatic?"AUTO WX":"MANUAL WX",action))climate.ToggleAuto();
             if(job>=0||hasWaypoint){
                 var info=new Rect(safe.center.x-155,12,310,54);Fill(info,panel);
                 GUI.Label(new Rect(info.x+8,info.y+4,info.width-16,20),job>=0?jobNames[job]+"  "+(jobStep+1)+"/"+jobStops[job].Length:"WAYPOINT",heading);
@@ -379,7 +383,7 @@ namespace TBC.Preview
                 }}
             }
             if(people!=null&&people.Wanted>0)GUI.Label(new Rect(safe.center.x-110,72,220,24),people.Status,heading);
-            if(!showTouch)GUI.Label(new Rect(15,safe.yMax-24,safe.width-30,20),"WASD • E enter/exit • SHIFT run/climb • SPACE jump/brake/descend • F fight • T lock • Q interact/guard • TAB map • B weather • R recover",caption);
+            if(!showTouch)GUI.Label(new Rect(15,safe.yMax-24,safe.width-30,20),"WASD • E enter/exit • SHIFT run/climb • SPACE jump/brake/descend • F fight • T lock • Q interact/guard • TAB map • B weather • L time • O auto weather • R recover",caption);
             GUI.matrix=previous;if(showTouch)input.Draw(mode==Mode.Car,mode==Mode.Flight);
         }
         void OnDestroy(){input?.Dispose();audio?.Dispose();car?.Dispose();weather?.Dispose();visuals?.Dispose();world?.Dispose();waterfront?.Dispose();map?.Dispose();art?.Dispose();stage?.Dispose();}

@@ -1,6 +1,9 @@
 name: Build 042 — native iOS test
 on:
   workflow_dispatch:
+  push:
+    branches: ['build-001/foundation']
+    paths: ['.github/workflows/build042-ios.yml']
 concurrency:
   group: tbc-build042-ios-handoff
   cancel-in-progress: false

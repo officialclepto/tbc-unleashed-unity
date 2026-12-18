@@ -108,6 +108,7 @@ namespace TBC.Preview
                     string slot=new[]{"Sperry","McMorran","PoplarHouse","EdisonStatue","PineGrove","RiverCrossing","WestDistrict","Lighthouse","Airfield","DoubleTree","EdisonDepot","BridgeWalk"}[i];
                     var original=Resources.Load<GameObject>("Landmarks/"+slot);
                     if(i==4){RiverfrontField.Build(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*12.6f;}
+                    else if(i==3){SurveyWaterfront.Edison(s,art,r);}
                     else if(original&&i!=2){
                         var model=Object.Instantiate(original,r,false);foreach(var col in model.GetComponentsInChildren<Collider>(true))col.enabled=false;
                         // Conservative collision for owner-provided visual assets, pending measured colliders.
@@ -116,8 +117,7 @@ namespace TBC.Preview
                     else if(i==1){LandmarkArt040.Arena(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*11.3f;}
                     else if(i==2){
                         p.Garage=SurveyPoplarHouse.Build(s,art,r,original,p.Road);p.Marker=r.TransformPoint(new Vector3(3.2f,0,-7.15f));
-                    }else if(i==3){SurveyWaterfront.Edison(s,art,r);}
-                    else if(i==9){SurveyWaterfront.Hotel(s,art,r);}
+                    }else if(i==9){SurveyWaterfront.Hotel(s,art,r);}
                     else if(i==10){SurveyWaterfront.Depot(s,art,r);}
                     else if(i==11){SurveyWaterfront.Lookout(s,art,r);}
                     else if(i==7){

@@ -45,7 +45,7 @@ namespace TBC.Preview
             foreach(float x in new[]{-.65f,.65f})Box(s,r,"Bench foot",p+new Vector3(x,.24f,0),new Vector3(.11f,.48f,.48f),Dark);
         }
         static void Shrub(PreviewStage s,Transform r,Vector3 p,float size=1){
-            s.Part("Landscaping",PrimitiveType.Sphere,p+Vector3.up*size*.4f,new Vector3(size,size*.8f,size),new Color(.21f,.36f,.21f),false,r);
+            LocalFoliage043.Plant(s,r,p,size,Mathf.RoundToInt(p.x*177+p.z*131)+70043);
         }
         public static void Home(PreviewStage s,DowntownArt art,Transform lot,GameObject prefab){
             var r=s.Group("Poplar house exterior (owner model slot)",new Vector3(5,0,8.0f),lot);
@@ -128,7 +128,9 @@ namespace TBC.Preview
             foreach(float x in new[]{-7.7f,-5.1f,-.7f})Shrub(s,r,new Vector3(x,0,-7.4f),.85f);
         }
         public static void Edison(PreviewStage s,DowntownArt art,Transform r){
-            // Original low-poly commemorative silhouette; stylized patinated bronze, not a scan.
+            foreach(float x in new[]{-2.4f,2.4f})Shrub(s,r,new Vector3(x,0,1),1.15f);
+            if(EdisonDetail043.TryPlace(s,r))return;
+            // Deliberate stable fallback when the owner detail pack is not installed.
             var bronze=new Color(.19f,.35f,.30f);
             art.Surface("Granite pedestal",new Vector3(0,.61f,0),new Vector3(1.72f,1.22f,1.38f),Stone,"pavers",true,r);
             Box(s,r,"Plinth lip",new Vector3(0,1.24f,0),new Vector3(1.91f,.14f,1.54f),Stone);
@@ -147,7 +149,6 @@ namespace TBC.Preview
             Form("Left sleeve",new Vector3(-.33f,1.05f,-.02f),new Vector3(.20f,.67f,.21f),new Vector3(0,0,-14));
             Form("Right sleeve",new Vector3(.32f,1.06f,0),new Vector3(.20f,.67f,.21f),new Vector3(0,0,16));
             var caseObject=s.Box("Newspaper satchel",new Vector3(-.42f,.68f,-.06f),new Vector3(.34f,.35f,.17f),bronze,false,figure);caseObject.transform.localEulerAngles=new Vector3(0,0,-18);
-            foreach(float x in new[]{-2.4f,2.4f})Shrub(s,r,new Vector3(x,0,1),1.15f);
         }
         public static void Lookout(PreviewStage s,DowntownArt art,Transform r,bool bridge=true){
             art.Surface("Bridge overlook plaza",new Vector3(0,.08f,0),new Vector3(12,.16f,12),Stone,"pavers",false,r,new Vector2(6,6));

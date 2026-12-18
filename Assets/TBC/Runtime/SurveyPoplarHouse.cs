@@ -102,10 +102,13 @@ namespace TBC.Preview
             var start=lot.TransformPoint(new Vector3(-5.3f,0,3.3f));var end=road+lot.right*-5.3f+lot.forward*4.2f;
             var d=end-start;d.y=0;var drive=a.Surface("Driveway from Poplar", (start+end)*.5f+Vector3.up*.09f,new Vector3(3.4f,.035f,d.magnitude),Concrete,"pavers",false,null,new Vector2(2,d.magnitude/2));
             if(d.sqrMagnitude>.01f)drive.transform.rotation=Quaternion.LookRotation(d);
-            for(int j=0;j<7;j++){
-                float x=-.9f+j*.63f;var p=new Vector3(x,0,-5.8f);
-                s.Part("Front reference hedge",PrimitiveType.Sphere,p+Vector3.up*.55f,new Vector3(.98f,1.10f,1.03f),new Color(.25f,.36f,.12f),false,lot);
-            }
+            // Leave the front stairs and contextual entry marker clear. No spherical proxy bushes.
+            LocalFoliage043.Hedge(s,lot,new[]{
+                new Vector3(-1.08f,.02f,-5.8f),new Vector3(-.39f,.02f,-5.8f),
+                new Vector3(.30f,.02f,-5.8f),new Vector3(.99f,.02f,-5.8f),
+                new Vector3(1.55f,.02f,-5.83f),new Vector3(4.22f,.02f,-5.65f),
+                new Vector3(4.90f,.02f,-5.65f)
+            },.94f,34321);
             return powered;
         }
     }

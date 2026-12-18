@@ -7,6 +7,7 @@ namespace TBC.Preview
     {
         readonly Dictionary<Color,Material> mats = new Dictionary<Color,Material>();
         readonly Material template;
+        readonly List<Mesh> ownedMeshes=new List<Mesh>();
         readonly Transform root;
         public PreviewStage(Transform root) {
             this.root=root;
@@ -37,6 +38,7 @@ namespace TBC.Preview
             t.text=text;t.anchor=TextAnchor.MiddleCenter;t.alignment=TextAlignment.Center;
             t.fontSize=64;t.characterSize=size/64;t.color=color;return t;
         }
-        public void Dispose(){foreach(var m in mats.Values)if(m)Object.Destroy(m);mats.Clear();}
+        public void TrackMesh(Mesh mesh){if(mesh)ownedMeshes.Add(mesh);}
+        public void Dispose(){foreach(var mesh in ownedMeshes)if(mesh)Object.Destroy(mesh);ownedMeshes.Clear();foreach(var m in mats.Values)if(m)Object.Destroy(m);mats.Clear();}
     }
 }

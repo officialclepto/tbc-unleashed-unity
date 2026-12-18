@@ -25,7 +25,7 @@ namespace TBC.Preview
             found=new bool[a.Length];edge=new bool[a.Length];actionTouches=new int[a.Length];Array.Fill(actionTouches,-1);
         }
         public Rect ReservedHud0411{get;set;}
-        bool flying;public bool Practice{get;set;}public bool NearVehicle{get;set;}public bool NearDoor{get;set;}public bool SprintLock{get;set;}public bool Deploying{get;set;}public bool Armed{get;set;}public bool Locked{get;set;}public bool SurveyTheme{get;set;}
+        public string Context043,Service043;bool flying;public bool Practice{get;set;}public bool NearVehicle{get;set;}public bool NearDoor{get;set;}public bool SprintLock{get;set;}public bool Deploying{get;set;}public bool Armed{get;set;}public bool Locked{get;set;}public bool SurveyTheme{get;set;}
         bool Visible(int i,bool driving){
             if(!SurveyTheme)return flying?i!=4&&i!=7&&i!=8:!driving||(i!=2&&i!=4&&i!=8);
             if(Deploying)return i==0||i==1||i==7;
@@ -165,7 +165,7 @@ namespace TBC.Preview
             if(SurveyTheme&&driving){if(i==2)return "GAS";if(i==4)return "REVERSE";if(i==8)return "SLIDE";}
             if(SurveyTheme&&Armed&&i==8)return "AIM";
             if(SurveyTheme&&i==11)return "CROUCH";
-            switch(i){case 0:return driving?"EXIT":Deploying?"DROP":NearDoor&&!NearVehicle?"ENTER":"ENTER VEHICLE";case 1:return driving?"BRAKE":SurveyTheme&&Locked?"EVADE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return SurveyTheme&&Armed?"FIRE":"STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return SurveyTheme&&!driving&&Locked?"GUARD":"USE";default:return actions[i].Label;}
+            switch(i){case 0:return driving?"EXIT":Deploying?"DROP":!string.IsNullOrEmpty(Context043)?Context043:NearDoor&&!NearVehicle?"ENTER":"ENTER VEHICLE";case 1:return driving?"BRAKE":SurveyTheme&&Locked?"EVADE":"JUMP";case 2:return "RUN";case 3:return "VIEW";case 4:return SurveyTheme&&Armed?"FIRE":"STRIKE";case 5:return "LIGHT";case 6:return "RESET";case 7:return !string.IsNullOrEmpty(Service043)?Service043:SurveyTheme&&!driving&&Locked?"GUARD":"USE";default:return actions[i].Label;}
         }
         public void Draw(bool driving,bool flight=false){
             flying=flight;
@@ -184,7 +184,7 @@ namespace TBC.Preview
                 Color accent=SurveyTheme?(primary?new Color(.19f,.92f,.87f,.98f):new Color(.20f,.87f,.82f,.92f)):primary?new Color(1,.67f,.25f,.95f):new Color(.74f,.86f,.94f,.65f);
                 Paint(r,disc,held[i]?new Color(.63f,.35f,.12f,.94f):SurveyTheme?new Color(.015f,.037f,.060f,.82f):new Color(.035f,.055f,.08f,.68f));
                 Paint(r,ring,accent);GUI.color=Color.white;
-                string icon=driving||flying?null:i==0?"enter":i==1?"jump":i==2?"sprint":i==3?"touch":i==4?(Armed?"aim":"attack"):i==7?"interact":i==8?(Armed?"aim":"fists"):i==10?"ammo":i==11?"crouch":null;
+                string icon=driving||flying?null:i==0?(NearDoor&&!NearVehicle?"interact":"enter"):i==1?"jump":i==2?"sprint":i==3?"touch":i==4?(Armed?"aim":"attack"):i==7?"interact":i==8?(Armed?"aim":"fists"):i==10?"ammo":i==11?"crouch":null;
                 if(SurveyTheme&&!driving&&!flying&&OverdriveArt041.Draw(r,primary?"UI/primary":"UI/small")){
                     if(held[i])Paint(r,disc,new Color(.20f,.80f,.95f,.18f));GUI.color=Color.white;
                 }

@@ -7,7 +7,7 @@ namespace TBC.Preview
     public sealed class SurveyLocations
     {
         public sealed class Place {
-            public string Name,Street;public Vector3 Road,Lot,Marker;public Quaternion Heading;public int Node;public bool HasLot;
+            public string Name,Street;public Vector3 Road,Lot,Marker;public Quaternion Heading;public int Node;public bool HasLot;public GarageDoor043 Garage;
         }
         public readonly Place[] Places;
         public Vector3[] Reservations{get{var list=new Vector3[Places.Length];for(int i=0;i<list.Length;i++)list[i]=Places[i].Lot;return list;}}
@@ -55,11 +55,11 @@ namespace TBC.Preview
             // Scott Ave crosses the middle; choose the north half of the requested block to keep the lot on Poplar.
             Vector3 anchor=b.HasValue&&scott.HasValue?(b.Value+scott.Value)*.5f:a.HasValue&&b.HasValue?(a.Value+b.Value)*.5f:new Vector3(-285.4f,0,617.9f);
             Add("Poplar safehouse","Poplar St",anchor,19,false,true);
-            Add("Edison waterfront","Thomas Edison Pkwy",new Vector3(-72,0,681),10);
+            Add("Edison waterfront","Thomas Edison Pkwy",new Vector3(-39,0,735),9,true);
             Add("Pine Grove Park","Pine Grove Park Dr",new Vector3(-79,0,201),19);
             Add("Military river crossing","Military St",new Vector3(3,0,-305),10);
             Add("24th Street district","24th St",new Vector3(-900,0,-793),12);
-            Add("North shore lighthouse","Gratiot Ave",new Vector3(-86,0,759),11);
+            Add("North shore lighthouse","Omar St",new Vector3(1,0,1091),11,true);
             Add("North airfield","Poplar St",new Vector3(-350,0,1190),15);
             Add("DoubleTree riverfront","Thomas Edison Pkwy",new Vector3(-93,0,638),19,true);
             Add("Thomas Edison Depot","Thomas Edison Pkwy",new Vector3(-41,0,719),14,true);
@@ -78,7 +78,7 @@ namespace TBC.Preview
             Add("Blue Water Bridge ramp","10th Ave",new Vector3(-326,0,742),10);
             Add("Quay Street Diner","Quay St",new Vector3(-26,0,-180),13);
             Add("Harbor Corner Shop","Huron Ave",new Vector3(-18,0,110),13);
-            Add("River National Bank","Military St",new Vector3(10,0,-275),12);
+            Add("River National Bank","Water St",new Vector3(14,0,-330),12);
             Add("Twin Bridge Fuel — north","Pine Grove Ave",new Vector3(-135,0,470),13);
             Add("Twin Bridge Fuel — west","24th St",new Vector3(-900,0,-680),13);
             Add("Twin Bridge Fuel — south","Electric Ave",new Vector3(-480,0,-1420),13);
@@ -93,7 +93,7 @@ namespace TBC.Preview
                 var direction=p.Road-p.Lot;direction.y=0;r.rotation=direction.sqrMagnitude>.1f?Quaternion.LookRotation(-direction.normalized):p.Heading;
                 bool valid=p.HasLot&&net.Clearance(p.Lot)>9f&&!net.InWater(p.Lot);
                 if(valid){
-                    if(i==LandmarkArt040.Bank){LandmarkArt040.BankFacade(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7;}
+                    if(i==LandmarkArt040.Bank){if(!HarborLandmark043.Place("Bank",r,new Vector3(16,13,15),true))LandmarkArt040.BankFacade(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*8.3f;}
                     else if(LandmarkArt040.Gas(i)){LandmarkArt040.GasStation(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7;}
                     else if(LandmarkArt040.Housing(i)){LandmarkArt040.Townhomes(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7.5f;}
                     else if(i>=19&&i<=21){
@@ -106,8 +106,9 @@ namespace TBC.Preview
                     // Site access pad is visual only, avoids road collision issues.
                     if(i!=2&&i!=4)art.Surface("Landmark paved site",new Vector3(0,.019f,0),new Vector3(17,.035f,17),concrete,"pavers",false,r,new Vector2(8,8));
                     string slot=new[]{"Sperry","McMorran","PoplarHouse","EdisonStatue","PineGrove","RiverCrossing","WestDistrict","Lighthouse","Airfield","DoubleTree","EdisonDepot","BridgeWalk"}[i];
-                    var original=Resources.Load<GameObject>("Landmarks/"+slot);
+                    var original=Resources.Load<GameObject>("Landmarks/"+slot);bool placed=i!=2&&(i==0||i==1||i==3||i==7)&&HarborLandmark043.Place(slot,r,i==0?new Vector3(17,15,15):i==1?new Vector3(20,13,18):i==3?new Vector3(3,4.4f,3):new Vector3(18,20,16),i!=3&&i!=7);
                     if(i==4){RiverfrontField.Build(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*12.6f;}
+                    else if(placed){p.Marker=p.Lot+r.rotation*Vector3.back*(i==0?9.2f:i==1?11.3f:i==3?2.5f:9f);}
                     else if(original&&i!=2){
                         var model=Object.Instantiate(original,r,false);foreach(var col in model.GetComponentsInChildren<Collider>(true))col.enabled=false;
                         // Conservative collision for owner-provided visual assets, pending measured colliders.
@@ -115,7 +116,7 @@ namespace TBC.Preview
                     }else if(i==0){LandmarkArt040.Sperry(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*9.2f;}
                     else if(i==1){LandmarkArt040.Arena(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*11.3f;}
                     else if(i==2){
-                        SurveyPoplarHouse.Build(s,art,r,original,p.Road);
+                        p.Garage=SurveyPoplarHouse.Build(s,art,r,original,p.Road);p.Marker=r.TransformPoint(new Vector3(3.2f,0,-5.5f));
                     }else if(i==3){SurveyWaterfront.Edison(s,art,r);}
                     else if(i==9){SurveyWaterfront.Hotel(s,art,r);}
                     else if(i==10){SurveyWaterfront.Depot(s,art,r);}

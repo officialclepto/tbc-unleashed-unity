@@ -12,6 +12,8 @@ namespace TBC.Preview
         readonly CityVehicleLights lights;readonly VehicleGlass040[] windows;
         public float Fuel{get;private set;}=100;
         public void Refuel(){Fuel=100;}
+        public void SetFuel(float amount){Fuel=Mathf.Clamp(amount,0,100);}
+        public void Repair(){Condition.Repair();foreach(var pane in windows)pane.Restore();}
         public readonly int Variant;public readonly string Name;
         float steer;public float Slip{get;private set;}public float Throttle{get;private set;}public bool Braking{get;private set;}
         public float Speed=>new Vector2(Body.linearVelocity.x,Body.linearVelocity.z).magnitude;

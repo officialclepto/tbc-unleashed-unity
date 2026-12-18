@@ -29,3 +29,7 @@
 # Overdrive art and processed local prefabs/clips
 /Overdrive041/
 /Overdrive041.meta
+
+# 043 local generated assets
+/Harbor043/
+/Harbor043.meta

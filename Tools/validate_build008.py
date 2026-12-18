@@ -8,7 +8,7 @@ handoff=(root/'Assets/TBC/Editor/MobileHandoff.cs').read_text()
 assert 'Build(BuildTarget.Android,MobileHandoff.AndroidPath)' in editor
 assert 'Build(BuildTarget.iOS,MobileHandoff.IOSPath))MobileHandoff.MarkExport()' in editor
 assert 'new[]{SurveyScenePath,ScenePath,EdisonScenePath}' in editor
-assert 'Builds/Build042/Build042.apk' in handoff and 'Builds/Build042/iOS' in handoff
+assert 'Builds/Build043/Build042.apk' in handoff and 'Builds/Build043/iOS' in handoff
 assert 'System.IO.Compression.CompressionLevel.Fastest' in handoff
 assert 'ZipArchiveMode.Create' in handoff and 'SHA256.Create()' in handoff and 'installedSlots=Installed()' in handoff
 # 041 defaults to Balanced on both platforms but keeps Performance selectable and saved.

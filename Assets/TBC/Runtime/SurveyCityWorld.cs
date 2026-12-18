@@ -79,7 +79,7 @@ namespace TBC.Preview
         readonly Dictionary<Vector2Int,Chunk> chunks=new Dictionary<Vector2Int,Chunk>();
         readonly List<Mesh> meshes=new List<Mesh>();readonly List<Vector3> buildings=new List<Vector3>(),poles=new List<Vector3>(),trees=new List<Vector3>();
         readonly List<Light> lights=new List<Light>();readonly List<Chunk> all=new List<Chunk>();
-        readonly Material[] mats;MeshRenderer blackRiver;
+        readonly Material[] mats;bool? festoonNight043;MeshRenderer blackRiver;
         readonly GameObject realTree;readonly Material forestFloor;
         readonly List<Vector3> facadeLights=new List<Vector3>();
         readonly List<Light> houseLights=new List<Light>();int realTreeCount;
@@ -114,6 +114,7 @@ namespace TBC.Preview
                 art.SurveyMaterial("light",new Color(1f,.77f,.36f)), // downtown festoon lights
                 Foliage(),forestFloor?forestFloor:stage.Paint(new Color(.21f,.16f,.095f))
             };
+            mats[20]=new Material(mats[20]){name="Harborline festoon emission"};
             var terrainCenter=new Vector3((net.Min.x+net.Max.x)*.5f,-.37f,(net.Min.y+net.Max.y)*.5f);
             art.Surface("Concept flat land",terrainCenter,new Vector3(net.Max.x-net.Min.x,.74f,net.Max.y-net.Min.y),new Color(.31f,.52f,.23f),"grass",true,null,new Vector2(760,1140));
             CreateWater();
@@ -451,8 +452,8 @@ namespace TBC.Preview
                 if(!string.Equals(e.name,"Huron Ave",StringComparison.OrdinalIgnoreCase))continue;
                 var a=net.Nodes[e.a].Position;var b=net.Nodes[e.b].Position;var delta=b-a;float length=delta.magnitude;
                 if(length<14)continue;var f=delta/length;var side=Vector3.Cross(Vector3.up,f);
-                for(float t=7;t<length-6;t+=12){
-                    var p=a+f*t;if(p.z<-255||p.z>48||!FarFrom(spans,p,8))continue;
+                for(float t=7;t<length-6;t+=10){
+                    var p=a+f*t;if(p.z<-255||p.z>115||!FarFrom(spans,p,8))continue;
                     var left=p-side*(e.width*.5f+1.45f);var right=p+side*(e.width*.5f+1.45f);
                     if(net.Clearance(left)<1.05f||net.Clearance(right)<1.05f||net.InWater(left)||net.InWater(right)||!FarFrom(poles,left,1.4f)||!FarFrom(poles,right,1.4f))continue;
                     spans.Add(p);var batch=Get(p).b;
@@ -540,6 +541,7 @@ namespace TBC.Preview
                     c.root.gameObject.SetActive((mid-flat).sqrMagnitude<radius*radius);
                 }
             }
+            if(festoonNight043!=night){festoonNight043=night;if(mats[20].HasProperty("_EmissionColor")){mats[20].EnableKeyword("_EMISSION");mats[20].SetColor("_EmissionColor",night?new Color(2.3f,1.51f,.52f):Color.black);}}
             // Four nearest lamp pools rather than hundreds of dynamic lights.
             if(Time.time-lastLighting<.4f)return;lastLighting=Time.time;
             for(int i=0;i<lights.Count;i++)lights[i].enabled=false;
@@ -561,6 +563,6 @@ namespace TBC.Preview
                 for(int i=0;i<lights.Count;i++)if(dist[i]<float.MaxValue){lights[i].enabled=true;lights[i].transform.position=positions[i]+Vector3.up*4.5f;}
             }
         }
-        public void Dispose(){if(leaves)UnityEngine.Object.Destroy(leaves);if(leafMask)UnityEngine.Object.Destroy(leafMask);foreach(var m in meshes)if(m)UnityEngine.Object.Destroy(m);}
+        public void Dispose(){if(mats[20])UnityEngine.Object.Destroy(mats[20]);if(leaves)UnityEngine.Object.Destroy(leaves);if(leafMask)UnityEngine.Object.Destroy(leafMask);foreach(var m in meshes)if(m)UnityEngine.Object.Destroy(m);}
     }
 }

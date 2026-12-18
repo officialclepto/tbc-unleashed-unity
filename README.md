@@ -1,3 +1,9 @@
+# Twin Bridge City Unleashed · Harborline 043
+
+Current source candidate: Unity 6000.7.0f1, branch **build-001/foundation**. [Build 043 install, device QA and iOS handoff](BUILD043_TEST.md). Keep the old 042 export, local assets and stash. Seven local Meshy landmarks, updated branding, contextual interactions, Poplar safehouse, garage, fuel services, imported locomotion slots and downtown waterfront refinements. Desktop Unity compile and device tests still required.
+
+---
+
 # Twin Bridge City Unleashed · River City 040
 
 Unity 6000.7.0f1, branch **build-001/foundation**. Open **TBC Tools > Open Build 040 - River City**. Source preview: test on Windows before a new iPhone export; preserve the previous IPA and all local models.

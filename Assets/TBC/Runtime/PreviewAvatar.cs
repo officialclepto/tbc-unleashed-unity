@@ -10,7 +10,8 @@ namespace TBC.Preview
         readonly Transform visual,leftArm,rightArm,leftElbow,rightElbow,leftLeg,rightLeg,leftKnee,rightKnee,torso;
         readonly Animator animator;
         readonly CombatMotion combat;
-        public void CombatState(float dt,bool armed,int slot,Vector2 input,float speed,bool sprint,bool crouch,bool air)=>combat?.Tick(dt,armed,slot,input,speed,sprint,crouch,air);
+        bool primary043,walk043;
+        public void CombatState(float dt,bool armed,int slot,Vector2 input,float speed,bool sprint,bool crouch,bool air){walk043=!armed&&!crouch&&!air;combat?.Tick(dt,armed,slot,input,speed,sprint,crouch,air);}
         public void CombatShot(int slot)=>combat?.Shot(slot);
         public void ReleaseCombat(){combat?.Dispose();motion041?.Clear();played041=false;}
         Transform weaponHand;
@@ -67,7 +68,7 @@ namespace TBC.Preview
         float phase,gait;
         public bool HasImportedModel=>imported;
         public PreviewAvatar(PreviewStage stage,Transform parent,Color shirt,string resource,bool mma=false){
-            Root=parent;visual=stage.Group("Visual",Vector3.zero,parent);
+            primary043=resource=="Characters/Clepto";Root=parent;visual=stage.Group("Visual",Vector3.zero,parent);
             var prefab=Resources.Load<GameObject>(resource);
             if(prefab!=null){
                 imported=true;
@@ -79,6 +80,7 @@ namespace TBC.Preview
                 if(resource=="Characters/Clepto")combat=new CombatMotion(animator);
                 if(animator&&animator.isHuman&&animator.avatar&&animator.avatar.isValid)weaponHand=animator.GetBoneTransform(HumanBodyBones.RightHand);
                 if(!weaponHand)foreach(var bone in model.GetComponentsInChildren<Transform>(true)){string n=bone.name.ToLowerInvariant().Replace("_","").Replace(" ","");if(n.EndsWith("righthand")||n.EndsWith("handr")){weaponHand=bone;break;}}
+                if(animator)animator.applyRootMotion=false;
                 if(animator&&animator.runtimeAnimatorController){
                     animator.applyRootMotion=false;animator.updateMode=AnimatorUpdateMode.Normal;
                     foreach(var p in animator.parameters){
@@ -149,7 +151,7 @@ namespace TBC.Preview
         public void Pose(float speed,float delta,bool guard=false,int move=-1,float progress=0,bool knocked=false,float metersPerSecond=-1){
             air0411=false;landing0411=Mathf.Max(0,landing0411-delta*(speed>.3f||move>=0?4:1));
             motionMove=move;motionPhase=progress;motionDt041=delta;knocked041=knocked;
-            motionKey041=knocked?(gymMotion041?"Knockout":"Death"):move>=0?(move==3?"Kick":move==2?"Hook":move==1?"Cross":"Jab"):poseHurt>.4f?"Hit":guard?"Guard":speed>.14f?"Walk":"Idle";
+            motionKey041=knocked?(gymMotion041?"Knockout":"Death"):move>=0?(move==3?"Kick":move==2?"Hook":move==1?"Cross":"Jab"):poseHurt>.4f?"Hit":guard?"Guard":speed>.14f?(primary043&&metersPerSecond>4.0f?"Run":"Walk"):"Idle";
             motionLoop041=!knocked&&move<0&&poseHurt<=.4f;motionProgress041=move>=0?progress:-1;
             downBlend=Mathf.MoveTowards(downBlend,knocked?1:0,delta*(knocked?2.05f:5));
             poseHurt=Mathf.MoveTowards(poseHurt,0,delta*3.2f);
@@ -227,7 +229,7 @@ namespace TBC.Preview
                 }
                 return;
             }
-            if((gymMotion041||knocked041||motionMove>=0&&restrain<=0&&!(combat!=null&&combat.Active))&&animator&&!string.IsNullOrEmpty(motionKey041)){
+            if((gymMotion041||knocked041||primary043&&walk043&&motionLoop041&&restrain<=0&&(motionKey041=="Idle"||motionKey041=="Walk"||motionKey041=="Run")||motionMove>=0&&restrain<=0&&!(combat!=null&&combat.Active))&&animator&&!string.IsNullOrEmpty(motionKey041)){
                 if(motion041==null)motion041=new ActorMotion041(animator);
                 if(motion041.Draw(motionKey041,motionDt041,motionLoop041,motionProgress041)){
                     visual.localPosition=Vector3.zero;visual.localRotation=Quaternion.identity;played041=true;return;

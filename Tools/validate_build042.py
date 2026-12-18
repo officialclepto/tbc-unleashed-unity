@@ -25,12 +25,12 @@ assert 'Landing042(cushion)' in read(runtime/'PreviewAvatar.cs')
 assert 'clip.humanMotion' in read(editor/'AssetWorkbench042.cs')
 handoff=read(editor/'MobileHandoff.cs')
 assert 'HasGeometry(Resources.Load<GameObject>("Characters/Clepto"))' in handoff
-assert 'BuildId="042",Revision="042.0"' in handoff and 'Builds/Build042/iOS' in handoff
+assert 'BuildId="043",Revision="043.0"' in handoff and 'Builds/Build043/iOS' in handoff
 slots=re.search(r'Slots=\{([^}]+)\}',handoff).group(1)
 slots=re.findall(r'"([^"]+)"',slots)
-assert len(slots)==37 and len(set(slots))==37,len(slots)
-assert 'bundleVersion="0.42.0"' in read(editor/'Build001Tools.cs')
-assert 'buildNumber="420"' in read(editor/'Build001Tools.cs')
+assert len(slots)==50 and len(set(slots))==50,len(slots)
+assert 'bundleVersion="0.43.0"' in read(editor/'Build001Tools.cs')
+assert 'buildNumber="430"' in read(editor/'Build001Tools.cs')
 assert '== "0.42.0"' in read(root/'Tools/ci/package_ios_042.sh')
 sys.path.insert(0,str(root/'Tools/ci'))
 from validate_ios_handoff_042 import validate_extract
@@ -40,7 +40,7 @@ with tempfile.TemporaryDirectory() as tmp:
         src=p/(version+'.zip')
         with zipfile.ZipFile(src,'w') as z:
             z.writestr('Unity-iPhone.xcodeproj/project.pbxproj','fixture')
-            z.writestr('tbc-handoff.json',json.dumps(dict(build='042',revision=version,platform='iOS',bundleId='com.christopherhoffmanfilms.unleashed.unitypreview',unityVersion='6000.7.0f1',installedSlots=slots)))
+            z.writestr('tbc-handoff.json',json.dumps(dict(build='042',revision=version,platform='iOS',bundleId='com.christopherhoffmanfilms.unleashed.unitypreview',unityVersion='6000.7.0f1',installedSlots=slots[:37])))
         with patch('shutil.disk_usage',return_value=type('Disk',(),{'free':20*1024**3})()):
             try:validate_extract(src,p/version)
             except ValueError as exc:assert version=='041.1' and 'Stale export' in str(exc)

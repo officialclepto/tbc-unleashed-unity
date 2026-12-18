@@ -5,7 +5,7 @@ using UnityEngine;
 namespace TBC.Preview.Editor {
     // Explicit local clip selection; no package imports, project setting changes or downloads.
     public sealed class AssetWorkbench042 : EditorWindow {
-        static readonly string[] Slots={"Freefall","Glide","Land","Idle","Walk","Jab","Cross","Hook","Kick","Guard","Hit","Knockout","GetUp","Death","Elbow"};
+        static readonly string[] Slots={"Freefall","Glide","Land","Idle","Walk","Run","Jab","Cross","Hook","Kick","Guard","Hit","Knockout","GetUp","Death","Elbow"};
         const string Folder="Assets/TBC/Resources/Overdrive041/Motion";
         AnimationClip clip;int slot;Vector2 scroll;
         string report="Click Audit to inspect installed game assets.";
@@ -15,6 +15,7 @@ namespace TBC.Preview.Editor {
             EditorGUILayout.LabelField("Local asset audit",EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("My Assets is your Asset Store library, not a list of imported project contents. Import selected assets only; keep the licensed source packages and generated slots local.",MessageType.Info);
             if(GUILayout.Button("Audit project resources"))Audit();
+            if(GUILayout.Button("Find candidate locomotion and skydiving clips"))FindClips043();
             scroll=EditorGUILayout.BeginScrollView(scroll,GUILayout.Height(170));
             EditorGUILayout.TextArea(report,GUILayout.ExpandHeight(true));EditorGUILayout.EndScrollView();
             EditorGUILayout.Space();
@@ -38,6 +39,21 @@ namespace TBC.Preview.Editor {
                 sb.AppendLine(key+"  •  "+(motion&&motion.humanMotion?"humanoid clip":"procedural / existing fallback"));
             }
             report=sb.ToString();Debug.Log("Build 042 local audit\n"+report);
+        }
+        void FindClips043(){
+            var sb=new System.Text.StringBuilder("Imported humanoid candidates (preview, then bind manually):\n");
+            int count=0;
+            foreach(string guid in AssetDatabase.FindAssets("t:AnimationClip")){
+                string path=AssetDatabase.GUIDToAssetPath(guid);
+                foreach(var asset in AssetDatabase.LoadAllAssetsAtPath(path)){
+                    if(!(asset is AnimationClip c)||!c.humanMotion||c.legacy)continue;
+                    string n=c.name.ToLowerInvariant();
+                    if(!(n.Contains("walk")||n.Contains("run")||n.Contains("idle")||n.Contains("fall")||n.Contains("parachut")||n.Contains("glid")||n.Contains("skydive")||n.Contains("land")))continue;
+                    sb.AppendLine(c.name+" — "+path);if(++count>=120)break;
+                }
+                if(count>=120)break;
+            }
+            report=sb.ToString();Debug.Log(report);
         }
         void Bind(){
             var path=Folder+"/"+Slots[slot]+".anim";

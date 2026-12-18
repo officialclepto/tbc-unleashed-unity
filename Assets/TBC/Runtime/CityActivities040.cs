@@ -24,12 +24,21 @@ namespace TBC.Preview
             stage.Box("Duvet",new Vector3(2.4f,.79f,2.96f),new Vector3(2,.13f,1.95f),navy,false,home040);
             stage.Box("Pillow",new Vector3(2.4f,.85f,4.21f),new Vector3(1.5f,.20f,.51f),Color.white,false,home040);
             stage.Box("Headboard",new Vector3(2.4f,.87f,4.65f),new Vector3(2.08f,1.74f,.15f),wood,false,home040);
-            stage.Box("Sofa base",new Vector3(-2.85f,.32f,.4f),new Vector3(1.55f,.64f,2.9f),navy,true,home040);
+            var living=Resources.Load<GameObject>("Harbor043/Interiors/LivingRoom");var decor=stage.Group("Imported living room",new Vector3(-2,0,-.5f),home040);
+            bool installed=HarborLandmark043.Fit(living,decor,new Vector3(3.4f,2.6f,5.3f));
+            if(!installed){stage.Box("Sofa base",new Vector3(-2.85f,.32f,.4f),new Vector3(1.55f,.64f,2.9f),navy,true,home040);
             stage.Box("Sofa back",new Vector3(-3.45f,.9f,.4f),new Vector3(.32f,1.05f,2.9f),navy,false,home040);
             stage.Box("Coffee table",new Vector3(-.95f,.44f,.4f),new Vector3(.95f,.88f,1.45f),wood,true,home040);
+            }
             stage.Box("Desk",new Vector3(-2.5f,.45f,3.65f),new Vector3(2.1f,.9f,.95f),wood,true,home040);
-            stage.Box("TV stand",new Vector3(2.9f,.42f,-.55f),new Vector3(1.8f,.84f,.55f),wood,true,home040);
+            if(!installed){stage.Box("TV stand",new Vector3(2.9f,.42f,-.55f),new Vector3(1.8f,.84f,.55f),wood,true,home040);
             stage.Box("TV",new Vector3(2.9f,1.2f,-.55f),new Vector3(1.7f,.78f,.08f),Color.black,false,home040);
+            }
+            stage.Box("Cash safe",new Vector3(-3.3f,.45f,3.05f),new Vector3(.8f,.9f,.65f),navy,true,home040);
+            stage.Box("Safe handle",new Vector3(-3.3f,.55f,2.7f),new Vector3(.28f,.065f,.12f),Color.white,false,home040);
+            safe043=home040.TransformPoint(new Vector3(-2.6f,0,2.35f));
+            stage.Box("Wardrobe and gear locker",new Vector3(3.35f,1.05f,-3.4f),new Vector3(.95f,2.1f,1.4f),wood,true,home040);
+            wardrobe043=home040.TransformPoint(new Vector3(2.4f,0,-3.4f));
             stage.Box("Entry mat",new Vector3(0,.025f,-3.8f),new Vector3(1.8f,.045f,1.2f),navy,false,home040);
             foreach(var q in new[]{new Vector3(0,2.85f,-2.5f),new Vector3(0,2.85f,2.5f)}){
                 stage.Box("Warm ceiling fixture",q+Vector3.up*.13f,new Vector3(.42f,.10f,.42f),Color.white,false,home040);
@@ -40,20 +49,23 @@ namespace TBC.Preview
             home040.gameObject.SetActive(false);
         }
         void EnterHome040(){
-            if(!locations.Places[2].HasLot||people.Wanted>0){message="Lose police attention before entering home.";return;}
+            if(!locations.Places[2].HasLot||people.Restrained){message="Home is not accessible right now.";return;}
             if(!home040)BuildHome040();
             home040.gameObject.SetActive(true);Physics.SyncTransforms();
             inside=2;ExitAt(home040.TransformPoint(new Vector3(0,.15f,-3.5f)),0);pitch=8;
-            message="Poplar home — USE at bed to sleep / save; USE at entry to leave.";
+            hide043=0;message=people.Wanted>0?"Stay inside for 18 seconds to lose police attention.":"Poplar home — bed saves; safe stores cash; exit at door.";
         }
         void CloseHome040(){if(home040)home040.gameObject.SetActive(false);}
         void UseHome040(){
             if(Vector3.Distance(player.position,bed040)<2.1f){
+                if(people.Wanted>0){message="Wait until police attention is gone before sleeping.";return;}
                 health=stamina=100;climate.SetHour(climate.Hour+8);PlayerPrefs.SetInt(HomeSaved040,1);PlayerPrefs.SetFloat(HomeHour040,climate.Hour);PlayerPrefs.Save();
                 audio.Reward();message="Slept eight hours. Home checkpoint saved.";
             }else if(Vector3.Distance(player.position,door040)<1.8f){
                 var p=locations.Places[2];inside=-1;CloseHome040();ExitAt(p.Marker+Vector3.up*.18f,p.Heading.eulerAngles.y);message="Back at Poplar.";
-            }else message="Approach the bed to save, or entry door to leave.";
+            }else if(Vector3.Distance(player.position,safe043)<1.9f)message="Use the cash safe panel to deposit or withdraw.";
+            else if(Vector3.Distance(player.position,wardrobe043)<1.9f){Stow();message="Gear holstered. Clothing and inventory storage planned.";}
+            else message="Approach the bed, cash safe or entry door.";
         }
         void BuildHockey040(){
             var p=locations.Places[1];rink040=stage.Group("McMorran practice rink interior",p.Lot+Vector3.up*42);

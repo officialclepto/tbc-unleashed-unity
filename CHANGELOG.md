@@ -1,3 +1,11 @@
+## 043 · Harborline (source candidate)
+
+- Owner local FBX landmark and PBR importer; 7 mobile-budget landmarks with original local fallbacks. Compressed road anchors checked with QGIS; boardwalk, beach and night festoons.
+- New title menu and separate iOS / Android application icons, including adaptive Android foreground/background.
+- Contextual enter and service prompts, porch entry, optional living room prefab, saved cash safe and timed police hide; animated garage door, repair, staged paid refuel and session-local tow/impound.
+- Optional imported humanoid idle/walk/run retargeting with loop crossfade, candidate discovery; existing air and combat fallbacks preserved.
+- Isolated 043 iOS/APK export and workflow; static validation only, actual compile/Play/device pending.
+
 ## 040 · River City (036–040 consolidated source preview)
 
 - Added joint-overlay collapse, flinch, kick, restraint and escape game state; fictional police return fire; existing hospital/jail flow preserved.

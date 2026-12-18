@@ -41,9 +41,10 @@ namespace TBC.Preview
         static void SideWindow(PreviewStage s,Transform house,float side,float y,float z,float w,float h){
             var r=s.Group("Side window",new Vector3(side*4.02f,y,z),house);r.localRotation=Quaternion.Euler(0,side<0?90:-90,0);Window(s,r,Vector3.zero,w,h);
         }
-        public static void Build(PreviewStage s,DowntownArt a,Transform lot,GameObject prefab,Vector3 road){
+        public static GarageDoor043 Build(PreviewStage s,DowntownArt a,Transform lot,GameObject prefab,Vector3 road){
             var house=s.Group("Poplar reference house",new Vector3(2.45f,0,1.4f),lot);
-            if(prefab){
+            if(HarborLandmark043.Place("PoplarHouse",house,new Vector3(8.1f,8.6f,9.5f),true)){}
+            else if(prefab){
                 var model=Object.Instantiate(prefab,house,false);model.transform.localRotation=Quaternion.Euler(0,180,0);
                 foreach(var c in model.GetComponentsInChildren<Collider>(true))c.enabled=false;
                 var col=house.gameObject.AddComponent<BoxCollider>();col.center=new Vector3(0,2.8f,0);col.size=new Vector3(8,5.6f,9.5f);
@@ -93,7 +94,7 @@ namespace TBC.Preview
             foreach(float x in new[]{-2.03f,2.03f})Surface(s,a,garage,"Garage side",new Vector3(x,1.36f,0),new Vector3(.19f,2.72f,6.5f),Siding,"siding",true);
             Surface(s,a,garage,"Garage back",new Vector3(0,1.36f,3.16f),new Vector3(4.25f,2.72f,.18f),Siding,"siding",true);
             RoofGable(s,a,garage,new Vector3(0,2.72f,0),4.4f,6.65f,1.35f,Siding);
-            Box(s,garage,"Open garage overhead door",new Vector3(0,2.61f,-.9f),new Vector3(3.92f,.09f,3.7f),Trim);
+            var door=s.Box("Powered garage door",new Vector3(0,1.32f,-3.25f),new Vector3(3.85f,2.58f,.11f),Trim,true,garage);var powered=garage.gameObject.AddComponent<GarageDoor043>();powered.Setup(door.transform);
             Box(s,garage,"Basketball backboard",new Vector3(0,3.25f,-3.44f),new Vector3(1.18f,.79f,.12f),Trim);
             Box(s,garage,"Backboard rectangle",new Vector3(0,3.17f,-3.52f),new Vector3(.48f,.35f,.05f),Dark);
             s.Part("Basketball rim",PrimitiveType.Cylinder,new Vector3(0,2.94f,-3.77f),new Vector3(.42f,.025f,.42f),new Color(.68f,.25f,.08f),false,garage);
@@ -106,6 +107,7 @@ namespace TBC.Preview
                 float x=-.9f+j*.63f;var p=new Vector3(x,0,-5.8f);
                 s.Part("Front reference hedge",PrimitiveType.Sphere,p+Vector3.up*.55f,new Vector3(.98f,1.10f,1.03f),new Color(.25f,.36f,.12f),false,lot);
             }
+            return powered;
         }
     }
 }

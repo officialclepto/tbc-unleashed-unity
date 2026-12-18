@@ -12,10 +12,10 @@ namespace TBC.Preview.Editor
         const string ScenePath="Assets/Scenes/Build001.unity";
         const string SurveyScenePath="Assets/Scenes/Build033PortHuron.unity";
         const string EdisonScenePath="Assets/Scenes/Build003Edison.unity";
-        [MenuItem("TBC Tools/Open Build 042 - Airbridge",priority=0)]
+        [MenuItem("TBC Tools/Open Build 043 - Harborline",priority=0)]
         public static void OpenSurvey(){
             if(EditorApplication.isPlayingOrWillChangePlaymode||!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
-            PortAssetSetup.Prepare();
+            PortAssetSetup.Prepare();Harbor043Importer.Prepare();
             EditorSceneManager.OpenScene(SurveyScenePath);
         }
         [MenuItem("TBC Tools/Open Build 030 scene (shared current runtime)",priority=11)]
@@ -61,24 +61,26 @@ namespace TBC.Preview.Editor
                 if(Application.isBatchMode)throw new System.Exception("Run Unity with -buildTarget "+target+" before using executeMethod.");
                 EditorUtility.DisplayDialog("Switch build target","In Build Profiles switch to "+target+", then run this menu again.","OK");return false;
             }
+            Harbor043Importer.Prepare();
             if(!MobileHandoff.Preflight())return false;
             if(target==BuildTarget.iOS&&Directory.Exists(output)&&Directory.GetFileSystemEntries(output).Length>0){
                 if(Application.isBatchMode)throw new IOException("Move prior iOS export directory before building: "+output);
-                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build042/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
+                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build043/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
             }
-            PortAssetSetup.Prepare();
+            PortAssetSetup.Prepare();Harbor043Importer.Prepare();
             // Keep preview identity separate without committing the entire PlayerSettings template.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
-            PlayerSettings.bundleVersion="0.42.0";
+            Harbor043Importer.ApplyIcon(BuildPipeline.GetBuildTargetGroup(target));
+            PlayerSettings.bundleVersion="0.43.0";
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.SplashScreen.show=false;PlayerSettings.SplashScreen.showUnityLogo=false;
             if(target==BuildTarget.Android){
                 EditorUserBuildSettings.buildAppBundle=false;
-                PlayerSettings.Android.bundleVersionCode=420;
+                PlayerSettings.Android.bundleVersionCode=430;
             }
             if(target==BuildTarget.iOS){
-                PlayerSettings.iOS.buildNumber="420";
+                PlayerSettings.iOS.buildNumber="430";
                 PlayerSettings.iOS.sdkVersion=iOSSdkVersion.DeviceSDK;
             }
             AssetDatabase.SaveAssets();

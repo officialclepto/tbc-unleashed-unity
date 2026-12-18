@@ -1,0 +1,23 @@
+# Build 043 — Harborline
+Unity 6000.7.0f1 • Native 0.43.0 (430) • source candidate, not yet engine-compiled or phone-tested
+
+## Install safely
+1. Close Unity. Back up the whole existing project (including .git, Assets, Packages, ProjectSettings and untracked imported packages). Do not discard changes or restore the old stash wholesale. GitHub Desktop: Pull origin on build-001/foundation. If blocked, stop and report the conflicting paths. Build 042 exports are unchanged.
+2. Extract **TBC-043-Harborline-Assets.zip** into the project root (the root already contains Assets). It only adds Assets/TBC/LocalLandmarks043. It does not replace 041/042 assets.
+3. Open Unity and wait for imports. Choose **TBC Tools > Assets > Install 043 Harborline local art**, then **TBC Tools > Open Build 043 - Harborline**. Keep generated art and licensed Asset Store files local.
+4. In Package Manager, verify the suggested animation and living-room packs were actually imported (not just downloaded in My Assets). **TBC Tools > Assets > Build 042 Asset Workbench** can audit and find local humanoid clip candidates. Preview in Inspector: in-place forward walk and run, idle, freefall and glide. Select the exact clip in the workbench and copy into its slot. Generic/legacy clips are rejected; configure a valid Humanoid Avatar in FBX Rig tab. No forced changes to Clepto's existing rig. Without clips, the previous fallback remains.
+5. Select the furniture-only prefab/group from the vintage living room (not its whole demo scene). Choose **TBC Tools > Assets > Bind selected living room prefab (043)**. Check size and colliders in Play. Fallback room remains if not bound. Clothing and weapon inventory storage are reserved for future wardrobe work.
+
+## Play test (stop if a red Console error appears)
+- Menu: new full-screen panel layout and logo, Free Roam and all four modes, settings/resume on both 16:9 and iPhone aspect ratios. Old intro/studio branding retained. Verify selected icon in Player Settings > iOS and Android.
+- Walk away from car, house and arena: no blue ENTER icon. Approach the coupe, helicopter, front porch and retail entrance: correct contextual label. Walking away hides the icon; touch hotbar still shows fists and guns.
+- Walk/run/idle: if a valid local Humanoid clip is bound, verify foot contact, transitions, turn direction, no root-motion displacement. Existing combat, crouch, freefall and parachute tests are unchanged, verify them.
+- Poplar: enter porch; leave only at door; sleep heals/saves time after wanted clears. If wanted, hide inside for 18 seconds. At cash safe transfer $100 to/from local saved balance. Garage door lifts near a car, repair triggers when slow and parked inside; confirm through all three driving cameras.
+- Fuel: stop beside a pump, USE/REFUEL begins 4-second hose sequence; cancel without charge. $2.25 per missing percent, cost on completion. Empty car outside pump area for 14 seconds tows to station; $175 release includes 20% fuel. This is a session-local impound (reset/mode selection clears it).
+- Visit Bank, McMorran, Sperry, Edison waterfront, Blue Water Bridge, lighthouse and beach. Compare placement and silhouette to supplied photos; verify no collision/road occlusion. New models are optimized visual meshes, not measured buildings or traversable interiors. Bridge visual/deck fit and diorama bases need manual device and editor inspection. The 0.4-scale geography is intentionally compressed; QGIS audit only confirms named road anchor proximity.
+- After sunset, confirm string light emission and bounded nearby light pools. Inspect actual iPhone FPS/thermals before raising quality. 
+- Retest Da Gym, Royal, Deadshot and Baby Driver. 042 fighter helper filter and parachute remain. 
+- Source checks: Tools/validate_build043.py; QGIS Python Tools/audit_harbor043_qgis.py. Engine compile and visual QA required.
+
+## Mobile exports
+Android: switch to Android in Build Profiles, TBC Tools > Build Android test APK. Output Builds/Build043/Build043.apk. For iOS switch to iOS; TBC Tools > Export iOS Xcode project; then TBC Tools > Mobile test > Package iOS handoff for GitHub Mac. Upload Builds/Build043/Build043-iOS-Xcode.zip and Build043-iOS-Xcode.sha256 to an unpublished release draft tag **unity-build043-handoff**. Do not publish the source/export draft: imported third-party assets may have redistribution restrictions. GitHub workflow **Build 043 — native iOS test** on build-001/foundation, re-run all jobs after both files finish upload. Preflight skips the Mac job until the draft is complete. Download unsigned IPA from separate draft after a successful Xcode job; sign locally with Sideloadly. No IPA/APK has been compiled in the assistant environment.

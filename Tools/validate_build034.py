@@ -34,7 +34,7 @@ assert 'ComputeFogFactor(TransformWorldToHClip(i.world).z)' in read('Assets/TBC/
 assert 'macos-26-intel' in read('.github/workflows/build034-ios.yml')
 assert 'unity-build034-handoff' in read('.github/workflows/build034-ios.yml')
 assert 'unity-build0331-handoff' in read('.github/workflows/build033-ios.yml')
-assert '0.42.0' in read('Assets/TBC/Editor/Build001Tools.cs')
+assert '0.43.0' in read('Assets/TBC/Editor/Build001Tools.cs')
 subprocess.run(['bash','-n',str(root/'Tools/ci/package_ios_034.sh')],check=True)
 sys.path.insert(0,str(root/'Tools/ci'))
 from validate_ios_handoff_034 import validate_extract

@@ -1,0 +1,39 @@
+"""Build 043 static source integration and handoff regression. Unity/device QA remains manual."""
+from pathlib import Path
+from unittest.mock import patch
+import json, zipfile, sys, tempfile, re
+root=Path(__file__).resolve().parents[1]
+def read(name):return (root/name).read_text()
+r='Assets/TBC/Runtime/'
+e='Assets/TBC/Editor/'
+s=read(r+'HarborServices043.cs')
+assert all(k in s for k in ['UpdateContext043','Near043(2,2.6f)','d<3.6f','h<4.8f','GasNear043','Pump043','2.25f','refuel043=4','TowFine043=175','empty043<14','hide043>=18','progress.Spend(quote043)','ReleaseImpound043','HomeBank043'])
+assert 'UpdateContext043();' in read(r+'SurveyCityPreview.cs')
+assert 'NearVehicle&&!NearDoor' in read(r+'PreviewControls.cs')
+assert 'if(!ReleaseImpound043())return;' in read(r+'SurveyCityPreview.cs')
+assert 'GarageDoor043' in read(r+'SurveyPoplarHouse.cs')
+assert 'Harbor043/Interiors/LivingRoom' in read(r+'CityActivities040.cs')
+assert 'AnimationMixerPlayable' in read(r+'ActorMotion041.cs')
+assert 'walk043' in read(r+'PreviewAvatar.cs')
+assert 'Harbor043/Brand/Logo' in read(r+'SurveyFrontEnd.cs')
+assert 'PlayerSettings.SetPlatformIcons' in read(e+'Harbor043Importer.cs')
+assert 'Harbor043Importer.ApplyIcon' in read(e+'Build001Tools.cs')
+assert '0.43.0' in read(e+'Build001Tools.cs')
+assert 'Builds/Build043/iOS' in read(e+'MobileHandoff.cs')
+assert '/LocalLandmarks043/' in read('Assets/TBC/.gitignore') and '/Harbor043/' in read('Assets/TBC/Resources/.gitignore')
+slots=re.findall(r'"([^"]+)"',re.search(r'Slots=\{([^}]+)\}',read(e+'MobileHandoff.cs')).group(1))
+assert len(slots)==len(set(slots))==50
+sys.path.insert(0,str(root/'Tools/ci'))
+from validate_ios_handoff_043 import validate_extract
+with tempfile.TemporaryDirectory() as temp:
+    p=Path(temp)
+    for rev in ['042.0','043.0']:
+        src=p/(rev+'.zip')
+        with zipfile.ZipFile(src,'w') as z:
+            z.writestr('Unity-iPhone.xcodeproj/project.pbxproj','fixture')
+            z.writestr('tbc-handoff.json',json.dumps(dict(build='043',revision=rev,platform='iOS',bundleId='com.christopherhoffmanfilms.unleashed.unitypreview',unityVersion='6000.7.0f1',installedSlots=slots)))
+        with patch('shutil.disk_usage',return_value=type('Disk',(),{'free':20*1024**3})()):
+            try:validate_extract(src,p/rev)
+            except ValueError:assert rev=='042.0'
+            else:assert rev=='043.0'
+print('043 source integration and iOS handoff fixtures passed; Unity play test required.')

@@ -103,7 +103,7 @@ namespace TBC.Preview
             showTouch=Application.isMobilePlatform;lastSafe=spawn;world.Tick(spawn,false,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             cam.transform.position=player.position-player.forward*5+Vector3.up*2;
             cam.transform.LookAt(player.position+Vector3.up*1.22f);splashStart041=Time.unscaledTime;SyncPause(true);
-            Debug.Log("TBC Build 045 Motion & Detail | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
+            Debug.Log("TBC Build 045.1 Motion & Detail | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
         }
         Vector3 FindOpen(Vector3 p,float clearance){
             for(int radius=9;radius<120;radius+=5)for(int a=0;a<20;a++){

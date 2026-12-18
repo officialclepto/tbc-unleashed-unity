@@ -220,13 +220,14 @@ namespace TBC.Preview
             foot045?.Restore();motion045?.Restore();
             bodyMotion?.Restore();proceduralStrike?.RestoreGrip();
             street?.Restore();
-            bool customWalk=(locomotion044!=null&&locomotion044.Ready||motion045!=null&&motion045.ReadyGait)&&walkFrame044==Time.frameCount&&!air0411&&!gymMotion041&&!knocked041&&landing0411<=0&&landingAge045<=0&&low045<=.01f&&motionMove<0&&restrain<=0&&poseHurt<.1f&&downBlend<.05f&&!(combat!=null&&combat.Active);
+            bool customWalk=(locomotion044!=null&&locomotion044.Ready)&&walkFrame044==Time.frameCount&&!air0411&&!gymMotion041&&!knocked041&&landing0411<=0&&landingAge045<=0&&low045<=.01f&&motionMove<0&&restrain<=0&&poseHurt<.1f&&downBlend<.05f&&!(combat!=null&&combat.Active);
             if(customWalk){
                 if(played041){motion041?.Clear();played041=false;}
-                bool drawn=false;
-                if(motion045!=null&&motion045.ReadyGait){locomotion044?.Stop();drawn=motion045.Gait(walkSpeed044,motionDt041);}
-                else if(locomotion044!=null)drawn=locomotion044.Draw(walkSpeed044,motionDt041);
+                bool drawn=locomotion044.Draw(walkSpeed044,motionDt041);
                 if(drawn){
+                    // Never substitute 045 for the reliable native gait. The protected
+                    // optional leg overlay is evaluated AFTER 044; the arms stay native.
+                    if(motion045!=null&&motion045.ReadyGait)motion045.Gait(walkSpeed044,motionDt041,locomotion044.Cycle);
                     visual.localPosition=Vector3.zero;visual.localRotation=Quaternion.identity;
                     if(motion045==null||motion045.FootAssist)foot045?.Apply(walkSpeed044,motionDt041);
                     return;

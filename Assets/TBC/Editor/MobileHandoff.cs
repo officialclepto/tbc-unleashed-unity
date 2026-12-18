@@ -12,7 +12,7 @@ namespace TBC.Preview.Editor
     // This never uploads files, asks for a password or exposes the imported GLBs to Git.
     public static class MobileHandoff
     {
-        public const string BuildId="045",Revision="045.0",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
+        public const string BuildId="045",Revision="045.1",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
         public const string IOSPath="Builds/Build045/iOS",AndroidPath="Builds/Build045/Build045.apk";
         const string ZipPath="Builds/Build045/Build045-iOS-Xcode.zip";
         const string ChecksumPath="Builds/Build045/Build045-iOS-Xcode.sha256";
@@ -39,7 +39,10 @@ namespace TBC.Preview.Editor
             foreach(string slot in AllSlots()){
                 if(slot==MotionBank045.Slot){
                     var b=Resources.Load<MotionBank045>(slot);var p=Resources.Load<GameObject>("Characters/Clepto");
-                    if(b&&p&&b.Matches(p,p.GetComponentInChildren<Animator>(true))&&(b.gaitEnabled||b.actionsEnabled)&&Array.Exists(b.takes,t=>t!=null&&t.Valid))found.Add(slot);
+                    if(b&&p){
+                        var a=p.GetComponentInChildren<Animator>(true);var native=Resources.Load<LocomotionSet044>(LocomotionSet044.Slot);
+                        if(b.Matches(p,a)&&((b.ProtectedGaitReady&&native&&native.Compatible(a,p))||(a.isHuman&&b.actionsEnabled&&Array.Exists(b.takes,t=>t!=null&&t.Valid))))found.Add(slot);
+                    }
                     continue;
                 }
                 if(slot==LocomotionSet044.Slot){var set=Resources.Load<LocomotionSet044>(slot);var p=Resources.Load<GameObject>("Characters/Clepto");if(set&&p&&set.Compatible(p.GetComponentInChildren<Animator>(true),p))found.Add(slot);continue;}

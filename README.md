@@ -1,6 +1,6 @@
-# Twin Bridge City Unleashed · Motion & Detail 045
+# Twin Bridge City Unleashed · Motion & Detail 045.1
 
-Unity 6000.7.0f1, branch **build-001/foundation**. [Build 045 install, animation and mobile QA](BUILD045_TEST.md). Retains installed 044 assets and native gait. Adds bounded generic foot contact correction, smoother casual acceleration and gait blends, opt-in temporary humanoid sample baking, and limited hedge/grass/surface polish. No imported models or source clips replaced. Unity Play and device QA remain required.
+Unity 6000.7.0f1, branch **build-001/foundation**. [Build 045 install, animation and mobile QA](BUILD045_TEST.md). Retains installed 044 assets and native gait. Adds bounded generic foot contact correction, smoother casual acceleration and gait blends, opt-in protected six-joint leg sample layer over 044 native gait, and limited hedge/grass/surface polish. No imported models or source clips replaced. Unity Play and device QA remain required.
 
 ---
 

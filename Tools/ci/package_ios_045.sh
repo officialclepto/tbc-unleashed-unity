@@ -30,9 +30,9 @@ PY
 )"
 test -f "$APP/Info.plist"
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
-[[ "$VERSION" == "0.45.0" ]] || { echo "::error::Stale iOS app version: $VERSION"; exit 1; }
+[[ "$VERSION" == "0.45.1" ]] || { echo "::error::Stale iOS app version: $VERSION"; exit 1; }
 BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")
-[[ "$BUILD_NUMBER" == "450" ]] || { echo "::error::Unexpected iOS build number: $BUILD_NUMBER"; exit 1; }
+[[ "$BUILD_NUMBER" == "451" ]] || { echo "::error::Unexpected iOS build number: $BUILD_NUMBER"; exit 1; }
 ACTUAL=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
 [[ "$ACTUAL" == "$BUNDLE" ]] || { echo "::error::Unexpected iOS bundle identifier: $ACTUAL"; exit 1; }
 EXEC=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$APP/Info.plist")

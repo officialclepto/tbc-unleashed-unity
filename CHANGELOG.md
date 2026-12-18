@@ -1,3 +1,7 @@
+## 045.1 · Protected gait hotfix
+- Device-owner Play test exposed crossed arms in 045 full-body retargeted idle. Old full-body banks are blocked until explicit leg-only re-approval. Native 044 animation evaluates first; no candidate idle, hip, spine, shoulder, arm or hand rotation is applied. The moving layer blends only six verified leg joints and rejects large mismatches; native 044 remains if no compatible layer. Generic action samples are blocked pending rig-specific calibration.
+- Mobile version 0.45.1 / 451; same 045 output folder/tag; stale 045.0 exports rejected. Existing source models, local animation banks and 045 graphics retained.
+
 ## 045 · Motion & Detail
 - Reversible temporary humanoid mapping and sampling of compatible local gait/action clips into exact-rig quaternion bank; 044 remains the fallback.
 - Smooth casual movement and gait weights, bounded generic foot-contact correction, crouch/landing overlays and optional locally baked action poses. No change to the combat hit windows.

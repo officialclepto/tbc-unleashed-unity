@@ -37,6 +37,7 @@ namespace TBC.Preview
         float cycle,idleTime,move,fast;
         public Locomotion044(Animator a,GameObject source){animator=a;set=Resources.Load<LocomotionSet044>(LocomotionSet044.Slot);Ready=set&&set.Compatible(a,source);}
         public bool Ready{get;}
+        public float Cycle=>cycle;
         AnimationClipPlayable Add(AnimationClip clip,int index){
             var p=AnimationClipPlayable.Create(graph,clip);
             if(set.nativeRig)p.SetApplyFootIK(false);else p.SetApplyFootIK(true);p.SetApplyPlayableIK(false);graph.Connect(p,0,mixer,index);return p;

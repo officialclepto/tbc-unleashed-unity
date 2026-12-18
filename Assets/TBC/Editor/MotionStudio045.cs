@@ -49,7 +49,7 @@ namespace TBC.Preview.Editor
         }
         void OnGUI(){
             scroll=EditorGUILayout.BeginScrollView(scroll);
-            EditorGUILayout.HelpBox("045 retargets humanoid samples onto a temporary copy of Clepto's bone hierarchy, then stores only exact joint rotations. It will refuse ambiguous/invalid rigs. No FBX, GLB, prefab or source clip is edited.",MessageType.Info);
+            EditorGUILayout.HelpBox("045.1 protects the original 044 pose: optional samples can affect six leg joints only while moving. Idle, hips, spine and arms stay native. Existing banks need explicit re-approval; no source asset is edited.",MessageType.Info);
             var actor=Player();var animator=actor?actor.GetComponentInChildren<Animator>(true):null;
             var bank=Bank();bool compatible=bank&&bank.Matches(actor,animator);
             EditorGUILayout.LabelField("Clepto source",animator?animator.name:"Missing Animator");
@@ -58,13 +58,12 @@ namespace TBC.Preview.Editor
                 idle=(AnimationClip)EditorGUILayout.ObjectField("Idle",idle,typeof(AnimationClip),false);
                 walk=(AnimationClip)EditorGUILayout.ObjectField("Walk forward",walk,typeof(AnimationClip),false);
                 run=(AnimationClip)EditorGUILayout.ObjectField("Run forward",run,typeof(AnimationClip),false);
-                walkStride=EditorGUILayout.Slider("Walk cycle meters",walkStride,.8f,3f);
-                runStride=EditorGUILayout.Slider("Run cycle meters",runStride,1.4f,4f);
+                EditorGUILayout.HelpBox("Stride length and phase follow the enabled 044 native gait. Adjust cycles in 044 Locomotion Lab.",MessageType.None);
                 tryTPose=EditorGUILayout.ToggleLeft("Try temporary T-pose alignment if needed",tryTPose);
                 if(GUILayout.Button("Check temporary humanoid mapping"))Run(()=>{using(var rig=new TemporaryRig(animator,tryTPose))status="Valid temporary human avatar. Mapped "+rig.Joints.Length+" joints. Original avatar unchanged.";});
                 using(new EditorGUI.DisabledScope(!ClipOK(idle)||!ClipOK(walk)||!ClipOK(run)||idle==walk||walk==run||idle==run)){
                     if(GUILayout.Button("Bake gait candidate (does not enable)"))Run(()=>{
-                        if(!EditorUtility.DisplayDialog("Bake three new gait samples?","Use forward, looping, in-place humanoid clips only. This replaces only the 045 gait candidate. 044 remains available.","Bake","Cancel"))return;
+                        if(!EditorUtility.DisplayDialog("Bake three new gait samples?","Use forward, looping, in-place humanoid clips only. This replaces only the 045 gait candidate. Only leg rotations may be blended into 044 movement.","Bake","Cancel"))return;
                         MotionBank045.Take[] takes;
                         using(var rig=new TemporaryRig(animator,tryTPose))takes=new[]{rig.Bake("Idle",idle),rig.Bake("Walk",walk),rig.Bake("Run",run)};
                         Store(actor,animator,takes,true);
@@ -74,8 +73,8 @@ namespace TBC.Preview.Editor
                 EditorGUILayout.LabelField("Optional action motion",EditorStyles.boldLabel);
                 actionIndex=EditorGUILayout.Popup("Game action",actionIndex,Actions);
                 action=(AnimationClip)EditorGUILayout.ObjectField("Humanoid source clip",action,typeof(AnimationClip),false);
-                EditorGUILayout.HelpBox("Choose a single clean action with contact near 40% of the clip. The game still controls damage, movement and timing. Action clips are experimental; no change to hit logic.",MessageType.None);
-                using(new EditorGUI.DisabledScope(!ClipOK(action))){
+                EditorGUILayout.HelpBox("Full-body action samples are blocked on generic rigs after the 045 arm-pose issue; original combat animations remain active. Humanoid rigs may opt in after visual testing.",MessageType.None);
+                using(new EditorGUI.DisabledScope(!animator||!animator.isHuman||!ClipOK(action))){
                     if(GUILayout.Button("Bake selected action candidate"))Run(()=>{
                         if(!EditorUtility.DisplayDialog("Bake action?","Only the selected 045 action sample will be replaced. It stays disabled until activated.","Bake","Cancel"))return;
                         MotionBank045.Take take;
@@ -96,11 +95,16 @@ namespace TBC.Preview.Editor
                 }
                 if(compatible){
                     EditorGUILayout.LabelField("Baked slots",string.Join(", ",bank.takes.Where(t=>t!=null&&t.Valid).Select(t=>t.key)),EditorStyles.wordWrappedLabel);
-                    bool gaitReady=new[]{"Idle","Walk","Run"}.All(k=>bank.takes.Any(t=>t!=null&&t.Valid&&t.key==k));
-                    bool actionsReady=bank.takes.Any(t=>t!=null&&t.Valid&&Actions.Contains(t.key));
-                    using(new EditorGUI.DisabledScope(!gaitReady)){
-                        if(GUILayout.Button(bank.gaitEnabled?"Disable 045 gait — return to 044":"Enable 045 gait for next Play")){
-                            bank.gaitEnabled=!bank.gaitEnabled;Save(bank);status=bank.gaitEnabled?"045 gait enabled. Test walking, turning and sprinting; disable if visually wrong.":"044 gait restored for next Play.";
+                    var native=Resources.Load<LocomotionSet044>(LocomotionSet044.Slot);
+                    bool nativeReady=native&&native.Compatible(animator,actor);
+                    bool gaitReady=new[]{"Walk","Run"}.All(k=>bank.takes.Any(t=>t!=null&&t.key==k&&MotionBank045.SafeLegIndices(t)!=null));
+                    bool gaitActive=bank.gaitEnabled&&bank.gaitSafetyRevision==MotionBank045.ProtectedGaitRevision;
+                    bool actionsReady=animator&&animator.isHuman&&bank.takes.Any(t=>t!=null&&t.Valid&&Actions.Contains(t.key));
+                    if(!nativeReady)EditorGUILayout.HelpBox("Enable the working native clips in 044 Locomotion Lab before enabling the protected 045 leg layer.",MessageType.Warning);
+                    if(bank.gaitEnabled&&!gaitActive)EditorGUILayout.HelpBox("The old full-body gait is blocked. Re-enable to approve leg-only mode; no rebake is needed.",MessageType.Info);
+                    using(new EditorGUI.DisabledScope(!gaitActive&&(!gaitReady||!nativeReady))){
+                        if(GUILayout.Button(gaitActive?"Disable 045 gait — return to 044":"Enable protected 045 leg gait")){
+                            bank.gaitEnabled=!gaitActive;bank.gaitSafetyRevision=MotionBank045.ProtectedGaitRevision;Save(bank);status=bank.gaitEnabled?"Protected 045 leg layer enabled. Arms, hips and idle remain 044. Large mismatches use 044 unchanged.":"044 gait restored for next Play.";
                         }
                     }
                     using(new EditorGUI.DisabledScope(!actionsReady)){
@@ -125,7 +129,7 @@ namespace TBC.Preview.Editor
             var keys=new HashSet<string>(additions.Select(t=>t.key));
             var merged=bank.takes.Where(t=>t!=null&&!keys.Contains(t.key)).Concat(additions).ToArray();
             bank.takes=merged;
-            if(gait){bank.gaitEnabled=false;bank.walkStride=walkStride;bank.runStride=runStride;}else bank.actionsEnabled=false;
+            if(gait){bank.gaitEnabled=false;bank.gaitSafetyRevision=0;bank.walkStride=walkStride;bank.runStride=runStride;}else bank.actionsEnabled=false;
             Save(bank);status="Candidate baked: "+string.Join(", ",additions.Select(t=>t.key))+". Review in Play after enabling. Source and 044 clips unchanged.";
         }
         sealed class TemporaryRig : IDisposable

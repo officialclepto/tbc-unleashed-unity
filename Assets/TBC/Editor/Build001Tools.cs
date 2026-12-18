@@ -72,15 +72,15 @@ namespace TBC.Preview.Editor
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             Harbor043Importer.ApplyIcon(BuildPipeline.GetBuildTargetGroup(target));
-            PlayerSettings.bundleVersion="0.45.0";
+            PlayerSettings.bundleVersion="0.45.1";
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.SplashScreen.show=false;PlayerSettings.SplashScreen.showUnityLogo=false;
             if(target==BuildTarget.Android){
                 EditorUserBuildSettings.buildAppBundle=false;
-                PlayerSettings.Android.bundleVersionCode=450;
+                PlayerSettings.Android.bundleVersionCode=451;
             }
             if(target==BuildTarget.iOS){
-                PlayerSettings.iOS.buildNumber="450";
+                PlayerSettings.iOS.buildNumber="451";
                 PlayerSettings.iOS.sdkVersion=iOSSdkVersion.DeviceSDK;
             }
             AssetDatabase.SaveAssets();

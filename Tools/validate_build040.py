@@ -29,7 +29,7 @@ print('Three source-ring crossings:',crossings)
 city=read(r+'SurveyCityPreview.cs');bridge=read(r+'RiverBridge040.cs')
 assert all(x in bridge for x in ['OverlapBoxNonAlloc','phase==1','phase==2','phase==3','gateA','vessel','leafA.localRotation'])
 assert 'CrossingUnsafe(focus)' in city
-assert all(x in city for x in ['people.Resist','people.ConsumeOfficerShot','traffic.ShotContact','car.Refuel()','BeginHockey040()','EnterHome040()','contacts.Interact','BeginBaseball()','TickSignalDeployment(dt)'])
+assert all(x in city for x in ['people.Resist','people.ConsumeOfficerShot','traffic.ShotContact','TryRefuel043()','BeginHockey040()','EnterHome040()','contacts.Interact','BeginBaseball()','TickSignalDeployment(dt)'])
 assert all(x in read(r+'Crowd.cs') for x in ('ConsumeArrested','Restrained','escapeGrace','armedIncident'))
 assert 'Mathf.Max(92,damage)' in read(r+'SurveyGear.cs')
 assert 'Shatter(candidate.point)' in read(r+'SurveyGear.cs')

@@ -139,7 +139,7 @@ assert 'case 8:' in controls and 'i!=8' in controls
 # Source-correct block, not a surveyed house footprint.
 assert lyon[1]<scott[1]<poplar_anchor[1]<mansfield[1] and clearance(lots[2])>9 and math.dist(lots[2],poplar_anchor)<=25
 house=read('SurveyPoplarHouse');climate=read('SurveyClimate');visual=read('CityVisuals')
-assert all(x in house for x in ['Gray clapboard two-story house','Cedar gable band','Covered front porch','Detached left garage','DrivewayPark','Front reference hedge'])
+assert all(x in house for x in ['Gray clapboard two-story house','Cedar gable band','Covered front porch','Detached left garage','DrivewayPark','LocalFoliage043.Hedge'])
 assert all(x in climate for x in ['SUNNY','CLOUDY','RAIN','SNOW','Mathf.Repeat','NextTime','SetAtmosphere','SetClimate'])
 assert all(x in visual for x in ['Resources.Load<Shader>("SurveySky")','DynamicGI.UpdateEnvironment','sun.transform.rotation','HorizonColor'])
 river=(root/'Assets/TBC/Resources/SurveyRiver.shader').read_text()

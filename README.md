@@ -176,3 +176,6 @@ Use **TBC Tools > Open Build 024 - Mobile Horizon** on the preview branch. Build
 
 ## Build 041 — Overdrive
 See [BUILD041_TEST.md](BUILD041_TEST.md) for the new menu, art pack, deployment, gym, racing and mobile test instructions.
+
+## Build 042 — Airbridge
+The current preview adds a targeted cage-fighter helper fix, original lightweight parachute, Royal descent/landing refinements, local animation workbench and geometry-aware iOS export guard. See [BUILD042_TEST.md](BUILD042_TEST.md) first. Keep your existing project, imported assets and stash; the original shared scene remains unchanged. Native preview version 0.42.0 / build 420, new Build042 export path. No actual device build is claimed.

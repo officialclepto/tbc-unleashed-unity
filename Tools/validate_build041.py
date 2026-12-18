@@ -54,7 +54,7 @@ assert 'Quaternion.FromToRotation' in read('BodyMotion040.cs') and 'motion041.Dr
 assert 'bot.skin.LatePose();if(bot.hp<=0||!bot.motor.enabled' in read('LastSignal.cs')
 editor=(root/'Assets/TBC/Editor/Build001Tools.cs').read_text()
 package=(root/'Tools/ci/package_ios_041.sh').read_text()
-assert 'bundleVersion="0.41.1"' in editor and '== "0.41.1"' in package
+assert any(v in editor for v in ('bundleVersion="0.41.1"','bundleVersion="0.42.0"')) and '== "0.41.1"' in package
 sys.path.insert(0,str(root/'Tools/ci'))
 from validate_ios_handoff_041 import validate_extract
 with tempfile.TemporaryDirectory() as tmp:

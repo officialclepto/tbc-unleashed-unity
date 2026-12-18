@@ -156,7 +156,7 @@ namespace TBC.Preview
                     bool outside=ZoneDistance>signal.Radius;
                     title=$"TBC ROYAL    /    {signal.Alive} ALIVE";
                     goal=outside?$"MOVE IN    /    {ZoneDistance-signal.Radius:0} m TO SAFETY":$"{(signal.Closing?"CLOSING":"NEXT RING")}   {signal.Seconds:0} s     /     RADIUS  {signal.Radius:0} m";
-                    if(Dropping)goal=dropPhase==DropPhase.Aircraft?"JUMP / USE TO EXIT AIRCRAFT":$"{player.position.y:0} m  •  {(dropPhase==DropPhase.Freefall?"JUMP TO OPEN CHUTE":"STEER TO DRY LAND")}";else goal+="  /  ARMOR "+signalArmor.ToString("0");
+                    if(Dropping)goal=dropPhase==DropPhase.Aircraft?"JUMP / USE TO EXIT AIRCRAFT":$"{dropClearance042:0} m AGL  •  {(dropPhase==DropPhase.Freefall?"JUMP TO OPEN CHUTE":"STEER • PULL BACK TO FLARE")}";else goal+="  /  ARMOR "+signalArmor.ToString("0");
                     Meter(new Rect(mid-146,105,292,3),signal.Radius/LastSignalRules.InitialRadius,outside?red:mint);
                     if(Time.time<signalNoticeUntil)Center(new Rect(mid-174,113,348,26),signalNotice,12,white);
                     if(!Dropping&&(Time.time<warningUntil||outside)){

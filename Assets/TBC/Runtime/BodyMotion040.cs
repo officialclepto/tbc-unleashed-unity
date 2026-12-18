@@ -51,6 +51,12 @@ namespace TBC.Preview {
             Bend(leftShin,frame.right,free?34+steer*10:34);Bend(rightShin,frame.right,free?34-steer*10:34);
             Bend(spine,frame.right,free?-9:4);Bend(head,frame.right,free?-24:-5);
         }
+        public void Landing042(float w){
+            Bend(leftThigh,root.right,-27*w);Bend(rightThigh,root.right,-27*w);
+            Bend(leftShin,root.right,54*w);Bend(rightShin,root.right,54*w);
+            Bend(leftArm,root.forward,-24*w);Bend(rightArm,root.forward,24*w);
+            Bend(spine,root.right,14*w);
+        }
         public void Apply(float down,float hurt,float kick,float restraint,bool officer){
             if(down>0){
                 float settle=Mathf.SmoothStep(0,1,down);

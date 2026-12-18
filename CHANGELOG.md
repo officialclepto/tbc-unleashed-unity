@@ -147,3 +147,10 @@
 - High Chase, Close Chase and Hood driving cameras; defaults to High Chase for free roam and BABY DRIVER.
 - Royal freefall and canopy poses for player/rivals, optional existing landing clip, and fallback rig overlays.
 - Correct iOS version gate and reject stale 041 handoffs. Still requires actual Unity and iPhone tests.
+
+## 042 · Airbridge
+- Hide only the verified static Icosphere helper from the six imported gym fighters, both on existing runtime instances and future importer output.
+- One original lightweight ram-air canopy mesh per airborne actor, inflation, suspension lines, flare and terrain-relative altitude; wider air camera, landing cushion, rival descent/grace timing.
+- Explicit local humanoid clip binding and resource audit; use optional Freefall/Glide clips or retained fallback. Cache optional clip lookups per actor.
+- Export guard for missing core geometry; isolated 042.0 handoff, version 0.42.0/build 420. No changes to package manifests, scene assets, prior export paths or original model files.
+- Source checks and FBX inspection only; Unity and device QA pending.

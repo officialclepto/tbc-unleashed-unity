@@ -28,9 +28,10 @@ namespace TBC.Preview
             air0411=true;airFree0411=free;landing0411=0;
             airTime0411+=dt;airBank0411=Mathf.Lerp(airBank0411,steering.x,1-Mathf.Exp(-dt*5));
             airDive0411=Mathf.Lerp(airDive0411,steering.y,1-Mathf.Exp(-dt*5));
-            airBlend0411=Mathf.Lerp(airBlend0411,free?1:0,1-Mathf.Exp(-dt*7));
+            airBlend0411=Mathf.Lerp(airBlend0411,free?1:0,1-Mathf.Exp(-dt*3.5f));
         }
         public void EndAir0411(bool landed=false){
+            if(air0411&&played041){motion041?.Clear();played041=false;}
             air0411=false;airBlend0411=airBank0411=airDive0411=airTime0411=0;
             bodyMotion?.Restore();visual.localRotation=Quaternion.identity;visual.localPosition=Vector3.zero;
             landing0411=landed?.55f:0;
@@ -72,6 +73,7 @@ namespace TBC.Preview
                 imported=true;
                 var model=Object.Instantiate(prefab,visual);model.transform.localPosition=Vector3.zero;model.transform.localRotation=Quaternion.identity;
                 foreach(var c in model.GetComponentsInChildren<Collider>())c.enabled=false;
+                if(resource.StartsWith("Overdrive041/Fighters/"))FighterMesh042.HideHelpers(model);
                 if(resource=="Characters/Clepto")street=new StreetMotion(prefab,model.transform,Root);
                 animator=model.GetComponentInChildren<Animator>();
                 if(resource=="Characters/Clepto")combat=new CombatMotion(animator);
@@ -198,10 +200,32 @@ namespace TBC.Preview
         public void LatePose(){
             bodyMotion?.Restore();proceduralStrike?.RestoreGrip();
             street?.Restore();
-            if(air0411){if(played041){motion041?.Clear();played041=false;}RenderAir0411();return;}
+            if(air0411){
+                if(animator){
+                    if(motion041==null)motion041=new ActorMotion041(animator);
+                    if(motion041.Draw(airFree0411?"Freefall":"Glide",motionDt041,true)){
+                        visual.localPosition=Vector3.zero;
+                        visual.localRotation=Quaternion.Euler(0,0,-airBank0411*12);
+                        played041=true;return;
+                    }
+                }
+                if(played041){motion041?.Clear();played041=false;}RenderAir0411();return;
+            }
             if(landing0411>0&&animator&&!(combat!=null&&combat.Active)){
                 if(motion041==null)motion041=new ActorMotion041(animator);
                 if(motion041.Draw("Land",motionDt041,false,1-landing0411/.55f)){played041=true;return;}
+            }
+            if(landing0411>0){
+                if(played041){motion041?.Clear();played041=false;}
+                float cushion=Mathf.Sin(Mathf.Clamp01(landing0411/.55f)*Mathf.PI);
+                visual.localPosition=Vector3.down*(.18f*cushion);
+                visual.localRotation=Quaternion.Euler(12*cushion,0,0);
+                if(imported)bodyMotion?.Landing042(cushion);
+                else if(torso){
+                    leftLeg.localRotation=rightLeg.localRotation=Quaternion.Euler(-25*cushion,0,0);
+                    leftKnee.localRotation=rightKnee.localRotation=Quaternion.Euler(50*cushion,0,0);
+                }
+                return;
             }
             if((gymMotion041||knocked041||motionMove>=0&&restrain<=0&&!(combat!=null&&combat.Active))&&animator&&!string.IsNullOrEmpty(motionKey041)){
                 if(motion041==null)motion041=new ActorMotion041(animator);

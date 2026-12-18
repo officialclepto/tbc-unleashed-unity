@@ -199,6 +199,7 @@ namespace TBC.Preview
             if(r.hp<=0){r.skin.Pose(0,dt,knocked:true);return;}
             var pos=r.root.position;float distance=Flat(pos-signalCore).magnitude;
             HurtRival(r,signal.Exposure(distance,dt),false);if(r.hp<=0||signalDone)return;
+            if(dropClock<landedAt042+1.5f){r.skin.Pose(0,dt);return;}
             if(!r.armed&&LootRival(r,dt))return;
             var eye=pos+Vector3.up*1.32f;
             r.cooldown-=dt;r.sight-=dt;r.stagger-=dt;

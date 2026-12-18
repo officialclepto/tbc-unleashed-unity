@@ -96,19 +96,14 @@ namespace TBC.Preview
             var light=new GameObject("Port Huron sun");light.transform.SetParent(transform,false);sun=light.AddComponent<Light>();sun.type=LightType.Directional;RenderSettings.sun=sun;RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;
             visuals=new CityVisuals(sun,cam,true,true);weather=new CityWeather(stage);climate=new SurveyClimate(visuals,weather,art,waterfront);audio=new CityAudio(transform,car.Root);
             people=new Crowd(stage,roads,progress);contacts=new CityContacts040(stage,roads,locations);meadow=new NearFieldGrass(transform,roads);
-            canopy=stage.Group("Parachute visual",Vector3.up*2.85f,player);stage.Part("Canopy",PrimitiveType.Sphere,new Vector3(0,.45f,0),new Vector3(3.7f,.78f,2.2f),new Color(.94f,.52f,.14f),false,canopy);
-            foreach(float x in new[]{-1.25f,1.25f})foreach(float z in new[]{-.55f,.55f}){
-                var a=new Vector3(x,.28f,z);var b=new Vector3(x*.2f,-1.7f,z*.2f);
-                var rope=stage.Box("Parachute line",(a+b)*.5f,new Vector3(.025f,.025f,Vector3.Distance(a,b)),new Color(.12f,.13f,.15f),false,canopy);rope.transform.localRotation=Quaternion.LookRotation(a-b);
-            }
-            canopy.gameObject.SetActive(false);
+            canopy=RamAirCanopy042.Build(stage,player,new Color(.95f,.48f,.09f),new Color(.13f,.23f,.29f));
             beacon=stage.Group("Destination beacon",Vector3.zero);stage.Part("Destination light",PrimitiveType.Cylinder,Vector3.up*2.7f,new Vector3(.16f,2.7f,.16f),new Color(1,.67f,.12f),false,beacon);
             stage.Part("Destination ring",PrimitiveType.Cylinder,Vector3.up*.075f,new Vector3(3.5f,.025f,3.5f),new Color(1,.67f,.12f),false,beacon);beacon.gameObject.SetActive(false);
             routeArrow=stage.Group("Street route checkpoint",Vector3.zero);stage.Part("Route guide",PrimitiveType.Sphere,Vector3.up*1.6f,Vector3.one*.65f,new Color(.16f,.86f,.81f),false,routeArrow);routeArrow.gameObject.SetActive(false);
             showTouch=Application.isMobilePlatform;lastSafe=spawn;world.Tick(spawn,false,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             cam.transform.position=player.position-player.forward*5+Vector3.up*2;
             cam.transform.LookAt(player.position+Vector3.up*1.22f);splashStart041=Time.unscaledTime;SyncPause(true);
-            Debug.Log("TBC Build 041 Overdrive | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
+            Debug.Log("TBC Build 042 Airbridge | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
         }
         Vector3 FindOpen(Vector3 p,float clearance){
             for(int radius=9;radius<120;radius+=5)for(int a=0;a<20;a++){
@@ -488,7 +483,7 @@ namespace TBC.Preview
             float bank=mode==Mode.Car?Mathf.Clamp(-Vector3.Dot(car.Body.linearVelocity,car.Root.right)*.38f,-3.5f,3.5f):0;
             var rotation=Quaternion.Euler(pitch-(ArmedOutside?gear.Lift:0),angle+gear.SideKick,bank);var dir=rotation*Vector3.forward;
             var target=Focus+Vector3.up*(mode==Mode.Car?.9f:mode==Mode.Flight?1.8f:crouched?1.04f:1.48f);
-            float distance=mode==Mode.Car?6.8f+Mathf.Min(2,car.Speed*.05f):mode==Mode.Flight?13f:mode==Mode.Parachute?7.5f:4.8f;
+            float distance=mode==Mode.Car?6.8f+Mathf.Min(2,car.Speed*.05f):mode==Mode.Flight?13f:mode==Mode.Parachute?9.5f:4.8f;
             if(mode==Mode.Foot&&people.Target&&!first){
                 var opponent=people.Target.position+Vector3.up*1.35f;
                 target=Vector3.Lerp(target,opponent,.24f);distance=5.4f;
@@ -503,7 +498,7 @@ namespace TBC.Preview
             }
             if(snap)lookVelocity=Vector3.zero;
             cam.transform.position=snap?desired:Vector3.SmoothDamp(cam.transform.position,desired,ref lookVelocity,ArmedOutside?.038f:.095f);cam.transform.rotation=rotation*Quaternion.Euler(Mathf.Sin(Time.unscaledTime*29)*impactShake*1.8f,0,Mathf.Cos(Time.unscaledTime*24)*impactShake*1.25f);
-            cam.fieldOfView=Mathf.Lerp(cam.fieldOfView,mode==Mode.Car?62+Mathf.Clamp(car.Speed*.52f,0,13):mode==Mode.Flight?72:gear.FieldOfView,Time.deltaTime*20);
+            cam.fieldOfView=Mathf.Lerp(cam.fieldOfView,mode==Mode.Car?62+Mathf.Clamp(car.Speed*.52f,0,13):mode==Mode.Flight?72:mode==Mode.Parachute?(Dropping&&dropPhase==DropPhase.Freefall?78:70):gear.FieldOfView,Time.deltaTime*20);
             if(mode==Mode.Foot||mode==Mode.Parachute)foreach(var r in playerRenderers)r.enabled=!eyes||mode==Mode.Parachute;
             gear.Show(ArmedOutside,eyes);
             // The pose, hand socket and camera now all describe the same rendered frame.

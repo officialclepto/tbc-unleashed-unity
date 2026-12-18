@@ -87,6 +87,7 @@ namespace TBC.Preview.Editor {
                 float scale=1.78f/bounds.size.y;inst.transform.localScale*=scale;
                 inst.transform.localPosition=new Vector3(-bounds.center.x*scale,-bounds.min.y*scale,-bounds.center.z*scale);
                 foreach(var c in inst.GetComponentsInChildren<Collider>(true))c.enabled=false;
+                FighterMesh042.HideHelpers(inst);
                 PrefabUtility.SaveAsPrefabAsset(root,Dest+"/Fighters/"+key+".prefab");
             }finally{UnityEngine.Object.DestroyImmediate(root);}
         }

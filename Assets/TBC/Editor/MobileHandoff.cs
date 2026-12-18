@@ -12,16 +12,25 @@ namespace TBC.Preview.Editor
     // This never uploads files, asks for a password or exposes the imported GLBs to Git.
     public static class MobileHandoff
     {
-        public const string BuildId="041",Revision="041.1",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
-        public const string IOSPath="Builds/Build041/iOS",AndroidPath="Builds/Build041/Build041.apk";
-        const string ZipPath="Builds/Build041/Build041-iOS-Xcode.zip";
-        const string ChecksumPath="Builds/Build041/Build041-iOS-Xcode.sha256";
+        public const string BuildId="042",Revision="042.0",BundleId="com.christopherhoffmanfilms.unleashed.unitypreview";
+        public const string IOSPath="Builds/Build042/iOS",AndroidPath="Builds/Build042/Build042.apk";
+        const string ZipPath="Builds/Build042/Build042-iOS-Xcode.zip";
+        const string ChecksumPath="Builds/Build042/Build042-iOS-Xcode.sha256";
         const string Marker="tbc-handoff.json";
-        static readonly string[] Slots={"Characters/Clepto","Vehicles/Coupe","Characters/Civilian1","Characters/Civilian2","Characters/Civilian3","Characters/Officer","Vehicles/Traffic1","Vehicles/Traffic2","Vehicles/Traffic3","Vehicles/Helicopter","Combat035/Prefabs/Slot1","Combat035/Prefabs/Slot2","Combat035/Prefabs/Slot3","Combat035/Prefabs/Slot5","Combat035/Prefabs/Slot6","Combat035/Prefabs/Slot7","Atmosphere036/Tree036","Cast040/TP","Cast040/BigBudBilly","Cast040/MrNobodyPerfect","Overdrive041/Fighters/YoungWarrior","Overdrive041/Fighters/Warrior","Overdrive041/Fighters/Contender","Overdrive041/Fighters/Stoic","Overdrive041/Fighters/ReadyFighter","Overdrive041/Fighters/GlovedTitan","Overdrive041/Brand/Studio","Overdrive041/Brand/Menu","Overdrive041/Brand/Logo","Overdrive041/UI/attack","Overdrive041/Motion/Idle","Overdrive041/Motion/Jab","Overdrive041/Motion/Kick","Overdrive041/Motion/Death"};
+        static readonly string[] Slots={"Characters/Clepto","Vehicles/Coupe","Characters/Civilian1","Characters/Civilian2","Characters/Civilian3","Characters/Officer","Vehicles/Traffic1","Vehicles/Traffic2","Vehicles/Traffic3","Vehicles/Helicopter","Combat035/Prefabs/Slot1","Combat035/Prefabs/Slot2","Combat035/Prefabs/Slot3","Combat035/Prefabs/Slot5","Combat035/Prefabs/Slot6","Combat035/Prefabs/Slot7","Atmosphere036/Tree036","Cast040/TP","Cast040/BigBudBilly","Cast040/MrNobodyPerfect","Overdrive041/Fighters/YoungWarrior","Overdrive041/Fighters/Warrior","Overdrive041/Fighters/Contender","Overdrive041/Fighters/Stoic","Overdrive041/Fighters/ReadyFighter","Overdrive041/Fighters/GlovedTitan","Overdrive041/Brand/Studio","Overdrive041/Brand/Menu","Overdrive041/Brand/Logo","Overdrive041/UI/attack","Overdrive041/Motion/Idle","Overdrive041/Motion/Jab","Overdrive041/Motion/Kick","Overdrive041/Motion/Death","Overdrive041/Motion/Freefall","Overdrive041/Motion/Glide","Overdrive041/Motion/Land"};
         [Serializable] sealed class Manifest
         {
             public string build,revision,platform,unityVersion,bundleId,createdUtc;
             public string[] installedSlots;
+        }
+        public static bool HasGeometry(GameObject model){
+            if(!model)return false;
+            foreach(var r in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if(r.sharedMesh&&r.sharedMesh.vertexCount>0)return true;
+            foreach(var r in model.GetComponentsInChildren<MeshRenderer>(true)){
+                var f=r.GetComponent<MeshFilter>();if(f&&f.sharedMesh&&f.sharedMesh.vertexCount>0)return true;
+            }
+            return false;
         }
         static string[] Installed(){
             var found=new List<string>();
@@ -29,14 +38,19 @@ namespace TBC.Preview.Editor
                 if(slot.StartsWith("Overdrive041/Brand/")||slot.StartsWith("Overdrive041/UI/")){if(Resources.Load<Texture2D>(slot))found.Add(slot);continue;}
                 if(slot.StartsWith("Overdrive041/Motion/")){if(Resources.Load<AnimationClip>(slot))found.Add(slot);continue;}
                 var model=Resources.Load<GameObject>(slot);
-                if(model&&(!slot.StartsWith("Combat035/")||model.transform.Find("Calibrated036")))found.Add(slot);
+                if(HasGeometry(model)&&(!slot.StartsWith("Combat035/")||model.transform.Find("Calibrated036")))found.Add(slot);
             }
             return found.ToArray();
         }
         public static bool Preflight(){
             var installed=Installed();var missing=new List<string>();
             foreach(string slot in Slots)if(Array.IndexOf(installed,slot)<0)missing.Add(slot);
-            Debug.Log("Build 041 asset preflight: "+installed.Length+"/"+Slots.Length+" local model / art / motion slots included. Missing: "+string.Join(", ",missing));
+            Debug.Log("Build 042 asset preflight: "+installed.Length+"/"+Slots.Length+" local model / art / motion slots included. Missing: "+string.Join(", ",missing));
+            // Fail closed for the two essential original assets recovered after the glTF import issue.
+            if(!HasGeometry(Resources.Load<GameObject>("Characters/Clepto"))||!HasGeometry(Resources.Load<GameObject>("Vehicles/Coupe"))){
+                const string problem="Clepto or Coupe has no imported mesh. Check TBC Tools asset audit and restore the glTFast/legacy model import before exporting.";
+                Debug.LogError(problem);if(!Application.isBatchMode)EditorUtility.DisplayDialog("Core geometry missing",problem,"OK");return false;
+            }
             if(missing.Count==0||Application.isBatchMode)return true;
             return EditorUtility.DisplayDialog("Local model slots", "These art or model slots are absent and use fallbacks:\n"+string.Join("\n",missing)+"\n\nBuild with the current local project?", "Build anyway", "Cancel");
         }
@@ -56,10 +70,10 @@ namespace TBC.Preview.Editor
             string tmp=ZipPath+".tmp";
             try{
                 if(!File.Exists(Path.Combine(IOSPath,Marker))||!File.Exists(Path.Combine(IOSPath,"Unity-iPhone.xcodeproj/project.pbxproj")))
-                    throw new IOException("First export iOS using the Build 041 menu.");
+                    throw new IOException("First export iOS using the Build 042 menu.");
                 var marker=JsonUtility.FromJson<Manifest>(File.ReadAllText(Path.Combine(IOSPath,Marker)));
                 if(marker==null||marker.build!=BuildId||marker.revision!=Revision||marker.platform!="iOS"||marker.bundleId!=BundleId)
-                    throw new IOException("Wrong or stale export. Export Build 041 again.");
+                    throw new IOException("Wrong or stale export. Export Build 042 again.");
                 if(File.Exists(ZipPath)||File.Exists(ChecksumPath)){
                     if(!EditorUtility.DisplayDialog("Replace handoff archive?","The current ZIP/checksum are local build outputs. Replace them with this export?","Replace","Cancel"))return;
                 }
@@ -85,7 +99,7 @@ namespace TBC.Preview.Editor
                 File.Move(tmp,ZipPath);File.WriteAllText(ChecksumPath,hash+"\n");
                 Debug.Log("Prepared iOS handoff: "+Path.GetFullPath(ZipPath)+" and checksum. No upload performed.");
                 EditorUtility.RevealInFinder(Path.GetFullPath(ZipPath));
-                EditorUtility.DisplayDialog("Handoff prepared","Build041 ZIP and SHA256 are ready locally. Use the Build 041 Mac workflow and draft tag unity-build041-handoff. Do not publish the handoff.","OK");
+                EditorUtility.DisplayDialog("Handoff prepared","Build042 ZIP and SHA256 are ready locally. Use the Build 042 Mac workflow and draft tag unity-build042-handoff. Do not publish the handoff.","OK");
             }catch(Exception ex){Debug.LogError("iOS handoff failed: "+ex.Message);if(File.Exists(tmp))File.Delete(tmp);}
             finally{EditorUtility.ClearProgressBar();}
         }

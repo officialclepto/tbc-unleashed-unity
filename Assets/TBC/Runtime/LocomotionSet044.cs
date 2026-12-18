@@ -64,5 +64,14 @@ namespace TBC.Preview
             graph.Evaluate(0);return true;
         }
         public void Stop(){if(graph.IsValid())graph.Destroy();move=fast=cycle=idleTime=0;}
+        // Build 046 opt-in only: when the gait restarts after a jump, crouch or strike,
+        // begin at the blend matching current speed instead of ramping up from idle.
+        // Does nothing while the graph is running; 045.1 never calls it.
+        public void Seed(float speed){
+            if(!Ready||graph.IsValid()||!PerformanceMath046.Finite(speed))return;
+            speed=Mathf.Clamp(speed,0,6.2f);
+            move=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.08f,1.5f,speed));
+            fast=Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.85f,5.8f,speed));
+        }
     }
 }

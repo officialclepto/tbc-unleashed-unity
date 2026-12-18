@@ -12,7 +12,7 @@ namespace TBC.Preview
         readonly CombatMotion combat;
         public void CombatState(float dt,bool armed,int slot,Vector2 input,float speed,bool sprint,bool crouch,bool air)=>combat?.Tick(dt,armed,slot,input,speed,sprint,crouch,air);
         public void CombatShot(int slot)=>combat?.Shot(slot);
-        public void ReleaseCombat(){foot045?.Reset();motion045?.Reset();locomotion044?.Stop();combat?.Dispose();motion041?.Clear();played041=false;}
+        public void ReleaseCombat(){perf046?.Reset();foot045?.Reset();motion045?.Reset();locomotion044?.Stop();combat?.Dispose();motion041?.Clear();played041=false;}
         Transform weaponHand;
         public Vector3 WeaponHandPosition=>weaponHand?weaponHand.position:Root.TransformPoint(new Vector3(.27f,1.06f,.31f));
         readonly Animation legacy;
@@ -23,6 +23,9 @@ namespace TBC.Preview
         readonly Locomotion044 locomotion044;
         readonly FootPlant045 foot045;
         readonly MotionPlayer045 motion045;
+        // Build 046: opt-in transition blending, body lean and motion metrics (player only).
+        readonly PlayerPerformance046 perf046;
+        public string Performance046Status=>perf046!=null?PlayerPerformance046.Status:"046 off";
         int stanceFrame045=-2;bool grounded045,free045;
         float airAge045,landingAge045,low045;
         public void Stance045(bool free,bool grounded,bool crouched,float dt){
@@ -95,7 +98,7 @@ namespace TBC.Preview
                 if(resource.StartsWith("Overdrive041/Fighters/"))FighterMesh042.HideHelpers(model);
                 if(resource=="Characters/Clepto")street=new StreetMotion(prefab,model.transform,Root);
                 animator=model.GetComponentInChildren<Animator>();
-                if(resource=="Characters/Clepto"){combat=new CombatMotion(animator);locomotion044=new Locomotion044(animator,prefab);motion045=new MotionPlayer045(animator,prefab);foot045=new FootPlant045(animator,Root);}
+                if(resource=="Characters/Clepto"){combat=new CombatMotion(animator);locomotion044=new Locomotion044(animator,prefab);motion045=new MotionPlayer045(animator,prefab);foot045=new FootPlant045(animator,Root);perf046=PlayerPerformance046.Create(animator,Root,visual);}
                 if(animator&&animator.isHuman&&animator.avatar&&animator.avatar.isValid)weaponHand=animator.GetBoneTransform(HumanBodyBones.RightHand);
                 if(!weaponHand)foreach(var bone in model.GetComponentsInChildren<Transform>(true)){string n=bone.name.ToLowerInvariant().Replace("_","").Replace(" ","");if(n.EndsWith("righthand")||n.EndsWith("handr")){weaponHand=bone;break;}}
                 if(animator&&animator.runtimeAnimatorController){
@@ -217,20 +220,29 @@ namespace TBC.Preview
             if(combat==null||!combat.Active)proceduralStrike?.FitGrip(view,slot,reload,raise,kick);
         }
         public void LatePose(){
+            // 046 runs around the unchanged 045.1 pose pipeline: undo its own blend first,
+            // then crossfade/measure after every system has written the final pose.
+            perf046?.Begin(walkSpeed044,motionDt041);
+            var source=LatePoseSource();
+            perf046?.End(source,motionMove>=0&&!knocked041,knocked041,motionDt041);
+        }
+        MotionSource046 LatePoseSource(){
             foot045?.Restore();motion045?.Restore();
             bodyMotion?.Restore();proceduralStrike?.RestoreGrip();
             street?.Restore();
             bool customWalk=(locomotion044!=null&&locomotion044.Ready)&&walkFrame044==Time.frameCount&&!air0411&&!gymMotion041&&!knocked041&&landing0411<=0&&landingAge045<=0&&low045<=.01f&&motionMove<0&&restrain<=0&&poseHurt<.1f&&downBlend<.05f&&!(combat!=null&&combat.Active);
             if(customWalk){
                 if(played041){motion041?.Clear();played041=false;}
+                // 046 (opt-in): resume at the speed-matched blend, not from idle, after an interruption.
+                if(perf046!=null&&perf046.SeedGait)locomotion044.Seed(walkSpeed044);
                 bool drawn=locomotion044.Draw(walkSpeed044,motionDt041);
                 if(drawn){
                     // Never substitute 045 for the reliable native gait. The protected
                     // optional leg overlay is evaluated AFTER 044; the arms stay native.
                     if(motion045!=null&&motion045.ReadyGait)motion045.Gait(walkSpeed044,motionDt041,locomotion044.Cycle);
-                    visual.localPosition=Vector3.zero;visual.localRotation=Quaternion.identity;
+                    visual.localPosition=Vector3.zero;visual.localRotation=perf046!=null?perf046.GaitLean:Quaternion.identity;
                     if(motion045==null||motion045.FootAssist)foot045?.Apply(walkSpeed044,motionDt041);
-                    return;
+                    return MotionSource046.NativeGait;
                 }
             }
             foot045?.Reset();motion045?.Reset();locomotion044?.Stop();
@@ -240,14 +252,14 @@ namespace TBC.Preview
                     if(motion041.Draw(airFree0411?"Freefall":"Glide",motionDt041,true)){
                         visual.localPosition=Vector3.zero;
                         visual.localRotation=Quaternion.Euler(0,0,-airBank0411*12);
-                        played041=true;return;
+                        played041=true;return MotionSource046.AirClip;
                     }
                 }
-                if(played041){motion041?.Clear();played041=false;}RenderAir0411();return;
+                if(played041){motion041?.Clear();played041=false;}RenderAir0411();return MotionSource046.AirProcedural;
             }
             if(landing0411>0&&animator&&!(combat!=null&&combat.Active)){
                 if(motion041==null)motion041=new ActorMotion041(animator);
-                if(motion041.Draw("Land",motionDt041,false,1-landing0411/.55f)){played041=true;return;}
+                if(motion041.Draw("Land",motionDt041,false,1-landing0411/.55f)){played041=true;return MotionSource046.LandClip;}
             }
             if(landing0411>0){
                 if(played041){motion041?.Clear();played041=false;}
@@ -259,16 +271,16 @@ namespace TBC.Preview
                     leftLeg.localRotation=rightLeg.localRotation=Quaternion.Euler(-25*cushion,0,0);
                     leftKnee.localRotation=rightKnee.localRotation=Quaternion.Euler(50*cushion,0,0);
                 }
-                return;
+                return MotionSource046.LandProcedural;
             }
             if((gymMotion041||knocked041||motionMove>=0&&restrain<=0&&!(combat!=null&&combat.Active))&&animator&&!string.IsNullOrEmpty(motionKey041)&&!(motionMove>=0&&motion045!=null&&motion045.Has(motionKey041))){
                 if(motion041==null)motion041=new ActorMotion041(animator);
                 if(motion041.Draw(motionKey041,motionDt041,motionLoop041,motionProgress041)){
-                    visual.localPosition=Vector3.zero;visual.localRotation=Quaternion.identity;played041=true;return;
+                    visual.localPosition=Vector3.zero;visual.localRotation=Quaternion.identity;played041=true;return MotionSource046.ActionClip;
                 }
             }
             if(played041){motion041?.Clear();played041=false;}
-            if(combat!=null&&combat.Active)return;
+            if(combat!=null&&combat.Active)return MotionSource046.ArmedCombat;
             proceduralWalk?.Apply();proceduralStrike?.Apply();street?.Apply(motionMove,motionPhase);bodyMotion?.Apply(downBlend,poseHurt,poseKick,restrain,restrainOfficer);
             // Optional local action layer only on the matching Clepto rig. Gameplay hit timing remains unchanged.
             if(motionMove>=0&&!knocked041&&restrain<=0){
@@ -286,6 +298,7 @@ namespace TBC.Preview
                     visual.localPosition+=Vector3.down*(low045*.12f);
                 }
             }
+            return MotionSource046.Default;
         }
         void SetFloat(string name,float value){if(floats.TryGetValue(name,out int id))animator.SetFloat(id,value);}
         void SetBool(string name,bool value){if(bools.TryGetValue(name,out int id))animator.SetBool(id,value);}

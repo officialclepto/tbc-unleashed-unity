@@ -13,8 +13,15 @@ assert 'NearVehicle&&!NearDoor' in read(r+'PreviewControls.cs')
 assert 'if(!ReleaseImpound043())return;' in read(r+'SurveyCityPreview.cs')
 assert 'GarageDoor043' in read(r+'SurveyPoplarHouse.cs')
 assert 'Harbor043/Interiors/LivingRoom' in read(r+'CityActivities040.cs')
-assert 'AnimationMixerPlayable' in read(r+'ActorMotion041.cs')
-assert 'walk043' in read(r+'PreviewAvatar.cs')
+# Recovery: new visual replacements and gait changes stay out of gameplay until device QA.
+for f in ('SurveyPoplarHouse.cs','SurveyLocations.cs','SurveyWaterfront.cs'):
+    assert 'HarborLandmark043.Place(' not in read(r+f),f
+assert 'if(!custom)BatchScenery(bridge)' in read(r+'SurveyWaterfront.cs')
+assert 'for(int z=180;z<825;z+=5)' in read(r+'SurveyWaterfront.cs')
+assert 'AnimationMixerPlayable' not in read(r+'ActorMotion041.cs')
+assert 'walk043' not in read(r+'PreviewAvatar.cs')
+assert 'Quarantine 043 generated landmarks' in read(e+'Harbor043Importer.cs')
+assert 'PrefabUtility.SaveAsPrefabAsset(instance,prefabPath)' not in read(e+'Harbor043Importer.cs')
 assert 'Harbor043/Brand/Logo' in read(r+'SurveyFrontEnd.cs')
 assert 'PlayerSettings.SetPlatformIcons' in read(e+'Harbor043Importer.cs')
 assert 'Harbor043Importer.ApplyIcon' in read(e+'Build001Tools.cs')

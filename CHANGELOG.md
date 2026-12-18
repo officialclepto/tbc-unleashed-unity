@@ -1,3 +1,6 @@
+## Build 043 recovery
+- Restored the 042 world visuals, old bridge, original landmark sites and motion playback after failed landmark visual QA; suspend automatic landmark generation. Preserve new branding, services, source art and local packages.
+
 ## 043 · Harborline (source candidate)
 
 - Owner local FBX landmark and PBR importer; 7 mobile-budget landmarks with original local fallbacks. Compressed road anchors checked with QGIS; boardwalk, beach and night festoons.

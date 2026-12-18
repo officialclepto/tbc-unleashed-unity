@@ -3,9 +3,9 @@ namespace TBC.Preview {
     internal static class HarborLandmark043 {
         // Do not introduce raw mesh colliders: local facade art is visual, with a conservative ground-level box.
         public static bool Place(string slot,Transform root,Vector3 size,bool solid=false,bool stretch=false){
-            var prefab=Resources.Load<GameObject>("Harbor043/Landmarks/"+slot);
-            if(!prefab)return false;
-            return Fit(prefab,root,size,solid,stretch);
+            // 043 recovery: original converted models failed live visual QA. Keep them on disk,
+            // not in the city. A later per-model approval must explicitly restore placement.
+            return false;
         }
         public static bool Fit(GameObject prefab,Transform root,Vector3 size,bool solid=false,bool stretch=false){
             if(!prefab)return false;

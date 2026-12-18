@@ -196,9 +196,8 @@ namespace TBC.Preview
                 tile.gameObject.AddComponent<MeshFilter>().sharedMesh=waterMesh;tile.gameObject.AddComponent<MeshRenderer>().sharedMaterial=water;
             }
             var shore=s.Group("Riverwalk and waterfront park",Vector3.zero);
-            for(int z=180;z<970;z+=5){
+            for(int z=180;z<825;z+=5){
                 var a=new Vector3(SurveyRoadNetwork.CoastX(z)-5,0,z);var b=new Vector3(SurveyRoadNetwork.CoastX(z+5)-5,0,z+5);
-                if(net.Clearance((a+b)*.5f)<3.3f)continue;
                 var seg=s.Group("Riverwalk segment",(a+b)*.5f,shore);seg.rotation=Quaternion.LookRotation(b-a);
                 float length=Vector3.Distance(a,b)+.16f;
                 art.Surface("Riverside paved promenade",Vector3.up*.06f,new Vector3(6,.12f,length),Stone,"pavers",false,seg,new Vector2(3,length/2));
@@ -213,17 +212,9 @@ namespace TBC.Preview
                     art.Surface("Warm harbor lantern",new Vector3(-1.95f,3.28f,0),new Vector3(.34f,.25f,.34f),new Color(1,.76f,.40f),"light",false,seg);
                 }
             }
-            // Beach north of the bridge: follow the same coast surface, keep street lanes clear.
-            for(int z=970;z<1130;z+=5){
-                float x=SurveyRoadNetwork.CoastX(z)-8;var p=new Vector3(x,.07f,z);
-                if(net.Clearance(p)<8||net.InWater(p))continue;
-                art.Surface("Lighthouse Beach sand",p,new Vector3(15,.14f,5.2f),new Color(.78f,.70f,.51f),"sand",false,shore,new Vector2(4,2));
-                if(z%30==0)Bench(s,shore,new Vector3(x-5,.15f,z));
-            }
             var bridge=s.Group("Blue Water twin bridges",new Vector3(72,0,742));
             var custom=Resources.Load<GameObject>("Landmarks/BlueWaterBridge");
-            if(!custom){var imported=s.Group("Owner bridge visual",new Vector3(155,0,0),bridge);if(HarborLandmark043.Place("BlueWaterBridge",imported,new Vector3(310,49,27),false,true))custom=imported.gameObject;}
-            else {var model=UnityEngine.Object.Instantiate(custom,bridge,false);foreach(var c in model.GetComponentsInChildren<Collider>(true))c.enabled=false;}
+            if(custom){var model=UnityEngine.Object.Instantiate(custom,bridge,false);foreach(var c in model.GetComponentsInChildren<Collider>(true))c.enabled=false;}
             Crossing(s,art,bridge,net,-6.85f,true);
             Crossing(s,art,bridge,net,6.85f,false);
             // Local turnaround over the river, deliberately no connection to a real border.

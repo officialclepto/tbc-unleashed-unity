@@ -43,8 +43,7 @@ namespace TBC.Preview
         }
         public static GarageDoor043 Build(PreviewStage s,DowntownArt a,Transform lot,GameObject prefab,Vector3 road){
             var house=s.Group("Poplar reference house",new Vector3(2.45f,0,1.4f),lot);
-            if(HarborLandmark043.Place("PoplarHouse",house,new Vector3(8.1f,8.6f,9.5f),true)){}
-            else if(prefab){
+            if(prefab){
                 var model=Object.Instantiate(prefab,house,false);model.transform.localRotation=Quaternion.Euler(0,180,0);
                 foreach(var c in model.GetComponentsInChildren<Collider>(true))c.enabled=false;
                 var col=house.gameObject.AddComponent<BoxCollider>();col.center=new Vector3(0,2.8f,0);col.size=new Vector3(8,5.6f,9.5f);

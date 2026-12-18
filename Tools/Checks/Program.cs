@@ -133,7 +133,31 @@ class PreviewChecks
         Check(noise.GetNoise(14,103)!=noise.GetNoise(20,73),"varied vegetation");
         Console.WriteLine("Last Signal ring, damage, rankings and FastNoise Lite sampling passed.");
     }
-    static void Main(){Syntax();Arsenal();RoadRuntime.Check();Signal();Textures();}
+    // Build 046 motion math: bounded, finite, frame-rate independent.
+    static void PerformanceMath(){
+        Check(PerformanceMath046.TurnLean(90,.3f,7)==0,"no lean while walking slowly");
+        float right=PerformanceMath046.TurnLean(180,5.8f,7),left=PerformanceMath046.TurnLean(-180,5.8f,7);
+        Check(right>0&&Math.Abs(right+left)<1e-5f&&right<=7,"symmetric, clamped turn lean");
+        Check(PerformanceMath046.TurnLean(float.NaN,5,7)==0&&PerformanceMath046.TurnLean(9999,99,7)<=7,"lean rejects bad input");
+        Check(Math.Abs(PerformanceMath046.DeltaAngle(350,10)-20)<1e-4f&&Math.Abs(PerformanceMath046.DeltaAngle(10,350)+20)<1e-4f,"heading wrap");
+        Check(PerformanceMath046.CarryWeight(0,.16f)==1&&PerformanceMath046.CarryWeight(.16f,.16f)==0&&PerformanceMath046.CarryWeight(1,0)==0,"blend ends exactly");
+        float previous=1;
+        for(int i=1;i<=20;i++){float w=PerformanceMath046.CarryWeight(i*.008f,.16f);Check(w<=previous,"blend is monotonic");previous=w;}
+        Check(PerformanceMath046.BlendSeconds(.16f,true,false)<=.05f&&PerformanceMath046.BlendSeconds(.16f,false,false)==.16f,"strikes keep their snap");
+        Check(PerformanceMath046.PitchTarget(-30,4.5f,0)>=-4.5f&&PerformanceMath046.PitchTarget(30,4.5f,1)<=4.5f,"pitch clamp");
+        foreach(int fps in new[]{30,60,120}){
+            float x=0,v=0,peak=0;
+            for(int f=0;f<fps*3;f++){PerformanceMath046.Spring(ref x,ref v,4,2.2f,.73f,1f/fps);peak=Math.Max(peak,x);}
+            Check(Math.Abs(x-4)<.05f&&peak<4*1.25f,"spring settles at "+fps+" FPS");
+            float d=0;for(int f=0;f<fps;f++)d=PerformanceMath046.Damp(d,1,10,1f/fps);
+            Check(Math.Abs(d-1)<1e-3f,"damp converges at "+fps+" FPS");
+        }
+        float sx=0,sv=0;PerformanceMath046.Spring(ref sx,ref sv,4,12,.2f,.1f);
+        Check(PerformanceMath046.Finite(sx)&&Math.Abs(sx)<20,"slow frame stays stable");
+        Check(!PerformanceMath046.IsPop(10,1f/60)&&PerformanceMath046.IsPop(60,1f/60)&&!PerformanceMath046.IsPop(float.NaN,1f/60),"pop detector");
+        Console.WriteLine("Build 046 performance math: lean, blend, settle spring and pop detector checks passed.");
+    }
+    static void Main(){Syntax();Arsenal();RoadRuntime.Check();Signal();Textures();PerformanceMath();}
 }
 
 

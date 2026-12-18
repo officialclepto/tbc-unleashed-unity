@@ -37,7 +37,7 @@ namespace TBC.Preview.Editor
         static string[] Installed(){
             var found=new List<string>();
             foreach(string slot in AllSlots()){
-                if(slot==LocomotionSet044.Slot){var set=Resources.Load<LocomotionSet044>(slot);var p=Resources.Load<GameObject>("Characters/Clepto");if(set&&set.Ready&&p&&LocomotionSet044.ValidAvatar(p.GetComponentInChildren<Animator>(true)))found.Add(slot);continue;}
+                if(slot==LocomotionSet044.Slot){var set=Resources.Load<LocomotionSet044>(slot);var p=Resources.Load<GameObject>("Characters/Clepto");if(set&&p&&set.Compatible(p.GetComponentInChildren<Animator>(true),p))found.Add(slot);continue;}
                 if(slot.StartsWith(LandmarkDetail044.Prefix)){string name=slot.Substring(LandmarkDetail044.Prefix.Length).Split('/')[0];if(LandmarkDetail044.Valid(Resources.Load<GameObject>(slot),name))found.Add(slot);continue;}
                 if(slot.StartsWith("Harbor043/Brand/")||slot.StartsWith("Overdrive041/Brand/")||slot.StartsWith("Overdrive041/UI/")){if(Resources.Load<Texture2D>(slot))found.Add(slot);continue;}
                 if(slot.StartsWith("Overdrive041/Motion/")){if(Resources.Load<AnimationClip>(slot))found.Add(slot);continue;}

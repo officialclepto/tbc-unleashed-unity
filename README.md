@@ -1,6 +1,6 @@
 # Twin Bridge City Unleashed · Downtown Renaissance 044
 
-Current source candidate: Unity 6000.7.0f1, branch **build-001/foundation**. [Build 044 install, device QA and iOS handoff](BUILD044_TEST.md). Preserve the working 043 export, assets and stash. Three individually installable textured owner facades, optional humanoid gait, dusk-controlled Huron Avenue festoon lights and versioned mobile handoff. Prior gameplay remains intact; Unity compile, Play and actual phone QA remain required.
+Current source candidate: Unity 6000.7.0f1, branch **build-001/foundation**. [Build 044 install, device QA and iOS handoff](BUILD044_TEST.md). Preserve the working 043 export, assets and stash. Three individually installable textured owner facades, adaptive McMorran lot sizing, optional humanoid or verified same-rig generic gait and rig diagnostics, dusk-controlled Huron Avenue festoon lights and versioned mobile handoff. Prior gameplay remains intact; Unity compile, Play and actual phone QA remain required.
 
 ---
 

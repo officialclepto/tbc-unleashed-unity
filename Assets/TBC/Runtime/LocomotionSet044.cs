@@ -8,12 +8,24 @@ namespace TBC.Preview
     public sealed class LocomotionSet044 : ScriptableObject
     {
         public const string Slot=LandmarkDetail044.Prefix+"Locomotion";
-        public bool enabledForPlayer;
+        public bool enabledForPlayer,nativeRig;
+        public GameObject nativeActor;
+        public RuntimeAnimatorController nativeController;
+        public string[] nativePaths;
         public AnimationClip idle,walk,run;
         public float walkStride=1.55f,runStride=2.6f;
         public static bool ValidClip(AnimationClip c)=>c&&c.humanMotion&&!c.legacy&&c.length>=.3f;
-        public bool Ready=>enabledForPlayer&&ValidClip(idle)&&ValidClip(walk)&&ValidClip(run)&&idle!=walk&&walk!=run&&idle!=run&&walkStride>=.8f&&walkStride<=3f&&runStride>=1.4f&&runStride<=4f;
+        public static bool ValidNativeClip(AnimationClip c)=>c&&!c.humanMotion&&!c.legacy&&c.length>=.3f;
+        public bool Ready=>enabledForPlayer&&(nativeRig?ValidNativeClip(idle)&&ValidNativeClip(walk)&&ValidNativeClip(run):ValidClip(idle)&&ValidClip(walk)&&ValidClip(run))&&idle!=walk&&walk!=run&&idle!=run&&walkStride>=.8f&&walkStride<=3f&&runStride>=1.4f&&runStride<=4f;
         public static bool ValidAvatar(Animator a)=>a&&a.isHuman&&a.avatar&&a.avatar.isValid&&a.runtimeAnimatorController;
+        public static bool ValidNativeAnimator(Animator a)=>a&&!a.isHuman&&a.runtimeAnimatorController;
+        public bool Compatible(Animator a,GameObject source){
+            if(!Ready)return false;
+            if(!nativeRig)return ValidAvatar(a);
+            if(!ValidNativeAnimator(a)||!source||nativeActor!=source||nativeController!=a.runtimeAnimatorController||nativePaths==null||nativePaths.Length<6)return false;
+            foreach(string path in nativePaths)if(string.IsNullOrEmpty(path)||!a.transform.Find(path))return false;
+            return true;
+        }
     }
     internal sealed class Locomotion044
     {
@@ -23,16 +35,16 @@ namespace TBC.Preview
         AnimationMixerPlayable mixer;
         AnimationClipPlayable idle,walk,run;
         float cycle,idleTime,move,fast;
-        public Locomotion044(Animator a){animator=a;set=Resources.Load<LocomotionSet044>(LocomotionSet044.Slot);}
-        public bool Ready=>set&&set.Ready&&LocomotionSet044.ValidAvatar(animator);
+        public Locomotion044(Animator a,GameObject source){animator=a;set=Resources.Load<LocomotionSet044>(LocomotionSet044.Slot);Ready=set&&set.Compatible(a,source);}
+        public bool Ready{get;}
         AnimationClipPlayable Add(AnimationClip clip,int index){
             var p=AnimationClipPlayable.Create(graph,clip);
-            p.SetApplyFootIK(true);p.SetApplyPlayableIK(false);graph.Connect(p,0,mixer,index);return p;
+            if(set.nativeRig)p.SetApplyFootIK(false);else p.SetApplyFootIK(true);p.SetApplyPlayableIK(false);graph.Connect(p,0,mixer,index);return p;
         }
         public bool Draw(float speed,float dt){
             if(!Ready){Stop();return false;}
             if(!graph.IsValid()){
-                graph=PlayableGraph.Create("044 local humanoid gait");
+                graph=PlayableGraph.Create("044 local gait");
                 graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
                 mixer=AnimationMixerPlayable.Create(graph,3);
                 idle=Add(set.idle,0);walk=Add(set.walk,1);run=Add(set.run,2);

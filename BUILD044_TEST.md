@@ -1,5 +1,9 @@
 # Build 044 — Downtown Renaissance
 
+**044 source follow-up:** McMorran now searches for a larger road-clear game-scale lot (up to 32 m wide; the existing map has a 28 m road-clear candidate). If no larger safe lot fits, retain the original. Visit the arena and verify the relocated marker, road clearance, collision, scale and hockey access. The Console logs the selected width. No new art import is necessary.
+
+For a generic Clepto rig, open Locomotion Lab, click **Find native Clepto idle / walk / run**, inspect all three motion previews, and enable only if compatible. The native option copies exact same-rig quaternion rotation tracks into separate local clips. It is not humanoid retargeting; the original movement remains in place if three compatible clips are unavailable. Click **Copy Clepto rig report** and share the clipboard text if the lab cannot find matching clips. Do not change the imported model rig type blindly. Disable to return to the original movement. Re-export the existing 044 mobile handoff after testing this source follow-up.
+
 **Start from the verified 043 Visual Polish project.** Close Unity before fetching. Do not discard, stash, reset or commit imported owner assets. If pulling is blocked, stop and inspect just the named conflicting files. All 043 services, UI and game mode paths intentionally remain intact.
 
 1. Fetch and fast-forward the source branch. In Unity, open TBC Tools > Open Build 044 - Downtown Renaissance. Play before installing any optional models.

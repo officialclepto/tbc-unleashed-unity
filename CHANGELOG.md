@@ -1,3 +1,7 @@
+## 044 · Downtown Renaissance follow-up
+- Larger road-clear McMorran footprint and entrance marker, with safe fallback and world reservations. No change to the installed asset or map graph.
+- Rig-specific native locomotion discovery, exact skinned-bone rotation-only copies, explicit enable/disable and copyable diagnostic report. Humanoid suggestions exclude preview clips. Actual retargeting and Play QA remain pending.
+
 ## Build 043 recovery
 - Restored the 042 world visuals, old bridge, original landmark sites and motion playback after failed landmark visual QA; suspend automatic landmark generation. Preserve new branding, services, source art and local packages.
 

@@ -7,10 +7,19 @@ namespace TBC.Preview
     public sealed class SurveyLocations
     {
         public sealed class Place {
-            public string Name,Street;public Vector3 Road,Lot,Marker;public Quaternion Heading;public int Node;public bool HasLot;public GarageDoor043 Garage;
+            public string Name,Street;public Vector3 Road,Lot,Marker;public Quaternion Heading;public int Node;public bool HasLot;public GarageDoor043 Garage;public float ArenaWidth044;
         }
         public readonly Place[] Places;
-        public Vector3[] Reservations{get{var list=new Vector3[Places.Length];for(int i=0;i<list.Length;i++)list[i]=Places[i].Lot;return list;}}
+        public Vector3[] Reservations{get{
+            var list=new List<Vector3>();foreach(var p in Places){
+                list.Add(p.Lot);
+                if(p.ArenaWidth044<=0)continue;
+                var heading=Quaternion.LookRotation((p.Lot-p.Road).normalized);
+                for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++)
+                    list.Add(p.Lot+heading*new Vector3(x*p.ArenaWidth044*.5f,0,z*p.ArenaWidth044*.40f));
+            }
+            return list.ToArray();
+        }}
         public SurveyLocations(SurveyRoadNetwork net){
             var list=new List<Place>();
             void Add(string name,string street,Vector3 approx,float size,bool east=false,bool exactAnchor=false,bool west=false){
@@ -84,7 +93,46 @@ namespace TBC.Preview
             Add("Twin Bridge Fuel — south","Electric Ave",new Vector3(-480,0,-1420),13);
             Add("Delhut east apartments","Grant Pl",new Vector3(-620,0,-1500),14);
             Add("Delhut west apartments","Lincoln Ave",new Vector3(-810,0,-1490),14);
+            ExpandArena044(net,list);
             Places=list.ToArray();
+        }
+        // Only enlarge the approved textured arena. Keep the old lot and marker when no safe larger lot fits.
+        static void ExpandArena044(SurveyRoadNetwork net,List<Place> list){
+            var prefab=Resources.Load<GameObject>(LandmarkDetail044.Slot("McMorran"));
+            if(!LandmarkDetail044.Valid(prefab,"McMorran"))return;
+            var b=prefab.transform.Find("Near").GetComponent<MeshFilter>().sharedMesh.bounds;
+            var arena=list[1];var original=arena.Lot;
+            foreach(float width in new[]{32f,30f,28f,26f,24f,22f,20f}){
+                float halfX=width*.5f+1.2f,halfZ=width*b.size.z/b.size.x*.5f+1.2f;
+                float best=float.MaxValue;Vector3 lot=original,marker=arena.Marker;
+                bool Dry(Vector3 q)=>net.InBounds(q)&&!net.InWater(q)&&net.Clearance(q)>=.8f;
+                for(float distance=16;distance<=75;distance+=2)for(int a=0;a<24;a++){
+                    float angle=a*Mathf.PI/12;
+                    var away=new Vector3(Mathf.Sin(angle),0,Mathf.Cos(angle));
+                    var q=arena.Road+away*distance;
+                    float score=Vector3.Distance(q,original);
+                    if(score>=best||!Dry(q)||net.Clearance(q)<9f)continue;
+                    bool clear=true;float extent=Mathf.Sqrt(halfX*halfX+halfZ*halfZ);
+                    foreach(var other in list)if(other!=arena&&Vector3.Distance(q,other.Lot)<extent+14f){clear=false;break;}
+                    if(!clear)continue;
+                    var rotation=Quaternion.LookRotation(away);
+                    // Dense oriented footprint samples, including a border and the entrance.
+                    int nx=Mathf.CeilToInt(halfX*2/2.5f),nz=Mathf.CeilToInt(halfZ*2/2.5f);
+                    for(int x=0;x<=nx&&clear;x++)for(int z=0;z<=nz;z++){
+                        var point=q+rotation*new Vector3(Mathf.Lerp(-halfX,halfX,(float)x/nx),0,Mathf.Lerp(-halfZ,halfZ,(float)z/nz));
+                        if(!Dry(point)){clear=false;break;}
+                    }
+                    var entry=q-away*(halfZ+1.5f);
+                    if(!clear||!Dry(entry))continue;
+                    best=score;lot=q;marker=entry;
+                }
+                if(best<float.MaxValue){
+                    arena.Lot=lot;arena.Marker=marker;arena.HasLot=true;arena.ArenaWidth044=width;
+                    Debug.Log("044 McMorran approved arena: "+width+"m game width, lot "+lot);
+                    return;
+                }
+            }
+            Debug.LogWarning("044 McMorran: no larger road-clear lot found; retaining original placement.");
         }
         public void Build(PreviewStage s,DowntownArt art,SurveyRoadNetwork net){
             var slate=new Color(.18f,.22f,.25f);var concrete=new Color(.57f,.59f,.57f);var cyan=new Color(.20f,.76f,.82f);
@@ -104,13 +152,13 @@ namespace TBC.Preview
                     else if(i>=12){SurveyDistrictArt.Build(s,art,r,i);p.Marker=p.Lot+r.rotation*Vector3.back*(i==12?10.7f:i==13?7.5f:7.6f);}
                     else{
                     // Site access pad is visual only, avoids road collision issues.
-                    if(i!=2&&i!=4)art.Surface("Landmark paved site",new Vector3(0,.019f,0),new Vector3(17,.035f,17),concrete,"pavers",false,r,new Vector2(8,8));
+                    if(i!=2&&i!=4&&p.ArenaWidth044<=0)art.Surface("Landmark paved site",new Vector3(0,.019f,0),new Vector3(17,.035f,17),concrete,"pavers",false,r,new Vector2(8,8));
                     string slot=new[]{"Sperry","McMorran","PoplarHouse","EdisonStatue","PineGrove","RiverCrossing","WestDistrict","Lighthouse","Airfield","DoubleTree","EdisonDepot","BridgeWalk"}[i];
                     var original=Resources.Load<GameObject>("Landmarks/"+slot);
                     if(i==4){RiverfrontField.Build(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*12.6f;}
                     else if(i==3){SurveyWaterfront.Edison(s,art,r);}
                     else if(i==0&&LandmarkDetail044.TryPlace("Sperry",r,new Vector3(16,10,13),net)){p.Marker=p.Lot+r.rotation*Vector3.back*9.2f;}
-                    else if(i==1&&LandmarkDetail044.TryPlace("McMorran",r,new Vector3(19,11,13),net)){p.Marker=p.Lot+r.rotation*Vector3.back*11.3f;}
+                    else if(i==1&&LandmarkDetail044.TryPlace("McMorran",r,p.ArenaWidth044>0?new Vector3(p.ArenaWidth044,p.ArenaWidth044,p.ArenaWidth044):new Vector3(19,11,13),net)){if(p.ArenaWidth044<=0)p.Marker=p.Lot+r.rotation*Vector3.back*11.3f;}
                     else if(original&&i!=2){
                         var model=Object.Instantiate(original,r,false);foreach(var col in model.GetComponentsInChildren<Collider>(true))col.enabled=false;
                         // Conservative collision for owner-provided visual assets, pending measured colliders.

@@ -82,7 +82,7 @@ namespace TBC.Preview
                 if(resource.StartsWith("Overdrive041/Fighters/"))FighterMesh042.HideHelpers(model);
                 if(resource=="Characters/Clepto")street=new StreetMotion(prefab,model.transform,Root);
                 animator=model.GetComponentInChildren<Animator>();
-                if(resource=="Characters/Clepto"){combat=new CombatMotion(animator);locomotion044=new Locomotion044(animator);}
+                if(resource=="Characters/Clepto"){combat=new CombatMotion(animator);locomotion044=new Locomotion044(animator,prefab);}
                 if(animator&&animator.isHuman&&animator.avatar&&animator.avatar.isValid)weaponHand=animator.GetBoneTransform(HumanBodyBones.RightHand);
                 if(!weaponHand)foreach(var bone in model.GetComponentsInChildren<Transform>(true)){string n=bone.name.ToLowerInvariant().Replace("_","").Replace(" ","");if(n.EndsWith("righthand")||n.EndsWith("handr")){weaponHand=bone;break;}}
                 if(animator&&animator.runtimeAnimatorController){

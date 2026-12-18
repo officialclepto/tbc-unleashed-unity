@@ -147,6 +147,6 @@ sky=(root/'Assets/TBC/Resources/SurveySky.shader').read_text()
 assert all(x in river for x in ['GetMainLight','GetCameraPositionWS','fresnel','_Weather','spec'])
 assert all(x in sky for x in ['_SunDir','_Cloud','noise','disc'])
 assert 'Materials/City/' in read('DowntownArt')
-assert 'Builds/Build044/Build044.apk' in (root/'Assets/TBC/Editor/MobileHandoff.cs').read_text()
+assert 'Builds/Build045/Build045.apk' in (root/'Assets/TBC/Editor/MobileHandoff.cs').read_text()
 print(f'Build 018 graph QA: {len(raw["roads"])} source lines, {len(nodes)} nodes, {len(edges)} edges, {len(main)} connected main nodes; 12 dry/clear concept lots; {len(poles)} lamp candidates passed, {rejected} rejected. Unity compile/runtime/device QA pending.')
 

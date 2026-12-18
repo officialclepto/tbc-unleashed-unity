@@ -12,7 +12,7 @@ namespace TBC.Preview.Editor
         const string ScenePath="Assets/Scenes/Build001.unity";
         const string SurveyScenePath="Assets/Scenes/Build033PortHuron.unity";
         const string EdisonScenePath="Assets/Scenes/Build003Edison.unity";
-        [MenuItem("TBC Tools/Open Build 044 - Downtown Renaissance",priority=0)]
+        [MenuItem("TBC Tools/Open Build 045 - Motion & Detail",priority=0)]
         public static void OpenSurvey(){
             if(EditorApplication.isPlayingOrWillChangePlaymode||!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             PortAssetSetup.Prepare();Harbor043Importer.Prepare();
@@ -65,22 +65,22 @@ namespace TBC.Preview.Editor
             if(!MobileHandoff.Preflight())return false;
             if(target==BuildTarget.iOS&&Directory.Exists(output)&&Directory.GetFileSystemEntries(output).Length>0){
                 if(Application.isBatchMode)throw new IOException("Move prior iOS export directory before building: "+output);
-                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build044/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
+                EditorUtility.DisplayDialog("Previous export exists","Move the existing Builds/Build045/iOS folder out of the way before exporting again. The old export is preserved.","OK");return false;
             }
             PortAssetSetup.Prepare();Harbor043Importer.Prepare();
             // Keep preview identity separate without committing the entire PlayerSettings template.
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(BuildPipeline.GetBuildTargetGroup(target)), MobileHandoff.BundleId);
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             Harbor043Importer.ApplyIcon(BuildPipeline.GetBuildTargetGroup(target));
-            PlayerSettings.bundleVersion="0.44.0";
+            PlayerSettings.bundleVersion="0.45.0";
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.SplashScreen.show=false;PlayerSettings.SplashScreen.showUnityLogo=false;
             if(target==BuildTarget.Android){
                 EditorUserBuildSettings.buildAppBundle=false;
-                PlayerSettings.Android.bundleVersionCode=440;
+                PlayerSettings.Android.bundleVersionCode=450;
             }
             if(target==BuildTarget.iOS){
-                PlayerSettings.iOS.buildNumber="440";
+                PlayerSettings.iOS.buildNumber="450";
                 PlayerSettings.iOS.sdkVersion=iOSSdkVersion.DeviceSDK;
             }
             AssetDatabase.SaveAssets();

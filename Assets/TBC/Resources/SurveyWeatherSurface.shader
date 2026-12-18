@@ -119,6 +119,16 @@ Shader "TBC/WeatherSurface"
                     ao=SAMPLE_TEXTURE2D(_OcclusionMap,sampler_OcclusionMap,uv).g;
                 }
                 float variation=Noise(p*.074+i.world.y*.065);
+                // Fine aggregate only near the camera and only where pixel footprint resolves it.
+                // No extra texture lookup, no terrain geometry or owner material changes.
+                if(road&&_TBCHigh>.5){
+                    float2 grainUV=p*36;
+                    float pixel=max(length(ddx(grainUV)),length(ddy(grainUV)));
+                    float detail=(1-smoothstep(.38,1.2,pixel))*(1-smoothstep(8,25,distance(GetCameraPositionWS(),i.world)));
+                    float grit=CellHash(floor(grainUV));
+                    albedo*=lerp(1,lerp(.82,1.17,grit),detail);
+                    rough=saturate(rough+(.5-grit)*.12*detail);
+                }
                 if(!equipment)albedo*=.91+variation*.18;
                 if(abs(_SurfaceType-2)<.25){
                     // World-space weathering on masonry/wood, independent of repeating texture UVs.

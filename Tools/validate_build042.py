@@ -25,12 +25,12 @@ assert 'Landing042(cushion)' in read(runtime/'PreviewAvatar.cs')
 assert 'clip.humanMotion' in read(editor/'AssetWorkbench042.cs')
 handoff=read(editor/'MobileHandoff.cs')
 assert 'HasGeometry(Resources.Load<GameObject>("Characters/Clepto"))' in handoff
-assert 'BuildId="044",Revision="044.0"' in handoff and 'Builds/Build044/iOS' in handoff
+assert 'BuildId="045",Revision="045.0"' in handoff and 'Builds/Build045/iOS' in handoff
 slots=re.search(r'Slots=\{([^}]+)\}',handoff).group(1)
 slots=re.findall(r'"([^"]+)"',slots)
 assert len(slots)==50 and len(set(slots))==50,len(slots)
-assert 'bundleVersion="0.44.0"' in read(editor/'Build001Tools.cs')
-assert 'buildNumber="440"' in read(editor/'Build001Tools.cs')
+assert 'bundleVersion="0.45.0"' in read(editor/'Build001Tools.cs')
+assert 'buildNumber="450"' in read(editor/'Build001Tools.cs')
 assert '== "0.42.0"' in read(root/'Tools/ci/package_ios_042.sh')
 sys.path.insert(0,str(root/'Tools/ci'))
 from validate_ios_handoff_042 import validate_extract

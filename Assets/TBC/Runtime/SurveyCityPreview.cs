@@ -103,7 +103,7 @@ namespace TBC.Preview
             showTouch=Application.isMobilePlatform;lastSafe=spawn;world.Tick(spawn,false,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             cam.transform.position=player.position-player.forward*5+Vector3.up*2;
             cam.transform.LookAt(player.position+Vector3.up*1.22f);splashStart041=Time.unscaledTime;SyncPause(true);
-            Debug.Log("TBC Build 044 Downtown Renaissance | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
+            Debug.Log("TBC Build 045 Motion & Detail | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
         }
         Vector3 FindOpen(Vector3 p,float clearance){
             for(int radius=9;radius<120;radius+=5)for(int a=0;a<20;a++){
@@ -292,7 +292,8 @@ namespace TBC.Preview
             if(motor.isGrounded){vertical=-2;if(!Competitive&&input.Pressed(1)&&stamina>6&&!target){vertical=5.3f;stamina-=6;}}
             else vertical-=18*dt;
             bool punching=Time.time<attackEnd;float speed=sliding?Mathf.Lerp(3.1f,7.1f,Mathf.Clamp01((slideUntil-Time.time)/.58f)):evade?6.6f:punching?1.25f:guard?1.75f:target?2.1f:sprint?5.8f:2.85f*gear.MoveScalar;
-            float accel=motor.isGrounded?(direction.sqrMagnitude<.01f?33:24):8;
+            bool casual045=!Competitive&&mode==Mode.Foot&&inside<0&&!gear.Armed&&!target&&!crouched&&!sliding&&!evade&&!punching&&!wantsStrike;
+            float accel=motor.isGrounded?(casual045?(direction.sqrMagnitude<.01f?19f:16f):direction.sqrMagnitude<.01f?33:24):8;
             movement=evade?direction*speed:Vector3.MoveTowards(movement,direction*speed,dt*accel);
             var before=player.position;motor.Move((movement+Vector3.up*vertical)*dt);
             float traveled=Flat(player.position-before).magnitude/Mathf.Max(.001f,dt);
@@ -309,6 +310,7 @@ namespace TBC.Preview
             if(!hitDone&&attackEnd>0&&Time.time>=hitAt){hitDone=true;var result=people.Strike(player,combo,combo==3&&avatar.ProceduralKick);if(result!=null){audio.Contact();impactShake=combo==3?.18f:.09f;message=result;}else message="Missed — close the distance.";}
             float phase=Mathf.Clamp01((Time.time-comboTime)/Mathf.Max(.01f,attackEnd-comboTime));
             avatar.Pose(Mathf.Clamp01(traveled/5.8f),dt,guard||ArmedOutside||target||Time.time<attackEnd,Time.time<attackEnd?combo:-1,phase,metersPerSecond:traveled);
+            avatar.Stance045(!Competitive&&mode==Mode.Foot&&inside<0&&!gear.Armed&&!target&&!sliding&&!evade&&!punching&&!wantsStrike,motor.isGrounded,crouched,dt);
             avatar.WalkState044(!Competitive&&mode==Mode.Foot&&inside<0&&motor.isGrounded&&!gear.Armed&&!target&&!crouched&&!sliding&&!evade&&!wantsStrike&&!punching&&damageFlash<.1f,traveled);
             avatar.CombatState(dt,ArmedOutside,gear.Selected,input.Move,traveled,sprint,crouched,!motor.isGrounded);
             avatar.StreetState(dt,traveled,sprint,ArmedOutside,guard,!motor.isGrounded,gear.ReloadPhase,pitch,

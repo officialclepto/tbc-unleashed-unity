@@ -129,7 +129,7 @@ namespace TBC.Preview
                     if(sky.HasProperty("_Exposure"))sky.SetFloat("_Exposure",Mathf.Lerp(.23f,1.05f,day));
                 }
             }
-            grading.postExposure.Override(Mathf.Lerp(.46f,.10f,day));grading.contrast.Override(15);grading.saturation.Override(8-cloud*12);
+            grading.postExposure.Override(Mathf.Lerp(.55f,.12f,day));grading.contrast.Override(12);grading.saturation.Override(7-cloud*11);
             bloom.intensity.Override(Mathf.Lerp(.42f,.18f,day));
             // Throttle actual environment refresh to quality desktop only, not every frame or phone GPU.
             if(quality==2&&!Application.isMobilePlatform&&Time.unscaledTime>=nextEnvironment){

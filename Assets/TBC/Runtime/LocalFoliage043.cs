@@ -62,10 +62,39 @@ namespace TBC.Preview
             for(int i=0;i<indices.Length;i++)mesh.SetTriangles(indices[i],i,false);
             mesh.RecalculateBounds();
             var plant=stage.Group("Detailed broadleaf hedge",Vector3.zero,parent).gameObject;
-            plant.AddComponent<MeshFilter>().sharedMesh=mesh;
-            var renderer=plant.AddComponent<MeshRenderer>();renderer.sharedMaterials=materials;
-            renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=true;
+            var near=stage.Group("Near foliage",Vector3.zero,plant.transform).gameObject;
+            near.AddComponent<MeshFilter>().sharedMesh=mesh;
+            var renderer=near.AddComponent<MeshRenderer>();renderer.sharedMaterials=materials;
+            renderer.shadowCastingMode=ShadowCastingMode.On;renderer.receiveShadows=true;
             stage.TrackMesh(mesh);
+            // Use actual individual leaves at distance too, not a green sphere. Each leaf is 24
+            // indices (four folded triangles and backs). Keep one in three, gently enlarge,
+            // and compact the vertex buffer rather than duplicate the whole near mesh.
+            var lowVerts=new List<Vector3>();var lowNormals=new List<Vector3>();
+            var lowIndices=new List<int>[Tones.Length];
+            for(int shade=0;shade<Tones.Length;shade++){
+                var source=indices[shade];lowIndices[shade]=new List<int>();
+                for(int i=0;i+23<source.Count;i+=72){
+                    Vector3 center=Vector3.zero;
+                    for(int k=0;k<24;k++)center+=vertices[source[i+k]];
+                    center/=24;
+                    for(int k=0;k<24;k++){
+                        int original=source[i+k];lowIndices[shade].Add(lowVerts.Count);
+                        lowVerts.Add(center+(vertices[original]-center)*1.32f);lowNormals.Add(normals[original]);
+                    }
+                }
+            }
+            var low=new Mesh{name="TBC distance broadleaf planting"};
+            if(lowVerts.Count>65535)low.indexFormat=IndexFormat.UInt32;
+            low.SetVertices(lowVerts);low.SetNormals(lowNormals);low.subMeshCount=Tones.Length;
+            for(int i=0;i<Tones.Length;i++)low.SetTriangles(lowIndices[i],i,false);
+            low.RecalculateBounds();stage.TrackMesh(low);
+            var far=stage.Group("Distance foliage",Vector3.zero,plant.transform).gameObject;
+            far.AddComponent<MeshFilter>().sharedMesh=low;
+            var farRenderer=far.AddComponent<MeshRenderer>();farRenderer.sharedMaterials=materials;farRenderer.shadowCastingMode=ShadowCastingMode.Off;farRenderer.receiveShadows=true;
+            var lod=plant.AddComponent<LODGroup>();
+            lod.SetLODs(new[]{new LOD(.12f,new Renderer[]{renderer}),new LOD(.009f,new Renderer[]{farRenderer})});
+            lod.RecalculateBounds();
         }
     }
 }

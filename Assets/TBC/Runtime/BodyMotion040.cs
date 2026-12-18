@@ -57,6 +57,11 @@ namespace TBC.Preview {
             Bend(leftArm,root.forward,-24*w);Bend(rightArm,root.forward,24*w);
             Bend(spine,root.right,14*w);
         }
+        public void Crouch045(float w){
+            Bend(leftThigh,root.right,-22*w);Bend(rightThigh,root.right,-22*w);
+            Bend(leftShin,root.right,40*w);Bend(rightShin,root.right,40*w);
+            Bend(spine,root.right,20*w);
+        }
         public void Apply(float down,float hurt,float kick,float restraint,bool officer){
             if(down>0){
                 float settle=Mathf.SmoothStep(0,1,down);

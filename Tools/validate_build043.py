@@ -25,8 +25,8 @@ assert 'PrefabUtility.SaveAsPrefabAsset(instance,prefabPath)' not in read(e+'Har
 assert 'Harbor043/Brand/Logo' in read(r+'SurveyFrontEnd.cs')
 assert 'PlayerSettings.SetPlatformIcons' in read(e+'Harbor043Importer.cs')
 assert 'Harbor043Importer.ApplyIcon' in read(e+'Build001Tools.cs')
-assert '0.44.0' in read(e+'Build001Tools.cs')
-assert 'Builds/Build044/iOS' in read(e+'MobileHandoff.cs')
+assert '0.45.0' in read(e+'Build001Tools.cs')
+assert 'Builds/Build045/iOS' in read(e+'MobileHandoff.cs')
 assert '/LocalLandmarks043/' in read('Assets/TBC/.gitignore') and '/Harbor043/' in read('Assets/TBC/Resources/.gitignore')
 # Isolated visual polish: no use of the previous landmark conversion route.
 foliage=read(r+'LocalFoliage043.cs')

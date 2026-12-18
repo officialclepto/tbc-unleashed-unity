@@ -42,3 +42,4 @@ jobs:
           python3 Tools/validate_build042.py
           python3 Tools/validate_build043.py
           python3 Tools/validate_build044.py
+          python3 Tools/validate_build045.py

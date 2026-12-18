@@ -52,9 +52,9 @@ namespace TBC.Preview
                 animator.applyRootMotion=false;graph.Play();
             }
             dt=Mathf.Clamp(dt,0,.075f);speed=Mathf.Clamp(speed,0,6.2f);
-            float smoothing=1-Mathf.Exp(-dt*11);
-            move=Mathf.Lerp(move,Mathf.InverseLerp(.08f,1.5f,speed),smoothing);
-            fast=Mathf.Lerp(fast,Mathf.InverseLerp(2.85f,5.8f,speed),smoothing);
+            float smoothing=1-Mathf.Exp(-dt*(speed<.1f?9:13));
+            move=Mathf.Lerp(move,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.08f,1.5f,speed)),smoothing);
+            fast=Mathf.Lerp(fast,Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.85f,5.8f,speed)),smoothing);
             // Ground distance advances the gait cycle instead of input magnitude.
             cycle=Mathf.Repeat(cycle+speed*dt/Mathf.Lerp(set.walkStride,set.runStride,fast),1);
             idleTime=Mathf.Repeat(idleTime+dt,set.idle.length);

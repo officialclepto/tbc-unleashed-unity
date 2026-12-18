@@ -46,19 +46,22 @@ namespace TBC.Preview
             var rng=new System.Random(unchecked(key.x*73856093^key.y*19349663^74201));
             float Next()=>(float)rng.NextDouble();
             var vs=new List<Vector3>(1024);var colors=new List<Color>(1024);var uv=new List<Vector2>(1024);var tris=new List<int>(2048);
-            for(int i=0;i<100;i++){
+            for(int i=0;i<120;i++){
                 Vector3 p=new Vector3((key.x+Next())*Side,0,(key.y+Next())*Side);
                 if(!roads.InBounds(p)||roads.Unsafe(p)||roads.InWater(p)||roads.Clearance(p)<2.35f)continue;
                 if(!Physics.Raycast(p+Vector3.up*2.5f,Vector3.down,out var h,2.8f,~(1<<2),QueryTriggerInteraction.Ignore)
                     ||!h.collider.name.Contains("Concept flat land"))continue;
                 p=h.point+Vector3.up*.008f;
                 float brightness=.63f+Next()*.42f;
-                for(int blade=0;blade<5;blade++){
+                for(int blade=0;blade<4;blade++){
                     float a=Next()*Mathf.PI*2;
                     Vector3 across=new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
-                    Vector3 at=p+across*(Next()*.11f);float tall=.08f+Next()*.14f,width=.009f+Next()*.013f;
+                    Vector3 at=p+across*(Next()*.11f);float tall=.07f+Next()*.16f,width=.007f+Next()*.014f;
                     int v=vs.Count;vs.Add(at-across*width);vs.Add(at+across*width);vs.Add(at+Vector3.up*tall+across*(.035f+Next()*.04f));
-                    colors.Add(new Color(.085f,.19f,.035f)*brightness);colors.Add(new Color(.085f,.19f,.035f)*brightness);colors.Add(new Color(.30f,.51f,.095f)*brightness);
+                    float hue=Next();
+                    Color baseColor=Color.Lerp(new Color(.073f,.15f,.034f),new Color(.13f,.22f,.055f),hue)*brightness;
+                    Color tipColor=Color.Lerp(new Color(.23f,.37f,.075f),new Color(.39f,.47f,.14f),hue)*brightness;
+                    colors.Add(baseColor);colors.Add(baseColor);colors.Add(tipColor);
                     uv.Add(Vector2.zero);uv.Add(Vector2.zero);uv.Add(Vector2.up);
                     tris.Add(v);tris.Add(v+1);tris.Add(v+2);
                 }

@@ -1,3 +1,9 @@
+# Twin Bridge City Unleashed · Motion & Detail 045
+
+Unity 6000.7.0f1, branch **build-001/foundation**. [Build 045 install, animation and mobile QA](BUILD045_TEST.md). Retains installed 044 assets and native gait. Adds bounded generic foot contact correction, smoother casual acceleration and gait blends, opt-in temporary humanoid sample baking, and limited hedge/grass/surface polish. No imported models or source clips replaced. Unity Play and device QA remain required.
+
+---
+
 # Twin Bridge City Unleashed · Downtown Renaissance 044
 
 Current source candidate: Unity 6000.7.0f1, branch **build-001/foundation**. [Build 044 install, device QA and iOS handoff](BUILD044_TEST.md). Preserve the working 043 export, assets and stash. Three individually installable textured owner facades, adaptive McMorran lot sizing, optional humanoid or verified same-rig generic gait and rig diagnostics, dusk-controlled Huron Avenue festoon lights and versioned mobile handoff. Prior gameplay remains intact; Unity compile, Play and actual phone QA remain required.

@@ -1,3 +1,9 @@
+## 045 · Motion & Detail
+- Reversible temporary humanoid mapping and sampling of compatible local gait/action clips into exact-rig quaternion bank; 044 remains the fallback.
+- Smooth casual movement and gait weights, bounded generic foot-contact correction, crouch/landing overlays and optional locally baked action poses. No change to the combat hit windows.
+- Irregular near/distance foliage meshes, varied grass and distance-faded ground detail, modest exposure tuning. Existing landmark and gameplay placements retained.
+- Separate 0.45.0 / 450 native mobile export and 045 handoff validation. Static source and math checks only; local engine compilation and visual/device checks pending.
+
 ## 044 · Downtown Renaissance follow-up
 - Larger road-clear McMorran footprint and entrance marker, with safe fallback and world reservations. No change to the installed asset or map graph.
 - Rig-specific native locomotion discovery, exact skinned-bone rotation-only copies, explicit enable/disable and copyable diagnostic report. Humanoid suggestions exclude preview clips. Actual retargeting and Play QA remain pending.

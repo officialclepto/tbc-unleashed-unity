@@ -50,9 +50,9 @@ print('044 McMorran: 28m candidate sampled clear of roads; runtime also checks o
 world=read(r+'SurveyCityWorld.cs')
 assert 'mats[20]=new Material(mats[20])' in world and 'night?3.4f:.08f' in world and 'if(night&&quality)' in world
 handoff=read(e+'MobileHandoff.cs')
-assert 'BuildId="044",Revision="044.0"' in handoff
+assert 'BuildId="045",Revision="045.0"' in handoff
 assert 'ExtraSlots044' in handoff and 'AllSlots()' in handoff
-assert 'bundleVersion="0.44.0"' in read(e+'Build001Tools.cs') and 'buildNumber="440"' in read(e+'Build001Tools.cs')
+assert 'bundleVersion="0.45.0"' in read(e+'Build001Tools.cs') and 'buildNumber="450"' in read(e+'Build001Tools.cs')
 assert 'unity-build044-handoff' in read('.github/workflows/build044-ios.yml')
 assert '== "0.44.0"' in read('Tools/ci/package_ios_044.sh')
 sys.path.insert(0,str(root/'Tools/ci'))

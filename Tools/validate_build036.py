@@ -18,7 +18,7 @@ assert len(re.findall(r'"[01]{160}"',a))==6
 assert all(x in a for x in ['Quaternion.Inverse(Quaternion.LookRotation','GripAlong','BarrelHeights','Distance(reference,i)'])
 assert 'Calibrated036' in read(r+'CombatModels.cs') and 'WeaponOrientation036.Align' in read(e+'Combat035Importer.cs')
 assert 'TBC.Combat.ClipPreview036",0)==0' in read(r+'CombatMotionSet.cs')
-assert 'Builds/Build043/iOS' in read(e+'MobileHandoff.cs')
+assert 'Builds/Build044/iOS' in read(e+'MobileHandoff.cs')
 assert 'push:' not in read('.github/workflows/build036-ios.yml')
 assert 'workflow_dispatch:' in read('.github/workflows/build036-ios.yml')
 subprocess.run(['bash','-n',str(root/'Tools/ci/package_ios_036.sh')],check=True)

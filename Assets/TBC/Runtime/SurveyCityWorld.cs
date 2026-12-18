@@ -82,6 +82,8 @@ namespace TBC.Preview
         readonly Material[] mats;MeshRenderer blackRiver;
         readonly GameObject realTree;readonly Material forestFloor;
         readonly List<Vector3> facadeLights=new List<Vector3>();
+        readonly List<Vector3> festoonCenters044=new List<Vector3>();
+        Light festoonLight044;
         readonly List<Light> houseLights=new List<Light>();int realTreeCount;
         public void UseRiverMaterial(Material material){if(blackRiver&&material)blackRiver.sharedMaterial=material;}
         readonly System.Random random=new System.Random(29412);
@@ -121,7 +123,13 @@ namespace TBC.Preview
             for(int n=0;n<net.Nodes.Length;n++)if(net.Links[n].Count>1)Junction(n);
             PlaceStreetSigns();
             BuildStreetFurniture();
+            // Dedicated material, not a shared global light/window tint.
+            mats[20]=new Material(mats[20]);mats[20].EnableKeyword("_EMISSION");mats[20].SetColor("_EmissionColor",new Color(1,.69f,.30f)*.08f);
             BuildFestoonLights();
+            if(festoonCenters044.Count>0){
+                festoonLight044=new GameObject("Pooled downtown overhead glow").AddComponent<Light>();festoonLight044.transform.SetParent(root,false);
+                festoonLight044.type=LightType.Point;festoonLight044.range=12;festoonLight044.intensity=2.3f;festoonLight044.color=new Color(1,.76f,.48f);festoonLight044.shadows=LightShadows.None;festoonLight044.enabled=false;
+            }
             foreach(var c in chunks.Values)Finish(c);
             for(int i=0;i<4;i++){
                 var l=new GameObject("Pooled nearby street light").AddComponent<Light>();l.transform.SetParent(root,false);l.type=LightType.Point;l.range=12;l.intensity=2.6f;l.color=new Color(1,.73f,.41f);l.shadows=LightShadows.None;l.enabled=false;lights.Add(l);
@@ -455,7 +463,7 @@ namespace TBC.Preview
                     var p=a+f*t;if(p.z<-255||p.z>48||!FarFrom(spans,p,8))continue;
                     var left=p-side*(e.width*.5f+1.45f);var right=p+side*(e.width*.5f+1.45f);
                     if(net.Clearance(left)<1.05f||net.Clearance(right)<1.05f||net.InWater(left)||net.InWater(right)||!FarFrom(poles,left,1.4f)||!FarFrom(poles,right,1.4f))continue;
-                    spans.Add(p);var batch=Get(p).b;
+                    spans.Add(p);festoonCenters044.Add(p+Vector3.up*5.85f);var batch=Get(p).b;
                     foreach(var basePos in new[]{left,right}){
                         batch[8].Box(basePos+Vector3.up*3.35f,new Vector3(.13f,6.7f,.13f),Quaternion.identity);
                         batch[15].Box(basePos+Vector3.up*.10f,new Vector3(.26f,.2f,.26f),Quaternion.identity);
@@ -466,7 +474,8 @@ namespace TBC.Preview
                         var d=next-prev;
                         batch[8].Box((prev+next)*.5f,new Vector3(.035f,.035f,d.magnitude),Quaternion.LookRotation(d));
                         var bulb=(prev+next)*.5f-Vector3.up*.10f;
-                        batch[20].Crown(bulb,new Vector3(.10f,.14f,.10f));prev=next;
+                        batch[8].Box(bulb+Vector3.up*.10f,new Vector3(.075f,.16f,.075f),Quaternion.identity);
+                        batch[20].Crown(bulb,new Vector3(.13f,.16f,.13f));prev=next;
                     }
                     // Existing light pool illuminates nearby pavement at night.
                     poles.Add(left);poles.Add(right);
@@ -542,6 +551,14 @@ namespace TBC.Preview
             }
             // Four nearest lamp pools rather than hundreds of dynamic lights.
             if(Time.time-lastLighting<.4f)return;lastLighting=Time.time;
+            mats[20].SetColor("_EmissionColor",new Color(1,.69f,.30f)*(night?3.4f:.08f));
+            if(festoonLight044){
+                festoonLight044.enabled=false;
+                if(night&&quality){
+                    float best=26*26;
+                    foreach(var p in festoonCenters044){float distance=(p-flat).sqrMagnitude;if(distance>=best)continue;best=distance;festoonLight044.transform.position=p;festoonLight044.enabled=true;}
+                }
+            }
             for(int i=0;i<lights.Count;i++)lights[i].enabled=false;
             foreach(var l in houseLights)l.enabled=false;
             if(night&&quality){
@@ -561,6 +578,6 @@ namespace TBC.Preview
                 for(int i=0;i<lights.Count;i++)if(dist[i]<float.MaxValue){lights[i].enabled=true;lights[i].transform.position=positions[i]+Vector3.up*4.5f;}
             }
         }
-        public void Dispose(){if(leaves)UnityEngine.Object.Destroy(leaves);if(leafMask)UnityEngine.Object.Destroy(leafMask);foreach(var m in meshes)if(m)UnityEngine.Object.Destroy(m);}
+        public void Dispose(){if(mats[20])UnityEngine.Object.Destroy(mats[20]);if(leaves)UnityEngine.Object.Destroy(leaves);if(leafMask)UnityEngine.Object.Destroy(leafMask);foreach(var m in meshes)if(m)UnityEngine.Object.Destroy(m);}
     }
 }

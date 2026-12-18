@@ -83,7 +83,7 @@ for file in ['Assets/Scenes/Build033PortHuron.unity','Assets/TBC/Resources/Geogr
     assert sum(token in p.read_text(errors='ignore') for p in (root/'Assets').rglob('*.meta'))==1
 assert 'Build 033 - Breakline' in read('Assets/Scenes/Build033PortHuron.unity')
 assert 'Build033PortHuron.unity' in read('Assets/TBC/Editor/Build001Tools.cs')
-assert 'Builds/Build043/Build043.apk' in read('Assets/TBC/Editor/MobileHandoff.cs')
+assert 'Builds/Build044/Build044.apk' in read('Assets/TBC/Editor/MobileHandoff.cs')
 game=read(runtime+'SurveyCityPreview.cs')
 assert 'false,SurveyDistrictArt.Jail' in game and 'true,SurveyDistrictArt.Hospital' in game and 'if(!signalActive&&health<=0)' in game
 crowd=read(runtime+'Crowd.cs')

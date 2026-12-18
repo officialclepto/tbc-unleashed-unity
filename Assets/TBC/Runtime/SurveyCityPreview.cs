@@ -103,7 +103,7 @@ namespace TBC.Preview
             showTouch=Application.isMobilePlatform;lastSafe=spawn;world.Tick(spawn,false,visuals.AllowAuxiliaryLights);Physics.SyncTransforms();
             cam.transform.position=player.position-player.forward*5+Vector3.up*2;
             cam.transform.LookAt(player.position+Vector3.up*1.22f);splashStart041=Time.unscaledTime;SyncPause(true);
-            Debug.Log("TBC Build 043 Harborline | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
+            Debug.Log("TBC Build 044 Downtown Renaissance | GIS street graph | native WheelCollider driving | "+Application.unityVersion);
         }
         Vector3 FindOpen(Vector3 p,float clearance){
             for(int radius=9;radius<120;radius+=5)for(int a=0;a<20;a++){
@@ -309,6 +309,7 @@ namespace TBC.Preview
             if(!hitDone&&attackEnd>0&&Time.time>=hitAt){hitDone=true;var result=people.Strike(player,combo,combo==3&&avatar.ProceduralKick);if(result!=null){audio.Contact();impactShake=combo==3?.18f:.09f;message=result;}else message="Missed — close the distance.";}
             float phase=Mathf.Clamp01((Time.time-comboTime)/Mathf.Max(.01f,attackEnd-comboTime));
             avatar.Pose(Mathf.Clamp01(traveled/5.8f),dt,guard||ArmedOutside||target||Time.time<attackEnd,Time.time<attackEnd?combo:-1,phase,metersPerSecond:traveled);
+            avatar.WalkState044(!Competitive&&mode==Mode.Foot&&inside<0&&motor.isGrounded&&!gear.Armed&&!target&&!crouched&&!sliding&&!evade&&!wantsStrike&&!punching&&damageFlash<.1f,traveled);
             avatar.CombatState(dt,ArmedOutside,gear.Selected,input.Move,traveled,sprint,crouched,!motor.isGrounded);
             avatar.StreetState(dt,traveled,sprint,ArmedOutside,guard,!motor.isGrounded,gear.ReloadPhase,pitch,
                 evade?Vector3.Dot(evadeDirection,player.right):0,damageFlash,gear.Kick);

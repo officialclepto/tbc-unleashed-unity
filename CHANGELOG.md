@@ -165,3 +165,9 @@
 - Explicit local humanoid clip binding and resource audit; use optional Freefall/Glide clips or retained fallback. Cache optional clip lookups per actor.
 - Export guard for missing core geometry; isolated 042.0 handoff, version 0.42.0/build 420. No changes to package manifests, scene assets, prior export paths or original model files.
 - Source checks and FBX inspection only; Unity and device QA pending.
+
+## Build 044 — Downtown Renaissance
+- Optional separately validated owner facades for Sperry, McMorran and bank, with distance meshes and local disable controls.
+- Opt-in speed-based humanoid idle/walk/run blending for Clepto, with original locomotion fallback.
+- Night-controlled downtown festoon emission and one bounded shadowless lamp.
+- Native iOS and APK handoff 0.44.0 / 440; see BUILD044_TEST.md.

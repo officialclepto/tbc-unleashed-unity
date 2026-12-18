@@ -18,7 +18,7 @@ assert 'BuildStreetFurniture' in read(runtime+'SurveyCityWorld.cs')
 assert 'net.Nodes[e.a].Position' in read(runtime+'SurveyCityWorld.cs')
 assert 'pipeline.renderScale=previousScale' in read(runtime+'CityVisuals.cs')
 assert 'Build 024 - Mobile Horizon' in read('Assets/Scenes/Build024PortHuron.unity')
-assert 'Builds/Build043/Build043.apk' in read('Assets/TBC/Editor/MobileHandoff.cs')
+assert 'Builds/Build044/Build044.apk' in read('Assets/TBC/Editor/MobileHandoff.cs')
 assert 'Build024PortHuron.unity' in read('Assets/TBC/Editor/Build001Tools.cs')
 guid=read('Assets/Scenes/Build024PortHuron.unity.meta').split('guid: ')[1].strip()
 assert sum(guid in p.read_text(errors='ignore') for p in (root/'Assets').rglob('*.meta'))==1

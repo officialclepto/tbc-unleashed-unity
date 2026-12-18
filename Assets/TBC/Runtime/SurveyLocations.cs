@@ -93,7 +93,7 @@ namespace TBC.Preview
                 var direction=p.Road-p.Lot;direction.y=0;r.rotation=direction.sqrMagnitude>.1f?Quaternion.LookRotation(-direction.normalized):p.Heading;
                 bool valid=p.HasLot&&net.Clearance(p.Lot)>9f&&!net.InWater(p.Lot);
                 if(valid){
-                    if(i==LandmarkArt040.Bank){LandmarkArt040.BankFacade(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7;}
+                    if(i==LandmarkArt040.Bank){if(!LandmarkDetail044.TryPlace("Bank",r,new Vector3(16.8f,10.3f,10.5f),net))LandmarkArt040.BankFacade(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7;}
                     else if(LandmarkArt040.Gas(i)){LandmarkArt040.GasStation(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7;}
                     else if(LandmarkArt040.Housing(i)){LandmarkArt040.Townhomes(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*7.5f;}
                     else if(i>=19&&i<=21){
@@ -109,6 +109,8 @@ namespace TBC.Preview
                     var original=Resources.Load<GameObject>("Landmarks/"+slot);
                     if(i==4){RiverfrontField.Build(s,art,r);p.Marker=p.Lot+r.rotation*Vector3.back*12.6f;}
                     else if(i==3){SurveyWaterfront.Edison(s,art,r);}
+                    else if(i==0&&LandmarkDetail044.TryPlace("Sperry",r,new Vector3(16,10,13),net)){p.Marker=p.Lot+r.rotation*Vector3.back*9.2f;}
+                    else if(i==1&&LandmarkDetail044.TryPlace("McMorran",r,new Vector3(19,11,13),net)){p.Marker=p.Lot+r.rotation*Vector3.back*11.3f;}
                     else if(original&&i!=2){
                         var model=Object.Instantiate(original,r,false);foreach(var col in model.GetComponentsInChildren<Collider>(true))col.enabled=false;
                         // Conservative collision for owner-provided visual assets, pending measured colliders.

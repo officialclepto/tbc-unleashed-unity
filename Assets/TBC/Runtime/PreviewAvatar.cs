@@ -12,7 +12,7 @@ namespace TBC.Preview
         readonly CombatMotion combat;
         public void CombatState(float dt,bool armed,int slot,Vector2 input,float speed,bool sprint,bool crouch,bool air)=>combat?.Tick(dt,armed,slot,input,speed,sprint,crouch,air);
         public void CombatShot(int slot)=>combat?.Shot(slot);
-        public void ReleaseCombat(){combat?.Dispose();motion041?.Clear();played041=false;}
+        public void ReleaseCombat(){locomotion044?.Stop();combat?.Dispose();motion041?.Clear();played041=false;}
         Transform weaponHand;
         public Vector3 WeaponHandPosition=>weaponHand?weaponHand.position:Root.TransformPoint(new Vector3(.27f,1.06f,.31f));
         readonly Animation legacy;
@@ -20,6 +20,12 @@ namespace TBC.Preview
         readonly RigStrikeFallback proceduralStrike;
         readonly StreetMotion street;
         readonly BodyMotion040 bodyMotion;
+        readonly Locomotion044 locomotion044;
+        int walkFrame044=-1;float walkSpeed044;
+        public void WalkState044(bool eligible,float speed){
+            walkFrame044=eligible?Time.frameCount:-1;walkSpeed044=speed;
+            if(!eligible)locomotion044?.Stop();
+        }
         ActorMotion041 motion041;bool gymMotion041,played041,knocked041;float motionDt041;string motionKey041;bool motionLoop041;float motionProgress041=-1;
         public void GymMotion041(bool active){gymMotion041=active;if(!active){motion041?.Clear();played041=false;}}
         bool air0411,airFree0411;float airBank0411,airDive0411,airTime0411,airBlend0411,landing0411;
@@ -76,7 +82,7 @@ namespace TBC.Preview
                 if(resource.StartsWith("Overdrive041/Fighters/"))FighterMesh042.HideHelpers(model);
                 if(resource=="Characters/Clepto")street=new StreetMotion(prefab,model.transform,Root);
                 animator=model.GetComponentInChildren<Animator>();
-                if(resource=="Characters/Clepto")combat=new CombatMotion(animator);
+                if(resource=="Characters/Clepto"){combat=new CombatMotion(animator);locomotion044=new Locomotion044(animator);}
                 if(animator&&animator.isHuman&&animator.avatar&&animator.avatar.isValid)weaponHand=animator.GetBoneTransform(HumanBodyBones.RightHand);
                 if(!weaponHand)foreach(var bone in model.GetComponentsInChildren<Transform>(true)){string n=bone.name.ToLowerInvariant().Replace("_","").Replace(" ","");if(n.EndsWith("righthand")||n.EndsWith("handr")){weaponHand=bone;break;}}
                 if(animator&&animator.runtimeAnimatorController){
@@ -200,6 +206,12 @@ namespace TBC.Preview
         public void LatePose(){
             bodyMotion?.Restore();proceduralStrike?.RestoreGrip();
             street?.Restore();
+            bool customWalk=locomotion044!=null&&locomotion044.Ready&&walkFrame044==Time.frameCount&&!air0411&&!gymMotion041&&!knocked041&&landing0411<=0&&motionMove<0&&restrain<=0&&poseHurt<.1f&&downBlend<.05f&&!(combat!=null&&combat.Active);
+            if(customWalk){
+                if(played041){motion041?.Clear();played041=false;}
+                if(locomotion044.Draw(walkSpeed044,motionDt041)){visual.localPosition=Vector3.zero;visual.localRotation=Quaternion.identity;return;}
+            }
+            locomotion044?.Stop();
             if(air0411){
                 if(animator){
                     if(motion041==null)motion041=new ActorMotion041(animator);

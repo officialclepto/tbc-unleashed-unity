@@ -1,0 +1,55 @@
+using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
+
+namespace TBC.Preview
+{
+    // Local, opt-in clip binding. Never replaces the original controller or source model.
+    public sealed class LocomotionSet044 : ScriptableObject
+    {
+        public const string Slot=LandmarkDetail044.Prefix+"Locomotion";
+        public bool enabledForPlayer;
+        public AnimationClip idle,walk,run;
+        public float walkStride=1.55f,runStride=2.6f;
+        public static bool ValidClip(AnimationClip c)=>c&&c.humanMotion&&!c.legacy&&c.length>=.3f;
+        public bool Ready=>enabledForPlayer&&ValidClip(idle)&&ValidClip(walk)&&ValidClip(run)&&idle!=walk&&walk!=run&&idle!=run&&walkStride>=.8f&&walkStride<=3f&&runStride>=1.4f&&runStride<=4f;
+        public static bool ValidAvatar(Animator a)=>a&&a.isHuman&&a.avatar&&a.avatar.isValid&&a.runtimeAnimatorController;
+    }
+    internal sealed class Locomotion044
+    {
+        readonly Animator animator;
+        readonly LocomotionSet044 set;
+        PlayableGraph graph;
+        AnimationMixerPlayable mixer;
+        AnimationClipPlayable idle,walk,run;
+        float cycle,idleTime,move,fast;
+        public Locomotion044(Animator a){animator=a;set=Resources.Load<LocomotionSet044>(LocomotionSet044.Slot);}
+        public bool Ready=>set&&set.Ready&&LocomotionSet044.ValidAvatar(animator);
+        AnimationClipPlayable Add(AnimationClip clip,int index){
+            var p=AnimationClipPlayable.Create(graph,clip);
+            p.SetApplyFootIK(true);p.SetApplyPlayableIK(false);graph.Connect(p,0,mixer,index);return p;
+        }
+        public bool Draw(float speed,float dt){
+            if(!Ready){Stop();return false;}
+            if(!graph.IsValid()){
+                graph=PlayableGraph.Create("044 local humanoid gait");
+                graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                mixer=AnimationMixerPlayable.Create(graph,3);
+                idle=Add(set.idle,0);walk=Add(set.walk,1);run=Add(set.run,2);
+                AnimationPlayableOutput.Create(graph,"Local gait",animator).SetSourcePlayable(mixer);
+                animator.applyRootMotion=false;graph.Play();
+            }
+            dt=Mathf.Clamp(dt,0,.075f);speed=Mathf.Clamp(speed,0,6.2f);
+            float smoothing=1-Mathf.Exp(-dt*11);
+            move=Mathf.Lerp(move,Mathf.InverseLerp(.08f,1.5f,speed),smoothing);
+            fast=Mathf.Lerp(fast,Mathf.InverseLerp(2.85f,5.8f,speed),smoothing);
+            // Ground distance advances the gait cycle instead of input magnitude.
+            cycle=Mathf.Repeat(cycle+speed*dt/Mathf.Lerp(set.walkStride,set.runStride,fast),1);
+            idleTime=Mathf.Repeat(idleTime+dt,set.idle.length);
+            idle.SetTime(idleTime);walk.SetTime(cycle*set.walk.length);run.SetTime(cycle*set.run.length);
+            mixer.SetInputWeight(0,1-move);mixer.SetInputWeight(1,move*(1-fast));mixer.SetInputWeight(2,move*fast);
+            graph.Evaluate(0);return true;
+        }
+        public void Stop(){if(graph.IsValid())graph.Destroy();move=fast=cycle=idleTime=0;}
+    }
+}

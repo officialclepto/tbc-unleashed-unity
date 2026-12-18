@@ -1,0 +1,100 @@
+name: Build 044 — native iOS test
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-001/foundation]
+    paths: [".github/workflows/build044-ios.yml"]
+concurrency:
+  group: tbc-build044-ios-handoff
+  cancel-in-progress: false
+jobs:
+  preflight:
+    if: github.repository == 'officialclepto/tbc-unleashed-unity' && github.ref == 'refs/heads/build-001/foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Draft release visibility requires write permission; no changes are made to the draft.
+    permissions:
+      contents: write
+    outputs:
+      zip-id: ${{ steps.input.outputs.zip-id }}
+      hash-id: ${{ steps.input.outputs.hash-id }}
+    steps:
+      - name: Find owner draft and completed uploads (no Mac runner yet)
+        id: input
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ID="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == true and .tag_name == "unity-build044-handoff") | .id' | sed -n '1p')"
+          if [[ ! "$ID" =~ ^[0-9]+$ ]]; then
+            echo "::notice::Waiting for owner: create unpublished draft unity-build044-handoff, attach Build044-iOS-Xcode.zip and Build044-iOS-Xcode.sha256, save draft and re-run all jobs."
+            exit 0
+          fi
+          ASSETS="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$ID/assets")"
+          ZIP="$(jq -r '.[]|select(.name=="Build044-iOS-Xcode.zip" and .state=="uploaded" and .size>0)|.id' <<< "$ASSETS")"
+          HASH="$(jq -r '.[]|select(.name=="Build044-iOS-Xcode.sha256" and .state=="uploaded" and .size>0)|.id' <<< "$ASSETS")"
+          [[ "$ZIP" =~ ^[0-9]+$ && "$HASH" =~ ^[0-9]+$ ]] || { echo "::error::Both Build044 files must finish uploading to the draft."; exit 1; }
+          echo "zip-id=$ZIP" >> "$GITHUB_OUTPUT"
+          echo "hash-id=$HASH" >> "$GITHUB_OUTPUT"
+  package:
+    needs: preflight
+    if: needs.preflight.outputs.zip-id != '' && needs.preflight.outputs.hash-id != ''
+    # Try standard Intel capacity after Apple Silicon runner assignment was cancelled before startup.
+    runs-on: macos-26-intel
+    timeout-minutes: 95
+    permissions:
+      contents: write # Read unpublished inputs and create separate unpublished test draft.
+    env:
+      ZIP_ID: ${{ needs.preflight.outputs.zip-id }}
+      HASH_ID: ${{ needs.preflight.outputs.hash-id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download and verify export
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tbc-input"
+          for pair in "$ZIP_ID:Build044-iOS-Xcode.zip" "$HASH_ID:Build044-iOS-Xcode.sha256"; do
+            ID="${pair%%:*}"; NAME="${pair#*:}"
+            [[ "$ID" =~ ^[0-9]+$ ]]
+            curl --fail --silent --show-error --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/octet-stream' \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$ID" \
+              -o "$RUNNER_TEMP/tbc-input/$NAME"
+          done
+          EXPECTED="$(tr -d '\r\n' < "$RUNNER_TEMP/tbc-input/Build044-iOS-Xcode.sha256")"
+          [[ "$EXPECTED" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Invalid SHA256 file"; exit 1; }
+          ACTUAL="$(shasum -a 256 "$RUNNER_TEMP/tbc-input/Build044-iOS-Xcode.zip" | cut -d ' ' -f 1)"
+          [[ "$EXPECTED" == "$ACTUAL" ]] || { echo "::error::Handoff checksum mismatch"; exit 1; }
+          python3 Tools/ci/validate_ios_handoff_044.py "$RUNNER_TEMP/tbc-input/Build044-iOS-Xcode.zip" "$RUNNER_TEMP/tbc-export"
+          rm "$RUNNER_TEMP/tbc-input/Build044-iOS-Xcode.zip"
+      - name: Compile iPhone device app and package IPA
+        run: bash Tools/ci/package_ios_044.sh "$RUNNER_TEMP/tbc-export" "$RUNNER_TEMP/tbc-output"
+      - name: Store unsigned IPA in a separate unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="unity-build044-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          ID="$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$TAG" -f target_commitish="$GITHUB_SHA" -f name="TBC Unleashed Build 044 — iOS test" \
+            -F draft=true -F prerelease=true \
+            -f body="Unsigned device IPA; sign locally. Keep this test draft private." --jq .id)"
+          [[ "$ID" =~ ^[0-9]+$ ]]
+          for NAME in Build044-iOS-unsigned.ipa Build044-iOS-unsigned.ipa.sha256; do
+            FILE="$RUNNER_TEMP/tbc-output/$NAME"
+            test -s "$FILE"
+            curl --fail --silent --show-error --request POST \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/octet-stream' \
+              --data-binary "@$FILE" \
+              "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$ID/assets?name=$NAME" | jq -e '.state=="uploaded"' >/dev/null
+          done
+          echo "### Build 044 unsigned device IPA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Download Build044-iOS-unsigned.ipa from the separate unpublished test release: https://github.com/$GITHUB_REPOSITORY/releases (tag $TAG). Sign locally with Sideloadly." >> "$GITHUB_STEP_SUMMARY"
+

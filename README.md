@@ -1,6 +1,6 @@
-# Twin Bridge City Unleashed · Harborline 043
+# Twin Bridge City Unleashed · Downtown Renaissance 044
 
-Current source candidate: Unity 6000.7.0f1, branch **build-001/foundation**. [Build 043 install, device QA and iOS handoff](BUILD043_TEST.md). Keep the old 042 export, local assets and stash. Seven local Meshy landmarks, updated branding, contextual interactions, Poplar safehouse, garage, fuel services, imported locomotion slots and downtown waterfront refinements. Desktop Unity compile and device tests still required.
+Current source candidate: Unity 6000.7.0f1, branch **build-001/foundation**. [Build 044 install, device QA and iOS handoff](BUILD044_TEST.md). Preserve the working 043 export, assets and stash. Three individually installable textured owner facades, optional humanoid gait, dusk-controlled Huron Avenue festoon lights and versioned mobile handoff. Prior gameplay remains intact; Unity compile, Play and actual phone QA remain required.
 
 ---
 
@@ -185,3 +185,5 @@ See [BUILD041_TEST.md](BUILD041_TEST.md) for the new menu, art pack, deployment,
 
 ## Build 042 — Airbridge
 The current preview adds a targeted cage-fighter helper fix, original lightweight parachute, Royal descent/landing refinements, local animation workbench and geometry-aware iOS export guard. See [BUILD042_TEST.md](BUILD042_TEST.md) first. Keep your existing project, imported assets and stash; the original shared scene remains unchanged. Native preview version 0.42.0 / build 420, new Build042 export path. No actual device build is claimed.
+
+Build 044: follow [BUILD044_TEST.md](BUILD044_TEST.md) to install optional local city assets, verify motion, and export signed-device test builds.

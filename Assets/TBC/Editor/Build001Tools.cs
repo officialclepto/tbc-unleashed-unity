@@ -18,6 +18,9 @@ namespace TBC.Preview.Editor
             PortAssetSetup.Prepare();Harbor043Importer.Prepare();
             EditorSceneManager.OpenScene(SurveyScenePath);
         }
+        // Same scene and runtime as 045.1; also opens the opt-in 046 Performance Director.
+        [MenuItem("TBC Tools/Open Build 046 - Character Performance",priority=0)]
+        public static void OpenSurvey046(){OpenSurvey();PerformanceDirector046.Open();}
         [MenuItem("TBC Tools/Open Build 030 scene (shared current runtime)",priority=11)]
         public static void OpenSurvey030(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene("Assets/Scenes/Build030PortHuron.unity");}
         [MenuItem("TBC Tools/Open Build 027 scene (shared current runtime)",priority=10)]

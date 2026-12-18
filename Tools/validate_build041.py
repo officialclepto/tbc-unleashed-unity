@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 r=root/'Assets/TBC/Runtime'
 def read(n):return (r/n).read_text()
 menu=read('SurveyFrontEnd.cs')
-assert all(s in menu for s in ('FREE ROAM','STORY MODE','TBC ROYAL','DEADSHOT','DA GYM','BABY DRIVER','Brand/Menu','Brand/Logo'))
+assert all(s in menu for s in ('FREE ROAM','Story jobs available in Free Roam','TBC ROYAL','DEADSHOT','DA GYM','BABY DRIVER','Brand/Menu','Brand/Logo'))
 drop=read('SignalDeployment.cs')
 assert 'rivals[i].armed=false' in drop and 'r.loot.taken=true' in drop and 'r.armed=true' in drop
 assert all(s in drop for s in ('DropPhase.Freefall','DropPhase.Glide','TransportAt','roads.Route'))

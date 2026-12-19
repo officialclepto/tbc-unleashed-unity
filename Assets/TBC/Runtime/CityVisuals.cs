@@ -11,6 +11,7 @@ namespace TBC.Preview
         readonly Material previousSky,sky;readonly Texture3D cloudVolume;readonly UniversalRenderPipelineAsset pipeline;readonly float previousScale;
         readonly float previousShadowDistance;readonly int previousCascades,previousMsaa;readonly bool previousHdr;readonly float previousQualityShadow;
         readonly VolumeProfile postProfile;readonly Volume volume;readonly ColorAdjustments grading;readonly Bloom bloom;readonly Vignette vignette;readonly UniversalAdditionalCameraData cameraData;
+        readonly WhiteBalance whiteBalance047;readonly ShadowsMidtonesHighlights tone047;
         int quality=1,weather;bool night;float hour=8.2f,cloud=.08f,wet,snow,nextEnvironment;
         public Color SkyColor{get;private set;}=new Color(.28f,.48f,.71f);
         public Color HorizonColor{get;private set;}=new Color(.70f,.77f,.82f);
@@ -34,6 +35,8 @@ namespace TBC.Preview
             postProfile=ScriptableObject.CreateInstance<VolumeProfile>();volume.sharedProfile=postProfile;
             if(survey)postProfile.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
             grading=postProfile.Add<ColorAdjustments>(true);bloom=postProfile.Add<Bloom>(true);vignette=postProfile.Add<Vignette>(true);
+            // Build 047 grade components exist only in the survey city and stay inactive unless 047 is on.
+            if(survey){whiteBalance047=postProfile.Add<WhiteBalance>(false);whiteBalance047.active=false;tone047=postProfile.Add<ShadowsMidtonesHighlights>(false);tone047.active=false;}
             quality=Mathf.Clamp(PlayerPrefs.GetInt("TBC.UnityPreview.Graphics",1),0,2);
             Apply();
         }
@@ -131,10 +134,23 @@ namespace TBC.Preview
             }
             grading.postExposure.Override(Mathf.Lerp(.55f,.12f,day));grading.contrast.Override(12);grading.saturation.Override(7-cloud*11);
             bloom.intensity.Override(Mathf.Lerp(.42f,.18f,day));
+            ApplyLook047(day,twilight);
             // Throttle actual environment refresh to quality desktop only, not every frame or phone GPU.
             if(quality==2&&!Application.isMobilePlatform&&Time.unscaledTime>=nextEnvironment){
                 nextEnvironment=Time.unscaledTime+18f;DynamicGI.UpdateEnvironment();
             }
+        }
+        void ApplyLook047(float day,float twilight){
+            var s=CityLook047.Settings;
+            CityLook047.LampLevel=s?LookMath047.LampLevel(hour,s.lampOnHour,s.lampFullHour,s.lampOffStartHour,s.lampOffHour):LookMath047.LampLevel(hour,17.35f,18.35f,5.6f,6.5f);
+            bool look=s&&CityLook047.On&&s.grading;
+            if(whiteBalance047)whiteBalance047.active=look;if(tone047)tone047.active=look;
+            if(!look||!whiteBalance047||!tone047)return;
+            var g=LookMath047.Grade(day,twilight,cloud,wet,snow,s.gradeStrength,s.nightExposure);
+            grading.postExposure.Override(g.exposure);grading.contrast.Override(g.contrast);grading.saturation.Override(g.saturation);
+            bloom.intensity.Override(g.bloom);
+            whiteBalance047.temperature.Override(g.temperature);whiteBalance047.tint.Override(g.tint);
+            tone047.shadows.Override(new Vector4(g.shadowR,g.shadowG,g.shadowB,0));tone047.highlights.Override(new Vector4(g.highlightR,g.highlightG,g.highlightB,0));
         }
         public void Dispose(){
             if(survey&&pipeline){

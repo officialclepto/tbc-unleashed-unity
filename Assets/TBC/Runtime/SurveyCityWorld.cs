@@ -549,6 +549,10 @@ namespace TBC.Preview
                     c.root.gameObject.SetActive((mid-flat).sqrMagnitude<radius*radius);
                 }
             }
+            // Build 047 (opt-in): dusk lamp ramp and fading light pools. Off = 045.1 path below.
+            CityLook047.Poll();
+            if(CityLook047.On){Tick047(flat,night,quality);return;}
+            if(look047){look047=false;lights047?.Hide();lastLighting=-10;}
             // Four nearest lamp pools rather than hundreds of dynamic lights.
             if(Time.time-lastLighting<.4f)return;lastLighting=Time.time;
             mats[20].SetColor("_EmissionColor",new Color(1,.69f,.30f)*(night?3.4f:.08f));
@@ -577,6 +581,20 @@ namespace TBC.Preview
                 foreach(var p in poles){float d=(p-flat).sqrMagnitude;if(d>80*80)continue;for(int i=0;i<4;i++)if(d<dist[i]){for(int j=3;j>i;j--){dist[j]=dist[j-1];positions[j]=positions[j-1];}dist[i]=d;positions[i]=p;break;}}
                 for(int i=0;i<lights.Count;i++)if(dist[i]<float.MaxValue){lights[i].enabled=true;lights[i].transform.position=positions[i]+Vector3.up*4.5f;}
             }
+        }
+        CityLights047 lights047;bool look047;
+        public int Lit047=>lights047!=null&&look047?lights047.Lit:0;
+        void Tick047(Vector3 flat,bool night,bool quality){
+            var s=CityLook047.Settings;if(!s)return;
+            if(!look047){
+                look047=true;if(lights047==null)lights047=new CityLights047(root,festoonCenters044.Count>0);
+                if(festoonLight044)festoonLight044.enabled=false;foreach(var l in lights)l.enabled=false;foreach(var l in houseLights)l.enabled=false;lastLighting=-10;
+            }
+            float level=s.duskLamps?CityLook047.LampLevel:(night?1f:0f);
+            lights047.Tick(level,s.softLightPools?s.poolFadeSeconds:.05f,Time.deltaTime);
+            if(Time.time-lastLighting<.4f)return;lastLighting=Time.time;
+            mats[20].SetColor("_EmissionColor",new Color(1,.69f,.30f)*Mathf.Lerp(.08f,3.4f,level));
+            lights047.Plan(flat,quality&&level>.001f,s.softLightPools?s:null,poles,facadeLights,festoonCenters044);
         }
         public void Dispose(){if(mats[20])UnityEngine.Object.Destroy(mats[20]);if(leaves)UnityEngine.Object.Destroy(leaves);if(leafMask)UnityEngine.Object.Destroy(leafMask);foreach(var m in meshes)if(m)UnityEngine.Object.Destroy(m);}
     }

@@ -8,7 +8,7 @@ Written 2026-12-19 from a cloud session. Nothing here was opened in Unity, playe
 | --- | --- |
 | Last verified working build | **045.1** on `build-001/foundation`, `959cb02536bb09dde3b18c07f35248447fa09c78` |
 | 046 branch | `build-046/performance`, head `07ff53be` — waiting on Christopher's Windows play test |
-| 047 branch | `build-047/city-look`, cut from `07ff53be` (046 + 5 commits) |
+| 047 branch | `build-047/city-look`, cut from `07ff53be` (046 + 6 commits) |
 | Merge order | 046 first, then 047, each only after his play test and his yes |
 | Workflows triggered by this work | none |
 
@@ -19,6 +19,7 @@ Written 2026-12-19 from a cloud session. Nothing here was opened in Unity, playe
 3. `047: City Look window with matched before/after capture` — `CityLookDirector047.cs`, `SurveyCityPreview047.cs` (read-only hooks), `Build001Tools.cs` (Open Build 047 menu).
 4. `047: validator, changelog, readme and play-test guide`.
 5. This note.
+6. `047: keep the extra light pools on Quality only, not Balanced`.
 
 ## Audit findings that drove 047
 

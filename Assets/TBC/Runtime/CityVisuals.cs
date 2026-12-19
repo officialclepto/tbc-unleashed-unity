@@ -141,7 +141,7 @@ namespace TBC.Preview
             }
         }
         void ApplyLook047(float day,float twilight){
-            var s=CityLook047.Settings;
+            var s=CityLook047.Settings;CityLook047.HighQuality=quality==2;
             CityLook047.LampLevel=s?LookMath047.LampLevel(hour,s.lampOnHour,s.lampFullHour,s.lampOffStartHour,s.lampOffHour):LookMath047.LampLevel(hour,17.35f,18.35f,5.6f,6.5f);
             bool look=s&&CityLook047.On&&s.grading;
             if(whiteBalance047)whiteBalance047.active=look;if(tone047)tone047.active=look;

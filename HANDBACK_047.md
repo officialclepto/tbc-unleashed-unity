@@ -29,7 +29,7 @@ Written 2026-12-19 from a cloud session. Nothing here was opened in Unity, playe
 ## What 047 does (all behind `Look047.enabledForCity`, F8 bypass in editor/dev builds)
 
 - `LookMath047.LampLevel(hour, 17.35, 18.35, 5.6, 6.5)` drives lamp intensity and festoon emission (`Lerp(.08,3.4,level)`, same endpoints as 045.1).
-- `CityLights047` owns its own 8 street, 4 shop and 1 festoon pooled lights (created the first time 047 is on), fades them (`FadeStep`, 0.45 s), keeps a slot while its anchor stays among the nearest, and fades out before moving. Counts: Quality 8/4/1, Balanced 4/3/1 (via `softLightPools` settings), Performance 0. Shadows off. The 045.1 pooled lights are disabled while 047 is on and resume immediately when it turns off.
+- `CityLights047` owns its own 8 street, 4 shop and 1 festoon pooled lights (created the first time 047 is on), fades them (`FadeStep`, 0.45 s), keeps a slot while its anchor stays among the nearest, and fades out before moving. Counts: Quality 8/4/1 (`CityLook047.HighQuality`, set from `CityVisuals` quality 2), Balanced 4/3/1, Performance 0. Shadows off. The 045.1 pooled lights are disabled while 047 is on and resume immediately when it turns off.
 - `LookMath047.Grade(...)` runs after the 045.1 grade overrides every atmosphere refresh (0.16 s), so off = 045.1 values on the next refresh.
 - Capture: editor-update state machine, per shot sets `CityLook047.Bypass` and `SurveyClimate.SetHour`, waits 1.6 s, `ScreenCapture.CaptureScreenshot`, logs `CityLook047.FrameMs`, restores hour and bypass. Output: `persistentDataPath/TBC047/`.
 

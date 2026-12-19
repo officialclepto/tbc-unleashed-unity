@@ -34,6 +34,7 @@ namespace TBC.Preview
     {
         public static bool Bypass;
         public static float LampLevel{get;internal set;}
+        public static bool HighQuality{get;internal set;} // Quality preset (not Balanced) gets the extra pools
         public static float FrameMs{get;private set;}
         static Look047 settings;static float nextLoad=-1;static int polledFrame=-1;
         public static Look047 Settings{get{
@@ -70,7 +71,7 @@ namespace TBC.Preview
             l.intensity=0;l.color=color;l.shadows=LightShadows.None;l.enabled=false;return new Pool{light=l,full=intensity};
         }
         public void Plan(Vector3 flat,bool quality,Look047 s,IReadOnlyList<Vector3> poles,IReadOnlyList<Vector3> facades,IReadOnlyList<Vector3> festoonCenters){
-            int streetCount=quality?(s?s.qualityStreetPools:4):0,shopCount=quality?(s?s.qualityShopPools:3):0;
+            bool high=s&&CityLook047.HighQuality;int streetCount=quality?(high?s.qualityStreetPools:4):0,shopCount=quality?(high?s.qualityShopPools:3):0;
             Nearest(flat,poles,80,streetCount);Assign(street,streetCount,Vector3.up*4.5f);
             Nearest(flat,facades,42,shopCount);Assign(shop,shopCount,Vector3.zero);
             if(festoon!=null){Nearest(flat,festoonCenters,26,quality?1:0);AssignOne(festoon);}

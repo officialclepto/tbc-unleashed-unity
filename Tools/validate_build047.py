@@ -30,7 +30,8 @@ assert sa.index('grading.postExposure.Override(Mathf.Lerp(.55f,.12f,day))')<sa.i
 
 # 2. Mobile safety: no shadows on pooled lights, no extra lights on Performance, bounded pools.
 assert 'l.shadows=LightShadows.None;' in look and 'LightShadows.Soft' not in look and 'LightShadows.Hard' not in look
-assert 'int streetCount=quality?(s?s.qualityStreetPools:4):0,shopCount=quality?(s?s.qualityShopPools:3):0;' in look
+assert 'bool high=s&&CityLook047.HighQuality;int streetCount=quality?(high?s.qualityStreetPools:4):0,shopCount=quality?(high?s.qualityShopPools:3):0;' in look
+assert 'CityLook047.HighQuality=quality==2;' in visuals
 assert 'public const int MaxStreetPools=8,MaxShopPools=4;' in look and 'MaxStreet=Look047.MaxStreetPools' in look
 assert 'lights047.Plan(flat,quality&&level>.001f' in world
 assert 'new CityLights047(' in world and world.count('new CityLights047(')==1

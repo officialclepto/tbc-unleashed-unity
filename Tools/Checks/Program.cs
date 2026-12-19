@@ -134,6 +134,28 @@ class PreviewChecks
         Console.WriteLine("Last Signal ring, damage, rankings and FastNoise Lite sampling passed.");
     }
     // Build 046 motion math: bounded, finite, frame-rate independent.
+    static void LookMath(){
+        float on=17.35f,full=18.35f,offStart=5.6f,off=6.5f;
+        Check(LookMath047.LampLevel(12,on,full,offStart,off)==0&&LookMath047.LampLevel(15,on,full,offStart,off)==0,"lamps off by day");
+        Check(LookMath047.LampLevel(19,on,full,offStart,off)==1&&LookMath047.LampLevel(0,on,full,offStart,off)==1&&LookMath047.LampLevel(4,on,full,offStart,off)==1,"lamps on at night");
+        float dusk=LookMath047.LampLevel(17.9f,on,full,offStart,off);Check(dusk>.3f&&dusk<.8f,"lamps part way on at the 17:48 dusk preset");
+        Check(LookMath047.LampLevel(18.0f,on,full,offStart,off)>.5f,"lamps mostly on at sunset");
+        Check(LookMath047.LampLevel(7,on,full,offStart,off)==0&&LookMath047.LampLevel(6.05f,on,full,offStart,off)>0,"lamps fade off after dawn");
+        float last=-1;for(int i=0;i<=40;i++){float l=LookMath047.LampLevel(16.5f+i*.06f,on,full,offStart,off);Check(l>=last,"dusk ramp is monotonic");last=l;}
+        Check(LookMath047.LampLevel(-1,on,full,offStart,off)==1&&LookMath047.LampLevel(36,on,full,offStart,off)==0&&LookMath047.LampLevel(float.NaN,on,full,offStart,off)==0,"hour wraps and rejects NaN");
+        Check(LookMath047.FadeStep(0,2.6f,2.6f,.45f,.016f)>0&&LookMath047.FadeStep(2.6f,0,2.6f,.45f,.016f)<2.6f,"fade moves both ways");
+        float x=0;int frames=0;while(x<2.6f&&frames<1000){x=LookMath047.FadeStep(x,2.6f,2.6f,.45f,1f/60f);frames++;}
+        Check(frames>=26&&frames<=29,"fade takes about 0.45 s at 60 FPS");
+        Check(LookMath047.FadeStep(1,2,2,.45f,5f)<=2&&LookMath047.FadeStep(1,2,2,.45f,0)==1&&LookMath047.FadeStep(float.NaN,1,2,.45f,.1f)>=0,"fade never overshoots or breaks");
+        var noon=LookMath047.Grade(1,0,0,0,0,1,.3f);var night=LookMath047.Grade(0,0,0,0,0,1,.3f);var gold=LookMath047.Grade(.6f,.9f,0,0,0,1,.3f);
+        Check(night.exposure<.55f&&night.exposure>=.2f,"night is darker than 045.1 but readable");
+        Check(night.temperature<0&&gold.temperature>noon.temperature&&gold.highlightR>1&&night.shadowB>1,"cool night, warm golden hour");
+        var neutral=LookMath047.Grade(.6f,.9f,.2f,0,0,0,.3f);
+        Check(neutral.temperature==0&&neutral.tint==0&&neutral.shadowR==1&&neutral.highlightB==1&&neutral.saturation==0,"strength 0 is neutral");
+        Check(LookMath047.Grade(1,0,0,0,1,1,.3f).exposure<noon.exposure,"snow at noon is not a white sheet");
+        var bad=LookMath047.Grade(float.NaN,float.PositiveInfinity,-3,9,float.NaN,99,-1);
+        Check(LookMath047.Finite(bad.exposure)&&LookMath047.Finite(bad.temperature)&&Math.Abs(bad.temperature)<=30&&bad.contrast>=0&&bad.contrast<=20,"grade rejects bad input");
+    }
     static void PerformanceMath(){
         Check(PerformanceMath046.TurnLean(90,.3f,7)==0,"no lean while walking slowly");
         float right=PerformanceMath046.TurnLean(180,5.8f,7),left=PerformanceMath046.TurnLean(-180,5.8f,7);
@@ -157,7 +179,7 @@ class PreviewChecks
         Check(!PerformanceMath046.IsPop(10,1f/60)&&PerformanceMath046.IsPop(60,1f/60)&&!PerformanceMath046.IsPop(float.NaN,1f/60),"pop detector");
         Console.WriteLine("Build 046 performance math: lean, blend, settle spring and pop detector checks passed.");
     }
-    static void Main(){Syntax();Arsenal();RoadRuntime.Check();Signal();Textures();PerformanceMath();}
+    static void Main(){Syntax();Arsenal();RoadRuntime.Check();Signal();Textures();PerformanceMath();LookMath();}
 }
 
 

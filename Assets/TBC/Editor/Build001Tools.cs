@@ -21,6 +21,9 @@ namespace TBC.Preview.Editor
         // Same scene and runtime as 045.1; also opens the opt-in 046 Performance Director.
         [MenuItem("TBC Tools/Open Build 046 - Character Performance",priority=0)]
         public static void OpenSurvey046(){OpenSurvey();PerformanceDirector046.Open();}
+        // Same scene and runtime; also opens the opt-in 047 City Look window (and 046 next to it).
+        [MenuItem("TBC Tools/Open Build 047 - City Look",priority=0)]
+        public static void OpenSurvey047(){OpenSurvey();PerformanceDirector046.Open();CityLookDirector047.Open();}
         [MenuItem("TBC Tools/Open Build 030 scene (shared current runtime)",priority=11)]
         public static void OpenSurvey030(){if(!EditorApplication.isPlayingOrWillChangePlaymode&&EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())EditorSceneManager.OpenScene("Assets/Scenes/Build030PortHuron.unity");}
         [MenuItem("TBC Tools/Open Build 027 scene (shared current runtime)",priority=10)]

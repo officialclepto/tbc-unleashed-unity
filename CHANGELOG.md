@@ -1,3 +1,9 @@
+## 048 · Bridge & Waterfront Polish (source candidate)
+- Added validated owner-local bridge install/audit/disable with two independent spans, PBR textures, near/far LODs and no visual mesh colliders. Keep the original deck, ramp, railing, road paint and return plaza.
+- Correct legacy blind replacement that could suppress road markings and batch imported geometry. Fall back per span without overwriting owner models.
+- Reset 047 static look/bypass state on each Play session, reuse light assignment buffers, and retain existing 046 locomotion.
+- Private model pack tested offline; original model retained. No Unity compile, gameplay, phone or export verification yet.
+
 ## 047 · City Look (source candidate, branch build-047/city-look, cut from build-046/performance)
 - Opt-in 047 City Look window (TBC Tools > Assets > 047 City Look, or TBC Tools > Open Build 047 - City Look) with one local settings slot. No slot, look off, or F8 bypass = exact 045.1/046 lighting. No scene, URP asset, renderer, material, model, package, input binding or mobile identity change (F8 is an editor and development-build QA key only).
 - Dusk lamps: street, shop/porch and Huron Avenue overhead lights fade on from 17:21 to 18:21 on the game clock and off from 05:36 to 06:30. In 045.1 they snapped on at 19:00, so the streets were dark with every lamp off for the hour after the 18:00 sunset, and the 17:48 dusk preset showed no lamps at all. The overhead festoon bulb glow follows the same ramp; window glow already followed the sky.

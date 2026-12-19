@@ -41,6 +41,8 @@ namespace TBC.Preview
             if(Time.unscaledTime>=nextLoad||nextLoad<0){nextLoad=Time.unscaledTime+2f;settings=Resources.Load<Look047>(Look047.Slot);if(settings)settings.Sanitize();}
             return settings;}}
         public static void Reload(){nextLoad=-1;}
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetSession(){Bypass=false;LampLevel=FrameMs=0;HighQuality=false;settings=null;nextLoad=-1;polledFrame=-1;}
         public static bool On{get{var s=Settings;return s&&s.enabledForCity&&!Bypass;}}
         public static string Status=>!Settings?"047 settings missing (city looks like 045.1)":!Settings.enabledForCity?"047 layers off":Bypass?"047 bypassed (F8)":"047 city look on";
         // Once per frame: frame time average and the editor/development A/B key.
@@ -60,7 +62,8 @@ namespace TBC.Preview
         public const int MaxStreet=Look047.MaxStreetPools,MaxShop=Look047.MaxShopPools;
         sealed class Pool{public Light light;public Vector3 want;public bool wantOn,pending;public float full;}
         readonly List<Pool> street=new List<Pool>(),shop=new List<Pool>();readonly Pool festoon;
-        readonly List<Vector3> picks=new List<Vector3>();readonly List<float> pickDistance=new List<float>();
+        readonly List<Vector3> picks=new List<Vector3>(MaxStreet);readonly List<float> pickDistance=new List<float>(MaxStreet);
+        readonly bool[] taken=new bool[MaxStreet],served=new bool[MaxStreet];
         public CityLights047(Transform root,bool hasFestoon){
             for(int i=0;i<MaxStreet;i++)street.Add(Make(root,"047 nearby street light",12,2.6f,new Color(1,.73f,.41f)));
             for(int i=0;i<MaxShop;i++)shop.Add(Make(root,"047 porch and shop warm light",7,2.1f,new Color(1,.70f,.38f)));
@@ -72,8 +75,8 @@ namespace TBC.Preview
         }
         public void Plan(Vector3 flat,bool quality,Look047 s,IReadOnlyList<Vector3> poles,IReadOnlyList<Vector3> facades,IReadOnlyList<Vector3> festoonCenters){
             bool high=s&&CityLook047.HighQuality;int streetCount=quality?(high?s.qualityStreetPools:4):0,shopCount=quality?(high?s.qualityShopPools:3):0;
-            Nearest(flat,poles,80,streetCount);Assign(street,streetCount,Vector3.up*4.5f);
-            Nearest(flat,facades,42,shopCount);Assign(shop,shopCount,Vector3.zero);
+            Nearest(flat,poles,80,streetCount);Assign(street,Vector3.up*4.5f);
+            Nearest(flat,facades,42,shopCount);Assign(shop,Vector3.zero);
             if(festoon!=null){Nearest(flat,festoonCenters,26,quality?1:0);AssignOne(festoon);}
         }
         void Nearest(Vector3 flat,IReadOnlyList<Vector3> points,float radius,int count){
@@ -86,14 +89,15 @@ namespace TBC.Preview
             }
         }
         // Pools already serving a wanted spot keep it; only the slots that changed fade out and move.
-        void Assign(List<Pool> pools,int count,Vector3 lift){
-            var taken=new bool[pools.Count];var served=new bool[picks.Count];
+        void Assign(List<Pool> pools,Vector3 lift){
+            System.Array.Clear(taken,0,taken.Length);System.Array.Clear(served,0,served.Length);
             for(int w=0;w<picks.Count;w++)for(int i=0;i<pools.Count;i++){
                 if(taken[i]||!pools[i].wantOn)continue;if((pools[i].want-(picks[w]+lift)).sqrMagnitude<1){taken[i]=served[w]=true;break;}
             }
             for(int w=0;w<picks.Count;w++){
                 if(served[w])continue;
-                for(int i=0;i<pools.Count&&i<count;i++){if(taken[i])continue;taken[i]=true;Retarget(pools[i],picks[w]+lift);break;}
+                // Pick count caps assignments; free slots can be reused regardless of their array index.
+                for(int i=0;i<pools.Count;i++){if(taken[i])continue;taken[i]=true;Retarget(pools[i],picks[w]+lift);break;}
             }
             for(int i=0;i<pools.Count;i++)if(!taken[i])pools[i].wantOn=false;
         }

@@ -1,3 +1,7 @@
+# Twin Bridge City Unleashed · Bridge & Waterfront Polish 048 (source candidate)
+
+Feature branch **build-048/bridge-polish**, based on 047/046. [Install and regression test](BUILD048_TEST.md). Installs Christopher’s actual owner-supplied Blue Water Bridge as two independently fitted, textured, mobile LOD meshes using a separate private ZIP. Original procedural road collision, approaches, guardrails, markings and turnaround remain; missing or rejected visuals fall back by span. Optional 047 lighting receives Play-session state reset and reusable light-pool buffers. No changes to 046 gait, native export version or foundation. Unity and phone tests pending.
+
 # Twin Bridge City Unleashed · City Look 047 (source candidate)
 
 Unity 6000.7.0f1, feature branch **build-047/city-look** (cut from **build-046/performance**, which sits on 045.1 `959cb025`). [Build 047 play test](BUILD047_TEST.md). Opt-in lighting layer over the unchanged city: lamps fade on before sunset instead of snapping on an hour after it, light pools fade instead of popping (8 street pools on Quality), and a time-of-day colour grade. Includes a one-button matched before/after screenshot capture. Open **TBC Tools > Open Build 047 - City Look**. With the look off, or no 047 settings asset, the city renders exactly like 045.1. Unity compile, Play, screenshots and iPhone profiling remain required.

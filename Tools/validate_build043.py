@@ -16,7 +16,8 @@ assert 'Harbor043/Interiors/LivingRoom' in read(r+'CityActivities040.cs')
 # Recovery: new visual replacements and gait changes stay out of gameplay until device QA.
 for f in ('SurveyPoplarHouse.cs','SurveyLocations.cs','SurveyWaterfront.cs'):
     assert 'HarborLandmark043.Place(' not in read(r+f),f
-assert 'if(!custom)BatchScenery(bridge)' in read(r+'SurveyWaterfront.cs')
+assert 'BatchScenery(bridge)' in read(r+'SurveyWaterfront.cs')
+assert 'BridgeDetail048.Place(ownerArch,bridge,-6.85f)' in read(r+'SurveyWaterfront.cs')
 assert 'for(int z=180;z<825;z+=5)' in read(r+'SurveyWaterfront.cs')
 assert 'AnimationMixerPlayable' not in read(r+'ActorMotion041.cs')
 assert 'walk043' not in read(r+'PreviewAvatar.cs')

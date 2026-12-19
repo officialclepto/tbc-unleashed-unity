@@ -214,8 +214,8 @@ namespace TBC.Preview
                 }
             }
             var bridge=s.Group("Blue Water twin bridges",new Vector3(72,0,742));
-            var custom=Resources.Load<GameObject>("Landmarks/BlueWaterBridge");
-            if(custom){var model=UnityEngine.Object.Instantiate(custom,bridge,false);foreach(var c in model.GetComponentsInChildren<Collider>(true))c.enabled=false;}
+            // Never substitute an uncalibrated legacy bridge for the collision-aligned structure.
+            var ownerArch=BridgeDetail048.Load(true);var ownerTruss=BridgeDetail048.Load(false);
             Crossing(s,art,bridge,net,-6.85f,true);
             Crossing(s,art,bridge,net,6.85f,false);
             // Local turnaround over the river, deliberately no connection to a real border.
@@ -235,7 +235,9 @@ namespace TBC.Preview
             var sign=s.Group("Turnaround",new Vector3(385,0,0),bridge);sign.localRotation=Quaternion.Euler(0,90,0);
             Box(s,sign,"Direction board",new Vector3(0,30,0),new Vector3(9,2,.18f),Green);
             Sign(s,sign,"PORT HURON   /   RETURN",new Vector3(0,30,-.11f),.85f,Color.white);
-            if(!custom)BatchScenery(bridge);
+            BatchScenery(bridge); // batch only procedural scenery; retain imported LODs and PBR
+            BridgeDetail048.Place(ownerArch,bridge,-6.85f);
+            BridgeDetail048.Place(ownerTruss,bridge,6.85f);
             BatchScenery(shore);
             void Crossing(PreviewStage st,DowntownArt surface,Transform parent,SurveyRoadNetwork roads,float z,bool arch){
                 float w=arch?12.3f:9.8f;
@@ -275,7 +277,10 @@ namespace TBC.Preview
                         Box(st,r,"Flared pier cap",new Vector3(x-378,h-.48f,0),new Vector3(3.4f,.96f,w-.8f),Steel);
                     }
                 }
-                if(!custom)Span(st,r,arch,w);
+                if(arch ? !ownerArch : !ownerTruss)Span(st,r,arch,w);
+                // Road markings must exist for both owner art and fallback.
+                for(float x=4;x<310;x+=8)foreach(float lane in new[]{-w/6,w/6})
+                    Box(st,r,"Bridge lane paint",new Vector3(x,27.714f,lane),new Vector3(3.4f,.025f,.12f),new Color(.81f,.80f,.70f));
             }
         }
         static readonly Color surfaceMarker=new Color(1,.66f,.15f);
@@ -323,8 +328,6 @@ namespace TBC.Preview
                 // Narrow deck parapets and repeated side rails.
                 Box(s,r,"Deck crash parapet",new Vector3(len*.5f,deck+.54f,edge),new Vector3(len,.75f,.25f),steel);
             }
-            for(float x=4;x<len;x+=8)foreach(float lane in new[]{-width/6,width/6})
-                Box(s,r,"Bridge lane paint",new Vector3(x,deck+.714f,lane),new Vector3(3.4f,.025f,.12f),new Color(.81f,.80f,.70f));
         }
         void BatchScenery(Transform r){
             // Combine only noncollidable, non-text static pieces by material to reduce mobile draw calls.

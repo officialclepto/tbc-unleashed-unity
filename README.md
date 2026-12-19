@@ -1,3 +1,7 @@
+# Twin Bridge City Unleashed · City Look 047 (source candidate)
+
+Unity 6000.7.0f1, feature branch **build-047/city-look** (cut from **build-046/performance**, which sits on 045.1 `959cb025`). [Build 047 play test](BUILD047_TEST.md). Opt-in lighting layer over the unchanged city: lamps fade on before sunset instead of snapping on an hour after it, light pools fade instead of popping (8 street pools on Quality), and a time-of-day colour grade. Includes a one-button matched before/after screenshot capture. Open **TBC Tools > Open Build 047 - City Look**. With the look off, or no 047 settings asset, the city renders exactly like 045.1. Unity compile, Play, screenshots and iPhone profiling remain required.
+
 # Twin Bridge City Unleashed · Character Performance 046 (source candidate)
 
 Unity 6000.7.0f1, feature branch **build-046/performance** (cut from 045.1 `959cb025`). [Build 046 play test](BUILD046_TEST.md). Opt-in layers over the unchanged 045.1 motion: smooth crossfades when Clepto switches between motion systems, body lean into turns with a burst on starts and a settle on stops, and a 60-second motion recorder with live A/B for before/after evidence. Open **TBC Tools > Open Build 046 - Character Performance**. With the layers off, or no 046 settings asset, motion is exactly 045.1. Unity compile, Play and device QA remain required.

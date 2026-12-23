@@ -40,8 +40,8 @@ jobs:
   package:
     needs: preflight
     if: needs.preflight.outputs.zip-id != '' && needs.preflight.outputs.hash-id != ''
-    # 169: the Intel pool gave no machine twice (job not acquired after 15 minutes each time), then the macos-26 Apple Silicon pool did the same, so this run uses macos-15.
-    runs-on: macos-15
+    # 169: the Intel pool gave no machine twice (job not acquired after 15 minutes each time), then the macos-26 Apple Silicon pool did the same, then macos-15 (GitHub notice: capacity constraints on macOS arm64), so this run uses macos-15-intel.
+    runs-on: macos-15-intel
     timeout-minutes: 95
     permissions:
       contents: write # Read unpublished inputs and create separate unpublished test draft.

@@ -1,0 +1,29 @@
+# Build 036 Riverlight — desktop visual and combat checkpoint
+
+**No IPA requested this round.** Keep the tested 033 IPA, the 035 project backup and owner assets. This is a shared-runtime update for the existing survey scene; no Unity package upgrade, HDRP migration or saved scene replacement.
+
+## Install and play
+1. Stop Play mode and close Unity. Back up local edits; never discard owner models, import settings or project changes.
+2. GitHub Desktop: choose `tbc-unleashed-unity`, `build-001/foundation`, Fetch origin then Pull origin. If conflicts arise, stop and inspect rather than discarding your changes.
+3. Open Unity 6000.7.0f1. Wait for compile. Select **TBC Tools > Assets > Repair Build 036 weapon orientation**. This regenerates the six local prefabs using the previously installed original FBX source. If the source files are not installed, use the existing **Import Build 035 weapon and animation ZIPs** command; it now performs 036 calibration.
+4. Download `TBC-036-Environment.zip` from the attached ChatGPT deliverable/Library. Do not extract it. Select **TBC Tools > Assets > Import Build 036 environment pack**, select the ZIP and check the Console. This creates local tree prefabs/materials, photo skies and textures, keeping the original Blender/EXR source assets intact. The compressed derived pack is about 16 MB. The source tree is not a lightweight game asset without conversion.
+5. Select **TBC Tools > Open Build 036 - Riverlight**, then Play. Set Quality using P or Settings. HDRI skies and optimized trees are automatically loaded by the runtime; missing art still uses existing procedural fallbacks.
+
+## Graphics verification
+- Compare Performance (existing cheap layered sky), Balanced (10 density samples) and Quality (18) at the same place/time. The custom URP sky marches through a 3D density slab, accumulates extinction and samples sunward density for approximate self-shadow, with moving wind coordinates. Not HDRP's built-in clouds, ground-reaching volumetric fog or physical cloud shadows on the city.
+- Sunny, cloudy, rain, and snow transition via B or Settings. L cycles dawn, noon, dusk and midnight; watch sky photography fade at night and dynamic sunlight and window lighting follow the time.
+- Confirm actual imported tree geometry near streets, two LOD levels (4,522 and 1,365 triangles), alpha-cutout real leaf atlas, wind, cast shadows from near LOD, visible bark texture and leaf-litter circles, trunk collisions. Up to 320 placed broadleaf trees use the optimized model. Fallback trees and pines remain. Check the Tree036 prefab preview for LOD, orientation and materials.
+- At dusk/night, check warm occupied window interiors, visible bloom, porch and shop lights casting local illumination on walls/ground. Only three nearby building fixtures and four streetlights are real point lights at once. Windows are emissive approximations, not detailed modeled rooms. The revised modular house facade, steps, trim, gutters and grime use existing procedural/supplied materials—not exact real houses or a photogrammetry pass.
+- Inspect Poplar and downtown, then drive to the waterfront. Verify no new foliage on roads and water, no pink materials, no duplicate trees. Compare performance with the Unity Profiler/Frame Debugger; mobile GPU cost is unverified.
+
+## Combat regression
+- Equip each of six imported guns in first-person and third-person. New calibration compares the actual side silhouette against a measured source signature across the cardinal coordinate rotations. Calibration refusal leaves the old prefab intact and runtime uses the known fallback instead of the old upside-down model. Weapon mount grip/muzzle and ADS offsets are revised; check every grip and muzzle in both camera modes. Existing launcher stays unchanged. The geometry test is not a Unity visual validation.
+- The optional experimental full-body imported combat clips default OFF because they conflicted with existing rig/locomotion on some models. The stable original locomotion with grip overlay is used by default. The editor menu **Toggle experimental imported combat animation clips** is for isolated compatible Humanoid rig QA; the original clips are preserved, not deleted. Pistol fire clip restarts when retriggered. True authored reload/aim masks need further animation work.
+- F/left mouse fires, T/right mouse aims, X reloads, G selects gear, V changes camera, C crouches, Shift+C slides. Crouched aim cover checks use a lower origin. Try cover, first/third-person aiming, and reload, walk and sprint; headshot and hitmarker feedback remains. Verify police, jail, hospital, baseball, and Last Signal loot/drop/ring on desktop; do not rebuild the mobile binary yet.
+
+## Assets and references
+The environment pack is a derivative of the owner-supplied Poly Haven CC0 files: tree_small_02, forest_leaves_04, citrus_orchard_road_puresky, overcast_soil_puresky. It includes a manifest and provenance. No third-party Unity Store downloads were automatically installed. See https://polyhaven.com/license and https://polyhaven.com/a/tree_small_02. Unity's URP supports iOS; HDRP's native volumetric clouds are not available in URP (Unity comparison: https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/feature-comparison).
+
+Next art priorities: real house/roof/siding/brick/window facade modules, high-quality vehicle and character meshes, varied deciduous trees (maple, oak, birch), and recognizable local landmarks. Acquire 1K–2K base color, normal, roughness and AO, with neutral illumination and LODs.
+
+Build 036 has separate local export paths and a manual-only native workflow for future testing. Do not export yet. Static regression + asset conversion validation are possible here; Unity editor import, shader compile and iPhone performance must be verified on the owner's computer.

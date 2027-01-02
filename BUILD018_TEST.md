@@ -1,0 +1,10 @@
+# Build 018 — Riverlight & Poplar
+
+Development preview. Static-only verification in remote workspace. Pull foundation, preserve imported models. Open **TBC Tools > Open Build 018 - Riverlight & Poplar** or Assets/Scenes/Build018PortHuron.unity. Check Console compilation and shader messages before Play. 
+
+1. TAB > Poplar safehouse > GO. Confirm Poplar vicinity between Scott and Mansfield (within Lyon–Mansfield request), front porch, gray siding, two gables, triple windows, garage and driveway. Compare actual side and setback with owner's additional photos; location is provisional. Use Q near marker, select car, drive out without collisions. Recheck repair.
+2. TAB > Blue Water Bridge walk > GO, P for Quality on desktop. Toggle L four times: sunrise, noon, sunset, midnight. Sun should move east to west over the day, water highlight follows light/view, different adjacent spans show distinctive steelwork. Return to DoubleTree/depot and Black River; inspect shader fallback/pink surfaces and actual FPS.
+3. B repeatedly for cloudy, rain, snow, sunny. Allow ~10–20 seconds for each transition. Check precipitation, road sheen, grass/roof whitening, fog and slippery driving. O or AUTO WX button toggles automatic transitions. Time advances while playing; map/menu pauses progression. Day is compressed ~24 minutes.
+4. Retest F/T lock-on combat, park sparring, native car and helicopter, navigation, Riverfront Runner and all other previous missions.
+5. For user-supplied texture sets create material in Assets/TBC/Resources/Materials/City with exact supported lowercase filename, URP Lit, set base map, normal map, metallic/smoothness, AO. Never modify user originals. Next Play uses material; if absent uses generated fallback.
+6. Device test only after editor passes. Build Android test APK / Export iOS Xcode project uses isolated Builds/Build018 path. Original Build008 Mac draft/workflow must not be reused. Test iPhone 14 Pro Max heat, memory, controls and frame rate under each lighting/weather combination. 
